@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GIP · Gestión Integral Pintura</title>
+<meta name="description" content="GIP, Gestión Integral Pintura by métodoAGP: mide los 360 grados de la sección de pintura y conoce sus costes y su beneficio real.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#101828;background:#fff}
+a{color:#0B2545}a:hover{color:#D2552F}
+a:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid #D2552F;outline-offset:2px}
+.wrap{min-height:100vh;display:flex;flex-wrap:wrap}
+.hero{flex:1 1 520px;background:#0B2545;color:#fff;padding:48px 56px;display:flex;flex-direction:column;justify-content:space-between;gap:48px}
+.brand{display:flex;align-items:center;gap:14px}
+.brand b{font-family:'Space Grotesk',sans-serif;font-size:30px;line-height:1;letter-spacing:.02em}
+.brand span{display:block;font-size:13px;color:#C9D6E3;margin-top:3px}
+.claim{display:flex;flex-direction:column;gap:22px;max-width:520px}
+.tag{font-size:14px;font-weight:600;letter-spacing:.08em;color:#F0A58C}
+h1{margin:0;font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:clamp(38px,5vw,52px);line-height:1.05}
+.lead{margin:0;font-size:19px;line-height:1.55;color:#C9D6E3}
+.feat{display:flex;flex-direction:column;gap:14px;margin-top:8px}
+.feat div{display:flex;align-items:center;gap:14px;font-size:16px}
+.foot{font-size:13px;color:#9FB3C8}
+.side{flex:1 1 440px;padding:48px 56px;display:flex;align-items:center;justify-content:center}
+form{width:100%;max-width:400px;display:flex;flex-direction:column;gap:18px}
+h2{margin:0;font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:32px}
+.sub{margin:0;font-size:15px;color:#5B6576}
+label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500;color:#344054}
+input{height:48px;border:1px solid #D0D5DD;border-radius:10px;padding:0 14px;font:16px Inter,sans-serif;color:#101828}
+.btn{height:50px;border:0;border-radius:10px;background:#0B2545;color:#fff;font:600 16px Inter,sans-serif;cursor:pointer}
+.msg{margin:0;font-size:14px;color:#8A5300;background:#FFF4E0;border-radius:10px;padding:10px 12px}
+.tool{display:flex;align-items:center;justify-content:center;height:50px;border-radius:10px;border:1px solid #D0D5DD;color:#101828;font-weight:600;text-decoration:none}
+hr{border:0;height:1px;background:#E4E7EC;margin:6px 0}
+.small{margin:0;font-size:13px;color:#667085}
+@media(max-width:600px){.hero,.side{padding:32px 22px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="hero">
+    <div class="brand">
+      <img src="favicon.svg" width="52" height="52" alt="">
+      <div><b>GIP</b><span>Gestión Integral Pintura · by métodoAGP</span></div>
+    </div>
+    <div class="claim">
+      <span class="tag">TRANSPARENCIA EN EL PROCESO</span>
+      <h1>Gestión Integral Pintura</h1>
+      <p class="lead">Mide los 360 grados de la sección de pintura y conoce sus costes y su beneficio real.</p>
+      <div class="feat">
+        <div><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#13325A"/><path d="M11 23c2-6 5-9 7-9s3 4 7 4" stroke="#8FD3FF" stroke-width="2" fill="none" stroke-linecap="round"/></svg>Consumo por pesada, encargo y familia</div>
+        <div><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#13325A"/><path d="M11 14h14l-2 9H13z M14 14l2-3h4l2 3" stroke="#8FD3FF" stroke-width="2" fill="none" stroke-linejoin="round"/></svg>Compras, stock e inventario</div>
+        <div><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#13325A"/><path d="M12 25V17M18 25V12M24 25v-5" stroke="#8FD3FF" stroke-width="2.4" stroke-linecap="round"/></svg>Facturación y liquidación periódica</div>
+      </div>
+    </div>
+    <div class="foot">gip.metodoagp.com</div>
+  </section>
+  <section class="side">
+    <form id="f">
+      <h2>Entrar</h2>
+      <p class="sub">Accede con el correo con el que te dieron de alta.</p>
+      <label>Correo<input type="email" autocomplete="email" placeholder="nombre@empresa.com"></label>
+      <label>Contraseña<input type="password" autocomplete="current-password" placeholder="••••••••"></label>
+      <button class="btn" type="submit">Entrar</button>
+      <p class="msg" id="m" hidden>El acceso con usuario se activará en la próxima fase de GIP. Mientras tanto puedes usar el Generador OT.</p>
+      <a class="tool" href="generador-ot/">Abrir el Generador OT</a>
+      <hr>
+      <p class="sub">¿Tu taller aún no está en GIP? Pide el alta a tu distribuidor o a tu comercial.</p>
+      <p class="small">Cada usuario ve solo su ámbito: su taller, su cartera o su zona.</p>
+    </form>
+  </section>
+</div>
+<script>
+document.getElementById('f').addEventListener('submit',e=>{e.preventDefault();document.getElementById('m').hidden=false});
+</script>
+</body>
+</html>
