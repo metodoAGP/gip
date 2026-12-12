@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Generador OT · GIP</title>
-<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta name="claude:search" content="Generador de órdenes de trabajo para talleres de chapa y pintura. Se elige carrocería de dos o cuatro puertas, se marcan las piezas a reparar o sustituir sobre un coche horizontal visto desde arriba, con tramas imprimibles en blanco y negro, con tiempos de chapa y pintura sugeridos y reales por pieza, y se descarga la OT con matrícula en marco europeo y código QR o de barras. Ajustes editables de porcentajes y coeficientes. Similar a un tasador rápido de carrocería.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
@@ -35,7 +35,7 @@ header p{margin:6px 0 0;color:var(--mute)}
 .tabs button[aria-selected=true]{background:var(--sky);color:#0a2540;border-color:var(--sky)}
 </style>
 <header><div class="wrap">
-  <div style="display:flex;align-items:center;gap:16px"><a href="../" title="Volver a GIP" aria-label="Volver a la página principal de GIP" style="flex:none;display:block;width:56px;height:56px;border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px #2d5486"><img src="../favicon.svg" alt="" width="56" height="56" style="display:block"></a><div><h1>Generador OT</h1><p>GIP · Gestión Integral Pintura — horas, unidades y litros para cada orden de trabajo</p></div></div>
+  <div style="display:flex;align-items:center;gap:16px"><a href="/" title="Volver a GIP" aria-label="Volver a la página principal de GIP" style="flex:none;display:block;width:56px;height:56px;border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px #2d5486"><img src="/favicon.svg" alt="" width="56" height="56" style="display:block"></a><div><h1>Generador OT</h1><p>GIP · Gestión Integral Pintura — horas, unidades y litros para cada orden de trabajo</p></div></div>
   <div class="tabs" role="tablist">
     <button id="tOT" role="tab" aria-selected="true">Orden de trabajo</button>
     <button id="tAj" role="tab" aria-selected="false">Ajustes</button>
@@ -97,7 +97,7 @@ td input{width:90px;margin-left:auto;display:block;text-align:right;min-height:4
       <label>Tamaño carrocería<select id="tam"><option value="P">Pequeña</option><option value="M">Mediana</option><option value="G">Grande</option></select></label>
       <label>Calidad pintura<select id="cal"></select></label>
     </div>
-    <p class="sample">Datos de ejemplo para ver la herramienta en uso.</p>
+    
   </div>
 
   <div class="card">
@@ -254,9 +254,7 @@ const ST=['Sin daño','Reparar','Sustituir'];
 const OT_ST=['','Reparar y pintar','Sustituir y pintar'];
 
 const blank=()=>({marca:'',modelo:'',matricula:'',orn:'',tipo:'4',tam:'M',cal:2,p:{},rec:[],realCh:[null,null,null],realPt:[null,null],adjC:[null,null,null]});
-let S={...blank(),marca:'SEAT',modelo:'LEÓN',matricula:'1234LMN',orn:'26-0458',
- p:{pd:{s:1,cr:null,pr:null},adi:{s:1,cr:2.5,pr:null},pdi:{s:1,cr:0.5,pr:null},ca:{s:2,cr:null,pr:null,ref:'5F0823031',u:1},mo:{s:2,q:2,cr:null,pr:null}},
- rec:[{ref:'5F0807863',n:'Grapas paragolpes',u:6}]};
+let S=blank();
 
 $('cal').innerHTML=QUAL.map((q,i)=>`<option value="${i}">${q}</option>`).join('');
 const syncForm=()=>{['marca','modelo','matricula','orn','tipo','tam'].forEach(k=>$(k).value=S[k]);$('cal').value=S.cal};
