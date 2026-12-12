@@ -3,77 +3,460 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GIP · Gestión Integral Pintura</title>
-<meta name="description" content="GIP, Gestión Integral Pintura by métodoAGP: mide los 360 grados de la sección de pintura y conoce sus costes y su beneficio real.">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<title>Generador OT · GIP</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="claude:search" content="Generador de órdenes de trabajo para talleres de chapa y pintura. Se elige carrocería de dos o cuatro puertas, se marcan las piezas a reparar o sustituir sobre un coche horizontal visto desde arriba, con tramas imprimibles en blanco y negro, con tiempos de chapa y pintura sugeridos y reales por pieza, y se descarga la OT con matrícula en marco europeo y código QR o de barras. Ajustes editables de porcentajes y coeficientes. Similar a un tasador rápido de carrocería.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
 <style>
+:root{color-scheme:light dark;--bg:#0a2540;--panel:#10335a;--line:#24507e;--ink:#f3f8fc;--mute:#a9c4dc;--sky:#8fd3ff;--pink:#ff5c8a;--yel:#ffd84a;--field:#0c2b4b}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;font-family:Inter,system-ui,sans-serif;color:#101828;background:#fff}
-a{color:#0B2545}a:hover{color:#D2552F}
-a:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid #D2552F;outline-offset:2px}
-.wrap{min-height:100vh;display:flex;flex-wrap:wrap}
-.hero{flex:1 1 520px;background:#0B2545;color:#fff;padding:48px 56px;display:flex;flex-direction:column;justify-content:space-between;gap:48px}
-.brand{display:flex;align-items:center;gap:14px}
-.brand b{font-family:'Space Grotesk',sans-serif;font-size:30px;line-height:1;letter-spacing:.02em}
-.brand span{display:block;font-size:13px;color:#C9D6E3;margin-top:3px}
-.claim{display:flex;flex-direction:column;gap:22px;max-width:520px}
-.tag{font-size:14px;font-weight:600;letter-spacing:.08em;color:#F0A58C}
-h1{margin:0;font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:clamp(38px,5vw,52px);line-height:1.05}
-.lead{margin:0;font-size:19px;line-height:1.55;color:#C9D6E3}
-.feat{display:flex;flex-direction:column;gap:14px;margin-top:8px}
-.feat div{display:flex;align-items:center;gap:14px;font-size:16px}
-.foot{font-size:13px;color:#9FB3C8}
-.side{flex:1 1 440px;padding:48px 56px;display:flex;align-items:center;justify-content:center}
-form{width:100%;max-width:400px;display:flex;flex-direction:column;gap:18px}
-h2{margin:0;font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:32px}
-.sub{margin:0;font-size:15px;color:#5B6576}
-label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500;color:#344054}
-input{height:48px;border:1px solid #D0D5DD;border-radius:10px;padding:0 14px;font:16px Inter,sans-serif;color:#101828}
-.btn{height:50px;border:0;border-radius:10px;background:#0B2545;color:#fff;font:600 16px Inter,sans-serif;cursor:pointer}
-.msg{margin:0;font-size:14px;color:#8A5300;background:#FFF4E0;border-radius:10px;padding:10px 12px}
-.tool{display:flex;align-items:center;justify-content:center;height:50px;border-radius:10px;border:1px solid #D0D5DD;color:#101828;font-weight:600;text-decoration:none}
-hr{border:0;height:1px;background:#E4E7EC;margin:6px 0}
-.small{margin:0;font-size:13px;color:#667085}
-@media(max-width:600px){.hero,.side{padding:32px 22px}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.1;font-weight:600}
+input,select,button{font:inherit;font-size:16px;color:inherit}
+input,select{background:var(--field);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:44px;width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+button{cursor:pointer;border:0;border-radius:8px;min-height:44px;padding:0 16px;font-weight:600}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.scroll{overflow-x:auto}
+@media print{@page{size:A4;margin:12mm}html,body{background:#fff!important}header,#vAj,.card,.tg,.ot-wrap>h2,.acts,#dlnote{display:none!important}main{padding:0!important;margin:0!important}.wrap{max-width:none!important;padding:0!important}.ot-wrap{margin:0!important}.paper{box-shadow:none!important;padding:0!important;max-width:none!important;border-radius:0!important;margin:0!important}.cut{border:0!important;margin:0!important;height:0;break-after:page;page-break-after:always}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <section class="hero">
-    <div class="brand">
-      <img src="favicon.svg" width="52" height="52" alt="">
-      <div><b>GIP</b><span>Gestión Integral Pintura · by métodoAGP</span></div>
+
+<style>
+header{padding:22px 0 14px}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+header h1{font-size:clamp(32px,5vw,48px);font-weight:300}
+header p{margin:6px 0 0;color:var(--mute)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tabs button{background:transparent;color:var(--mute);border:1px solid var(--line)}
+.tabs button[aria-selected=true]{background:var(--sky);color:#0a2540;border-color:var(--sky)}
+</style>
+<header><div class="wrap">
+  <div style="display:flex;align-items:center;gap:16px"><a href="/" title="Volver a GIP" aria-label="Volver a la página principal de GIP" style="flex:none;display:block;width:56px;height:56px;border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px #2d5486"><img src="/favicon.svg" alt="" width="56" height="56" style="display:block"></a><div><h1>Generador OT</h1><p>GIP · Gestión Integral Pintura — horas, unidades y litros para cada orden de trabajo</p></div></div>
+  <div class="tabs" role="tablist">
+    <button id="tOT" role="tab" aria-selected="true">Orden de trabajo</button>
+    <button id="tAj" role="tab" aria-selected="false">Ajustes</button>
+    <button id="nueva" type="button" style="background:var(--pink);color:#fff;margin-left:6px">+ Nueva OT</button>
+  </div>
+</div></header>
+
+<style>
+main{padding-bottom:40px}
+.card{background:var(--panel);border-radius:14px;padding:18px;margin-bottom:16px}
+.card h2{font-size:20px;margin-bottom:12px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+label{display:block;font-size:13px;color:var(--mute)}
+label input,label select{margin-top:4px}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+.car{display:grid;grid-template-columns:minmax(0,1fr);gap:18px 28px}
+@media(min-width:820px){.car{grid-template-columns:minmax(0,420px) minmax(0,1fr)}}
+.gh{font-size:16px;margin-bottom:8px;color:var(--sky)}
+.sb{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.sb b{font-weight:600}
+.seg2{display:flex;grid-column:1/-1;flex-wrap:wrap;gap:4px}
+.seg2 button{min-height:40px;padding:0 12px;font-weight:500;font-size:14px;background:transparent;border:1px solid var(--line);color:var(--mute)}
+.seg2 button[aria-pressed=true]{background:var(--sky);color:#0a2540;border-color:var(--sky);font-weight:600}
+.qty{display:flex;align-items:center;gap:4px}
+.qty button{min-height:40px;width:40px;padding:0;background:var(--field);border:1px solid var(--line);color:var(--ink);font-size:20px;line-height:1}
+.qty span{min-width:28px;text-align:center;font-weight:600;font-size:17px}
+.qty button:disabled{opacity:.35;cursor:default}
+svg.top{width:100%;max-width:400px;margin:0 auto;display:block}
+svg.top .z{cursor:pointer;stroke:#0a2540;stroke-width:2;transition:fill .15s}
+svg.top .z:hover{filter:brightness(1.1)}
+svg.top text{font-size:11px;fill:#0a2540;pointer-events:none;font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:3px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;color:var(--mute);margin-top:8px}
+.legend span{display:inline-flex;align-items:center;gap:6px}.legend svg{width:16px;height:16px;border-radius:3px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-weight:600;color:var(--mute);font-size:13px;text-align:left;padding:6px;border-bottom:1px solid var(--line);vertical-align:bottom}
+td{padding:6px;border-bottom:1px solid var(--line)}
+td.n,th.n{text-align:right;white-space:nowrap}
+td input{width:90px;margin-left:auto;display:block;text-align:right;min-height:40px;padding:6px 8px}
+.dt{min-width:560px}
+.dt td:first-child{min-width:190px}
+.dt b{display:block;font-weight:600;font-size:15px;margin-bottom:4px}
+.dt select{min-height:38px;padding:4px 8px;font-size:15px;max-width:180px}
+.dt .sug{color:var(--sky)}
+.dt tfoot td{font-weight:600;border-bottom:0}
+.empty{color:var(--mute);font-size:14px}
+.rt{min-width:480px}.rt td{padding:4px}.rt input{width:100%;margin:0;text-align:left;min-height:40px}.rt td.q input{text-align:right}.rt .auto{font-size:12px;color:var(--mute)}
+.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.x{background:transparent;color:var(--mute);padding:0}
+</style>
+<main class="wrap" id="vOT">
+  <div class="card">
+    <h2>Datos del vehículo</h2>
+    <div class="fields">
+      <label>Marca<input id="marca" autocapitalize="characters" style="text-transform:uppercase"></label>
+      <label>Modelo<input id="modelo" autocapitalize="characters" style="text-transform:uppercase"></label>
+      <label>Matrícula<input id="matricula" autocapitalize="characters" style="text-transform:uppercase"></label>
+      <label>Nº OR<input id="orn"></label>
+      <label>Tipo carrocería<select id="tipo"><option value="4">Cuatro puertas</option><option value="2">Dos puertas</option></select></label>
+      <label>Tamaño carrocería<select id="tam"><option value="P">Pequeña</option><option value="M">Mediana</option><option value="G">Grande</option></select></label>
+      <label>Calidad pintura<select id="cal"></select></label>
     </div>
-    <div class="claim">
-      <span class="tag">TRANSPARENCIA EN EL PROCESO</span>
-      <h1>Gestión Integral Pintura</h1>
-      <p class="lead">Mide los 360 grados de la sección de pintura y conoce sus costes y su beneficio real.</p>
-      <div class="feat">
-        <div><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#13325A"/><path d="M11 23c2-6 5-9 7-9s3 4 7 4" stroke="#8FD3FF" stroke-width="2" fill="none" stroke-linecap="round"/></svg>Consumo por pesada, encargo y familia</div>
-        <div><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#13325A"/><path d="M11 14h14l-2 9H13z M14 14l2-3h4l2 3" stroke="#8FD3FF" stroke-width="2" fill="none" stroke-linejoin="round"/></svg>Compras, stock e inventario</div>
-        <div><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#13325A"/><path d="M12 25V17M18 25V12M24 25v-5" stroke="#8FD3FF" stroke-width="2.4" stroke-linecap="round"/></svg>Facturación y liquidación periódica</div>
+    
+  </div>
+
+  <div class="card">
+    <h2>Marca los daños</h2>
+    <div class="car">
+      <div>
+        <h3 class="gh">Piezas</h3>
+        <svg class="top" id="carsvg" viewBox="0 0 560 300" role="img" aria-label="Vehículo visto desde arriba, frontal a la izquierda"></svg>
+        <div class="legend" id="legend"></div>
+        <p class="sample">Toca una pieza: sin daño → reparar → sustituir. Toda pieza reparada o sustituida se pinta.</p>
+      </div>
+      <div>
+        <h3 class="gh">Subpiezas</h3>
+        <div id="subs"></div>
       </div>
     </div>
-    <div class="foot">gip.metodoagp.com</div>
+    <div style="margin-top:16px">
+        <div class="scroll"><table class="dt">
+          <thead><tr><th>Pieza</th><th class="n">Chapa sugerido</th><th class="n">Chapa real</th><th class="n">Pintura sugerido</th><th class="n">Pintura real</th></tr></thead>
+          <tbody id="plist"></tbody>
+          <tfoot id="pfoot"></tfoot>
+        </table></div>
+        <p class="sample">Los tiempos reales se escriben a mano; si quedan vacíos, la OT usa el sugerido.</p>
+        <h3 style="font-size:16px;margin:16px 0 4px">Recambios</h3>
+        <div class="scroll"><table class="rt"><thead><tr><th>Referencia</th><th>Descripción</th><th class="n">Cantidad</th><th></th></tr></thead><tbody id="recs"></tbody></table></div>
+        <button class="ghost" id="addRec" style="margin-top:8px">Añadir recambio</button>
+      </div>
+    </div>
+  </div>
+
+<style>
+.tg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:16px}
+.tg .card{margin:0}
+.tg h3{font-size:17px;display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.tot{font-size:28px;font-weight:300;color:var(--sky)}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+.pri{background:var(--pink);color:#fff}
+</style>
+  <section class="tg res">
+    <div class="card"><h3>Chapa <span class="tot" id="chT"></span></h3><table><thead><tr><th>Proceso</th><th class="n">%</th><th class="n">Sugerido</th><th class="n">Real</th></tr></thead><tbody id="chB"></tbody></table></div>
+    <div class="card"><h3><span>Pintura <span id="pzN" style="color:var(--mute);font-weight:400;font-size:15px"></span></span><span class="tot" id="ptT"></span></h3><table><thead><tr><th>Proceso</th><th class="n">%</th><th class="n">Sugerido</th><th class="n">Real</th></tr></thead><tbody id="ptB"></tbody></table></div>
+    <div class="card"><h3>Consumo sugerido</h3><table><thead><tr><th>Familia</th><th class="n">Sugerido</th><th class="n">Ajustado</th><th class="n">Real</th></tr></thead><tbody id="coB"></tbody></table><p class="note">El consumo real lo rellenará GIP cuando lleguen las pesadas con este ID encargo.</p></div>
   </section>
-  <section class="side">
-    <form id="f">
-      <h2>Entrar</h2>
-      <p class="sub">Accede con el correo con el que te dieron de alta.</p>
-      <label>Correo<input type="email" autocomplete="email" placeholder="nombre@empresa.com"></label>
-      <label>Contraseña<input type="password" autocomplete="current-password" placeholder="••••••••"></label>
-      <button class="btn" type="submit">Entrar</button>
-      <p class="msg" id="m" hidden>El acceso con usuario se activará en la próxima fase de GIP. Mientras tanto puedes usar el Generador OT.</p>
-      <a class="tool" href="generador-ot/">Abrir el Generador OT</a>
-      <hr>
-      <p class="sub">¿Tu taller aún no está en GIP? Pide el alta a tu distribuidor o a tu comercial.</p>
-      <p class="small">Cada usuario ve solo su ámbito: su taller, su cartera o su zona.</p>
-    </form>
+
+<style>
+.ot-wrap{margin-top:28px}
+.ot-wrap h2{font-size:24px;font-weight:300;margin-bottom:12px}
+.paper{background:#fff;color:#111;border-radius:6px;padding:28px;max-width:860px;margin:0 auto;box-shadow:0 10px 40px #0006}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+</style>
+  <section class="ot-wrap">
+    <h2>Vista previa de la OT</h2>
+    <div class="paper" id="paper"></div>
+    <div class="acts" style="justify-content:center">
+      <button class="pri" id="pr">Imprimir OT</button>
+      <button class="pri" id="dl" hidden>Descargar OT para imprimir</button>
+    </div>
+    <p class="note" id="dlnote" style="text-align:center">La OT no lleva importes en euros: solo horas, unidades y litros.</p>
   </section>
-</div>
+</main>
+
+<style>
+#vAj{padding-bottom:40px}
+.ajg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+.ajg .card{margin:0}
+.aj td input{width:80px}
+.prov{color:var(--yel);font-size:12px;text-align:right}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg label{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:0 14px;min-height:44px;color:var(--ink);font-size:15px;cursor:pointer}
+.seg input{width:auto;min-height:0;margin:0;accent-color:var(--sky)}
+.seg label:has(input:checked){border-color:var(--sky);background:#8fd3ff22}
+</style>
+<main class="wrap" id="vAj" hidden>
+  <p class="note" style="margin:0 0 14px;font-size:15px">Valores por defecto métodoAGP. Cualquier cambio se aplica al momento a la OT y se guarda en este navegador.</p>
+  <div class="ajg">
+    <div class="card aj" style="grid-column:1/-1"><h2>Código en la OT</h2>
+      <div class="seg" id="codeSel">
+        <label><input type="radio" name="code" value="qr">Código QR</label>
+        <label><input type="radio" name="code" value="bar">Código de barras</label>
+        <label><input type="radio" name="code" value="both">Ambos</label>
+      </div>
+      <p class="note">Se imprime para la matrícula y, si se informa, para el nº OR.</p>
+    </div>
+    <div class="card aj" style="grid-column:1/-1"><h2>Contenido de la OT</h2>
+      <div class="seg" id="viewSel">
+        <label><input type="radio" name="view" value="two">Dos OT: una de chapa y otra de pintura</label>
+        <label><input type="radio" name="view" value="both">Una OT con chapa y pintura</label>
+        <label><input type="radio" name="view" value="body">Solo chapa (horas y recambios)</label>
+        <label><input type="radio" name="view" value="paint">Solo pintura (horas y material)</label>
+      </div>
+      <p class="note">Se aplica a la vista previa y a la OT que se descarga para imprimir.</p>
+    </div>
+    <div class="card aj"><h2>Reparto tiempo de chapa</h2><table id="ajCh"></table></div>
+    <div class="card aj"><h2>Coeficiente carrocería</h2><table id="ajCar"></table><p class="note">Tiempo: multiplica las horas de pintura. Consumo: multiplica los litros sugeridos.</p></div>
+    <div class="card aj"><h2>Consumo por hora de pintura</h2><table id="ajRate"></table></div>
+    <div class="card aj" style="grid-column:1/-1"><h2>Tiempos de chapa por pieza</h2><div class="scroll"><table id="ajPc"></table></div><p class="note"><span class="prov">Provisional</span>: toda esta tabla son valores de partida a validar. Factor pintura: una pieza con factor 1,5 cuenta como pieza y media en tiempo y consumo de pintura (por ejemplo, la aleta trasera de un dos puertas).</p></div>
+    <div class="card aj" style="grid-column:1/-1"><h2>Coeficientes por calidad de pintura</h2><div class="scroll"><table id="ajQ"></table></div><p class="note">Cabina: cambia el reparto entre preparación y cabina, nunca el total. <span class="prov">Provisional</span>: valor no definido en el documento de origen.</p></div>
+    <div class="card aj" style="grid-column:1/-1"><h2>Horas por pieza y reparto preparación / cabina</h2><div class="scroll"><table id="ajPz"></table></div><p class="note">A partir de 15 piezas se aplica la última fila (provisional).</p></div>
+  </div>
+  <div class="acts"><button class="ghost" id="reset">Restaurar valores por defecto</button></div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.6/JsBarcode.all.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script>
-document.getElementById('f').addEventListener('submit',e=>{e.preventDefault();document.getElementById('m').hidden=false});
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f1=v=>(Math.round(v*10)/10).toLocaleString('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1});
+const f2=v=>(Math.round(v*100)/100).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2});
+const num=s=>{if(String(s).trim()==='')return null;const v=parseFloat(String(s).replace(',','.'));return isNaN(v)?null:v};
+
+const QUAL=['Sólido monocapa','Sólido bicapa','Metalizado bicapa','Perlado bicapa','Perlado tricapa','Color especial'];
+/* Tipos de pieza: [horas reparar, horas sustituir, factor pintura] */
+const PT=[
+ ['pd','Paragolpes delantero'],['ca','Capó'],['te','Techo'],['po','Portón / maletero'],['pt','Paragolpes trasero'],
+ ['ad','Aleta delantera'],['pdl','Puerta delantera (4 puertas)'],['ptr','Puerta trasera (4 puertas)'],['at4','Aleta trasera (4 puertas)'],
+ ['p2','Puerta (2 puertas)'],['at2','Aleta trasera (2 puertas)'],['mo','Moldura (subpieza, por unidad)'],['ll','Llanta (subpieza, por unidad)'],['rv','Espejo (subpieza, por unidad)']];
+const DEF={
+ code:'qr',view:'two',
+ ch:[20,55,25],
+ carT:{P:0.9,M:1,G:1.2}, carC:{P:1,M:1.1,G:1.2},
+ rate:[0.06,0.12,0.04],
+ cab:[0.9,1,1,1.2,1.2,1],
+ qC:[[1,1,1,1.2,1.5,1.7],[1,1,1,1,1,1],[1,1,1,1,1,1]],
+ hp:[1.8,1.8,1.7,1.7,1.6,1.6,1.5,1.5,1.4,1.4,1.3,1.2,1.2,1.2],
+ pr:[60,60,60,60,65,65,65,65,70,70,70,75,80,80],
+ pc:{pd:[1.5,0.8,1],ca:[2,0.6,1],te:[3,8,1.5],po:[2,1,1],pt:[1.5,0.8,1],ad:[1.5,1.2,1],pdl:[2,1.5,1],ptr:[2,1.5,1],at4:[2,6,1],p2:[2.5,1.8,1.2],at2:[3,7,1.5],mo:[0.3,0.3,0.3],ll:[0.5,0.3,0.5],rv:[0.3,0.3,0.5]}
+};
+const PROV={cab:[4,5]};
+let A=structuredClone(DEF);
+try{const s=JSON.parse(localStorage.getItem('gipOT_aj'));if(s&&s.hp){if(!s.v2){s.view='two';s.v2=1}A={...A,...s};A.pc={...structuredClone(DEF.pc),...(s.pc||{})}}}catch(e){}
+const saveA=()=>{A.v2=1;try{localStorage.setItem('gipOT_aj',JSON.stringify(A))}catch(e){}};
+
+/* Geometría: [x,y,w,h,rx], v = lateral (texto girado) */
+const COMMON=[
+ {id:'pd',k:'pd',n:'Paragolpes delantero',r:[70,18,160,40,18]},
+ {id:'ca',k:'ca',n:'Capó',r:[80,62,140,118,10]},
+ {id:'te',k:'te',n:'Techo',r:[86,228,128,150,8]},
+ {id:'po',k:'po',n:'Portón / maletero',r:[80,422,140,78,10]},
+ {id:'pt',k:'pt',n:'Paragolpes trasero',r:[70,504,160,40,18]},
+ {id:'adi',k:'ad',n:'Aleta delantera izq.',r:[30,66,40,124,8],v:1},
+ {id:'add',k:'ad',n:'Aleta delantera der.',r:[230,66,40,124,8],v:1},
+];
+const SUBS=[{id:'mo',k:'mo',n:'Molduras',sub:1},{id:'ll',k:'ll',n:'Llantas',sub:1},{id:'es',k:'rv',n:'Espejos',sub:1}];
+const SIDE={
+ '4':[{id:'pdi',k:'pdl',n:'Puerta delantera izq.',r:[30,194,40,112,4],v:1},{id:'pti',k:'ptr',n:'Puerta trasera izq.',r:[30,310,40,104,4],v:1},{id:'ati',k:'at4',n:'Aleta trasera izq.',r:[30,418,40,84,8],v:1},
+      {id:'pdd',k:'pdl',n:'Puerta delantera der.',r:[230,194,40,112,4],v:1},{id:'ptd',k:'ptr',n:'Puerta trasera der.',r:[230,310,40,104,4],v:1},{id:'atd',k:'at4',n:'Aleta trasera der.',r:[230,418,40,84,8],v:1}],
+ '2':[{id:'p2i',k:'p2',n:'Puerta izq.',r:[30,194,40,150,4],v:1},{id:'a2i',k:'at2',n:'Aleta trasera izq.',r:[30,348,40,154,8],v:1},
+      {id:'p2d',k:'p2',n:'Puerta der.',r:[230,194,40,150,4],v:1},{id:'a2d',k:'at2',n:'Aleta trasera der.',r:[230,348,40,154,8],v:1}]};
+const ORDER=['pd','ca','adi','add','pdi','pdd','p2i','p2d','pti','ptd','ati','atd','a2i','a2d','te','po','pt'];
+const pieces=()=>[...COMMON,...SIDE[S.tipo]].sort((a,b)=>ORDER.indexOf(a.id)-ORDER.indexOf(b.id));
+const ST=['Sin daño','Reparar','Sustituir'];
+const OT_ST=['','Reparar y pintar','Sustituir y pintar'];
+
+const blank=()=>({marca:'',modelo:'',matricula:'',orn:'',tipo:'4',tam:'M',cal:2,p:{},rec:[],realCh:[null,null,null],realPt:[null,null],adjC:[null,null,null]});
+let S=blank();
+
+$('cal').innerHTML=QUAL.map((q,i)=>`<option value="${i}">${q}</option>`).join('');
+const syncForm=()=>{['marca','modelo','matricula','orn','tipo','tam'].forEach(k=>$(k).value=S[k]);$('cal').value=S.cal};
+['marca','modelo','matricula','orn'].forEach(k=>$(k).addEventListener('input',e=>{const el=e.target,up=k!=='orn';let v=el.value;if(up){const pos=el.selectionStart;v=v.toUpperCase();if(k==='matricula')v=v.replace(/\s/g,'');if(el.value!==v){const d=el.value.length-v.length;el.value=v;try{el.setSelectionRange(pos-d,pos-d)}catch(_){}}}S[k]=v;calc()}));
+$('tipo').onchange=e=>{S.tipo=e.target.value;const ids=pieces().map(p=>p.id);for(const id in S.p)if(!ids.includes(id))delete S.p[id];render()};
+$('tam').onchange=e=>{S.tam=e.target.value;render()};
+$('cal').onchange=e=>{S.cal=+e.target.value;render()};
+
+const shortN=n=>n.replace(' delantera',' del.').replace(' delantero',' del.').replace(' trasera',' tras.').replace(' trasero',' tras.').replace(' / maletero','').replace(' izq.','').replace(' der.','');
+/* Horizontal: frontal a la izquierda. (x,y,w,h) vertical -> (y, 300-x-w, h, w) */
+const H=([x,y,w,h,rx])=>[y,300-x-w,h,w,rx];
+const PAT=(m,base,ink)=>`<defs>
+<pattern id="${m}r" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="${base}"/><rect width="3" height="8" fill="${ink}"/></pattern>
+<pattern id="${m}s" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="${base}"/><path d="M0 0V7M0 0H7" stroke="${ink}" stroke-width="1.8"/></pattern></defs>`;
+function carSVG(m,nums){
+ const ed=m==='ed',base=ed?'#d9e6f1':'#ffffff',ink=ed?'#0a2540':'#333';
+ const fill=s=>s===1?`url(#${m}r)`:s===2?`url(#${m}s)`:base;
+ const body=`<rect x="14" y="26" width="534" height="248" rx="60" fill="${ed?'#06192d':'#fff'}" ${ed?'':'stroke="#999" stroke-width="2"'}/>`+
+  [[84,186,132,38,8],[84,382,132,36,8]].map(r=>{const [x,y,w,h,rx]=H(r);return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${ed?'#1d4a75':'#e8e8e8'}"/>`}).join('');
+ const z=pieces().map(p=>{const [x,y,w,h,rx]=H(p.r),s=(S.p[p.id]||{}).s||0,cx=x+w/2,cy=y+h/2,rot=w<60&&p.k!=='rv';
+  const rect=`<rect ${ed?`class="z" data-id="${p.id}" tabindex="0" role="button" aria-label="${p.n}: ${ST[s]}"`:'stroke="#888" stroke-width="1.5"'} x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${fill(s)}"/>`;
+  let t='';
+  if(ed&&p.k!=='rv')t=`<text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="middle"${rot?` transform="rotate(-90 ${cx} ${cy})"`:''}>${shortN(p.n)}</text>`;
+  if(!ed&&nums&&nums[p.id])t=`<circle cx="${cx}" cy="${cy}" r="11" fill="#fff" stroke="#111" stroke-width="1.5"/><text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" style="font:700 12px Arial,sans-serif;fill:#111">${nums[p.id]}</text>`;
+  return rect+t}).join('');
+ return PAT(m,base,ink)+body+z+`<text x="8" y="150" text-anchor="middle" transform="rotate(-90 8 150)" style="${ed?'fill:#a9c4dc;stroke:none;font-size:10px':'font:600 9px Arial,sans-serif;fill:#888'}">FRONTAL</text>`;
+}
+const sw=(m,s)=>`<svg viewBox="0 0 16 16"><rect width="16" height="16" fill="${s?`url(#${m}${s===1?'r':'s'})`:(m==='ed'?'#d9e6f1':'#fff')}" stroke="${m==='ed'?'none':'#888'}"/></svg>`;
+function drawCar(){$('carsvg').innerHTML=carSVG('ed');$('legend').innerHTML=ST.map((t,s)=>`<span>${sw('ed',s)}${t}</span>`).join('')}
+function cycle(id){const c=S.p[id]||{s:0,cr:null,pr:null};c.s=(c.s+1)%3;c.cr=null;if(c.s)S.p[id]=c;else delete S.p[id];render()}
+$('carsvg').addEventListener('click',e=>{const id=e.target.dataset?.id;if(id)cycle(id)});
+$('carsvg').addEventListener('keydown',e=>{const id=e.target.dataset?.id;if(id&&(e.key==='Enter'||e.key===' ')){e.preventDefault();cycle(id);setTimeout(()=>document.querySelector(`[data-id="${id}"]`)?.focus())}});
+
+/* Cálculo por pieza */
+function pieceCalc(){
+ const sel=[...pieces(),...SUBS].filter(p=>S.p[p.id]);
+ const n=sel.filter(p=>!p.sub).length,i=Math.max(0,Math.min(n,A.hp.length)-1),hp=A.hp[i];
+ return sel.map(p=>{const c=S.p[p.id],pc=A.pc[p.k],q=p.sub?(c.q||1):1;
+  const chS=(c.s===1?pc[0]:pc[1])*q;
+  const ptS=hp*pc[2]*A.carT[S.tam]*q;
+  return {p,c,q,nm:p.sub?`${p.n} × ${q}`:p.n,chS,chU:c.cr??chS,ptS,ptU:c.pr??ptS}});
+}
+const recList=()=>[...pieceCalc().filter(r=>r.c.s===2).map(r=>({auto:r.p.id,ref:r.c.ref||'',n:r.p.sub?r.p.n.replace(/s$/,''):r.p.n,u:r.c.u??r.q})),...S.rec.map((r,i)=>({...r,i}))];
+const fv=v=>v==null?'':String(Math.round(v*10)/10).replace('.',',');
+function drawList(){
+ const rows=pieceCalc();
+ $('plist').innerHTML=rows.length?rows.map(({p,c,nm,chS,ptS})=>`<tr><td><b>${nm}</b><select data-p="${p.id}" aria-label="Daño ${p.n}">${ST.map((t,i)=>`<option value="${i}"${i===c.s?' selected':''}>${t}</option>`).join('')}</select></td>
+  <td class="n sug">${f1(chS)} h</td>
+  <td><input inputmode="decimal" data-cr="${p.id}" placeholder="${f1(chS)}" value="${fv(c.cr)}" aria-label="Chapa real ${p.n}"></td>
+  <td class="n sug">${f1(ptS)} h</td>
+  <td><input inputmode="decimal" data-pr="${p.id}" placeholder="${f1(ptS)}" value="${fv(c.pr)}" aria-label="Pintura real ${p.n}"></td></tr>`).join(''):'<tr><td colspan="5" class="empty">Sin daños marcados. Toca las piezas del coche.</td></tr>';
+ $('subs').innerHTML=SUBS.map(p=>{const c=S.p[p.id],s=c?.s||0,q=c?.q||0;
+  return `<div class="sb"><b>${p.n}</b><div class="qty"><button data-qm="${p.id}" aria-label="Menos ${p.n}"${q<=0?' disabled':''}>−</button><span aria-live="polite">${q}</span><button data-qp="${p.id}" aria-label="Más ${p.n}">+</button></div>
+  <div class="seg2">${ST.map((t,j)=>`<button data-ss="${p.id}" data-v="${j}" aria-pressed="${j===s}">${t}</button>`).join('')}</div></div>`}).join('')+'<p class="sample">Elige el daño y la cantidad. Los tiempos son por unidad (Ajustes).</p>';
+ const L=recList();
+ $('recs').innerHTML=L.length?L.map(r=>r.auto?
+  `<tr><td><input data-ar="${r.auto}" value="${esc(r.ref)}" placeholder="Referencia" aria-label="Referencia ${esc(r.n)}"></td><td>${esc(r.n)}<div class="auto">Pieza sustituida</div></td><td class="q"><input data-au="${r.auto}" inputmode="numeric" value="${r.u}" aria-label="Cantidad"></td><td></td></tr>`:
+  `<tr><td><input data-rr="${r.i}" value="${esc(r.ref)}" placeholder="Referencia" aria-label="Referencia"></td><td><input data-rn="${r.i}" value="${esc(r.n)}" placeholder="Descripción" aria-label="Descripción"></td><td class="q"><input data-ru="${r.i}" inputmode="numeric" value="${r.u}" aria-label="Cantidad"></td><td><button class="x" data-rx="${r.i}" aria-label="Quitar recambio">✕</button></td></tr>`).join(''):'<tr><td colspan="4" class="empty">Sin recambios. Las piezas sustituidas aparecen aquí solas.</td></tr>';
+}
+$('plist').addEventListener('change',e=>{const p=e.target.dataset.p;if(p){const s=+e.target.value;if(!s)delete S.p[p];else{S.p[p].s=s;S.p[p].cr=null}render()}});
+$('plist').addEventListener('input',e=>{const d=e.target.dataset;if(d.cr)S.p[d.cr].cr=num(e.target.value);if(d.pr)S.p[d.pr].pr=num(e.target.value);calc()});
+$('recs').addEventListener('input',e=>{const d=e.target.dataset,v=e.target.value;
+ if(d.ar)S.p[d.ar].ref=v;if(d.au)S.p[d.au].u=num(v)??0;if(d.rr)S.rec[d.rr].ref=v;if(d.rn)S.rec[d.rn].n=v;if(d.ru)S.rec[d.ru].u=num(v)??0;drawPaper()});
+ $('subs').addEventListener('click',e=>{const d=e.target.closest('button')?.dataset;if(!d)return;
+ if(d.ss){const s=+d.v;if(!s)delete S.p[d.ss];else{const c=S.p[d.ss]||{q:1,cr:null,pr:null};c.s=s;c.cr=null;c.q=c.q||1;S.p[d.ss]=c}}
+ const id=d.qp||d.qm;if(id){const c=S.p[id]||{s:1,q:0,cr:null,pr:null};c.q=Math.max(0,(c.q||0)+(d.qp?1:-1));c.cr=null;c.pr=null;if(!c.q)delete S.p[id];else S.p[id]=c}
+ render()});
+$('recs').addEventListener('click',e=>{const i=e.target.dataset.rx;if(i!==undefined){S.rec.splice(+i,1);render()}});
+$('addRec').onclick=()=>{S.rec.push({ref:'',n:'',u:1});render();document.querySelector(`[data-rr="${S.rec.length-1}"]`)?.focus()};
+
+let R={};
+function calc(){
+ const rows=pieceCalc(),n=rows.filter(r=>!r.p.sub).length,i=Math.max(0,Math.min(n,A.hp.length)-1);
+ const chT=rows.reduce((a,r)=>a+r.chU,0),chS=rows.reduce((a,r)=>a+r.chS,0);
+ const ch=A.ch.map(p=>chT*p/100);
+ S.lock=S.lock||{realCh:[],realPt:[]};S.base=S.base||{};
+ const ptT=rows.reduce((a,r)=>a+r.ptU,0),ptS=rows.reduce((a,r)=>a+r.ptS,0);
+ const cab=rows.length?Math.min(ptT,ptT*(100-A.pr[i])/100*A.cab[S.cal]):0;
+ const pt=[ptT-cab,cab];
+ if(S.base.realCh!=null&&Math.abs(S.base.realCh-chT)>1e-9){S.realCh=[null,null,null];S.lock.realCh=[];S.base.realCh=null}
+ if(S.base.realPt!=null&&Math.abs(S.base.realPt-ptT)>1e-9){S.realPt=[null,null];S.lock.realPt=[];S.base.realPt=null}
+ const hb=ptT/A.carT[S.tam];
+ const co=A.rate.map((r,k)=>hb*r*A.carC[S.tam]*A.qC[k][S.cal]);
+ R={rows,n,chT,ch,ptT,pt,co};
+ $('chT').textContent=f1(chT)+' h';$('ptT').textContent=f1(ptT)+' h';
+ const ns=rows.length-n;$('pzN').textContent='· '+n+(n===1?' pieza':' piezas')+(ns?` + ${ns} sub`:'');
+ $('pfoot').innerHTML=n?`<tr><td>Total</td><td class="n">${f1(chS)} h</td><td class="n">${f1(chT)} h</td><td class="n">${f1(ptS)} h</td><td class="n">${f1(ptT)} h</td></tr>`:'';
+ const row=(name,pc,sug,key,j)=>`<tr><td>${name}</td><td class="n">${pc}</td><td class="n">${sug}</td><td class="n"><input inputmode="decimal" data-k="${key}" data-i="${j}" placeholder="${sug}" value="${fv(S[key][j])}" aria-label="${name} real"></td></tr>`;
+ if(!document.activeElement?.dataset?.k){
+  $('chB').innerHTML=['Desmontaje','Reparación chapa','Montaje'].map((t,j)=>row(t,(chT?Math.round((S.realCh[j]??ch[j])/chT*100):A.ch[j])+' %',f1(ch[j])+' h','realCh',j)).join('');
+  $('ptB').innerHTML=['Preparación','Cabina'].map((t,j)=>row(t,rows.length?Math.round((S.realPt[j]??pt[j])/(ptT||1)*100)+' %':'—',f1(pt[j])+' h','realPt',j)).join('');
+  $('coB').innerHTML=['Color','Barniz','Fondo'].map((t,j)=>`<tr><td>${t}</td><td class="n">${f2(co[j])} l</td><td class="n"><input inputmode="decimal" data-k="adjC" data-i="${j}" placeholder="${f2(co[j])}" value="${S.adjC[j]==null?'':f2(S.adjC[j])}" aria-label="${t} ajustado"></td><td class="n" style="color:var(--mute)">pendiente</td></tr>`).join('');
+ }
+ drawPaper();
+}
+/* Reparto: al cambiar un valor real, los demás del bloque se reajustan para mantener el total */
+function split(k,j,v){
+ S.lock=S.lock||{realCh:[],realPt:[]};S.base=S.base||{};
+ const tot=k==='realCh'?R.chT:R.ptT,sug=k==='realCh'?R.ch:R.pt,m=sug.length;
+ if(v==null){S[k]=S[k].map(()=>null);S.lock[k]=[];S.base[k]=null;
+  document.querySelectorAll(`[data-k="${k}"]`).forEach(x=>{if(+x.dataset.i!==j)x.value=''});drawPaper();return}
+ v=Math.min(Math.max(v,0),tot);
+ const cur=S[k].map((x,i)=>x??sug[i]);
+ const others=[...Array(m).keys()].filter(i=>i!==j);
+ let lock=S.lock[k].filter(i=>i!==j),free=others.filter(i=>!lock.includes(i));
+ if(!free.length)free=[lock.shift()];
+ let r=tot-v-lock.reduce((a,i)=>a+cur[i],0);
+ if(r<0){lock=[];free=others;r=tot-v}
+ const w=free.reduce((a,i)=>a+sug[i],0);
+ free.forEach(i=>cur[i]=w>0?r*sug[i]/w:r/free.length);
+ cur[j]=v;S[k]=cur;S.lock[k]=[...lock,j];S.base[k]=tot;
+ document.querySelectorAll(`[data-k="${k}"]`).forEach(x=>{const i=+x.dataset.i;if(i!==j)x.value=fv(cur[i])});
+ drawPaper();
+}
+document.querySelector('.res').addEventListener('input',e=>{const d=e.target.dataset;if(!d.k)return;const v=num(e.target.value);
+ if(d.k==='realCh'||d.k==='realPt')split(d.k,+d.i,v);else{S[d.k][d.i]=v;drawPaper()}});
+document.querySelector('.res').addEventListener('focusout',()=>setTimeout(()=>{if(!document.activeElement?.dataset?.k)calc()}));
+
+function bar(v){if(!v||!window.JsBarcode)return '';const s=document.createElementNS('http://www.w3.org/2000/svg','svg');try{JsBarcode(s,v,{format:'CODE128',height:50,width:1.6,fontSize:13,margin:0,displayValue:true});return s.outerHTML}catch(e){return ''}}
+function qr(v){if(!v||!window.qrcode)return '';try{const q=qrcode(0,'M');q.addData(v);q.make();return q.createSvgTag({cellSize:3,margin:0})}catch(e){return ''}}
+const codes=v=>(A.code!=='qr'?bar(v):'')+(A.code!=='bar'?`<span class="q">${qr(v)}</span>`:'');
+const pick=(real,sug)=>real==null?sug:real;
+const plate=m=>`<span class="pl8"><span class="eu"><b>E</b></span><span class="pn">${esc(m.replace(/^(\d{4})([A-Z]{3})$/,'$1 $2'))||'&nbsp;'}</span></span>`;
+
+function otHTML(V){
+ const {rows,n}=R;const ns=rows.length-n;sC=V!=='paint',sP=V!=='body';
+ const chR=R.ch.map((v,j)=>pick(S.realCh[j],v)),ptR=R.pt.map((v,j)=>pick(S.realPt[j],v)),coR=R.co.map((v,j)=>pick(S.adjC[j],v));
+ const chSum=chR.reduce((a,b)=>a+b,0),ptSum=ptR.reduce((a,b)=>a+b,0);
+ const recs=recList().filter(r=>(r.n||'').trim()||(r.ref||'').trim());
+ const nums={};let k=0;rows.forEach(r=>{if(!r.p.sub)nums[r.p.id]=++k});
+ const today=new Date().toLocaleDateString('es-ES');
+ const id=S.matricula,or=S.orn;
+ return `<div class="ot">
+ <div class="oh"><div class="brand">métodoAGP · GIP</div><div class="ttl">Orden de trabajo${V==="body"?" · Chapa":V==="paint"?" · Pintura":""}</div><div class="sm">Fecha ${today}</div></div>
+ <div class="vr"><div><span>Marca</span><b>${esc(S.marca)||'—'}</b></div><div><span>Modelo</span><b>${esc(S.modelo)||'—'}</b></div><div><span>Matrícula</span>${plate(id)}</div><div><span>Nº OR</span><b>${esc(or)||'—'}</b></div></div>
+ <div class="vr2"><div><span>Tipo carrocería</span><b>${S.tipo==='2'?'Dos puertas':'Cuatro puertas'}</b></div><div><span>Carrocería</span><b>${{P:'Pequeña',M:'Mediana',G:'Grande'}[S.tam]}</b></div><div><span>Calidad</span><b>${QUAL[S.cal]}</b></div></div>
+ <div class="cvrow"><div class="codes">${id?`<div class="cd"><div class="sm">Matrícula</div><div class="cr">${codes(id)}</div></div>`:''}</div>
+ <div class="cv"><svg viewBox="0 0 560 300">${carSVG('ot',nums)}</svg>
+  <div class="lg"><span>${sw('ot',1)}Reparar</span><span>${sw('ot',2)}Sustituir</span></div></div>
+ <div class="codes">${or?`<div class="cd"><div class="sm">Nº OR</div><div class="cr">${codes(or)}</div></div>`:''}</div></div>
+ <table class="tb pz"><tr><th>Nº</th><th>Pieza</th><th>Trabajo</th>${sC?'<th class="r">Chapa</th>':''}${sP?'<th class="r">Pintura</th>':''}</tr>${rows.length?rows.map(r=>`<tr><td>${nums[r.p.id]?`<span class="nb">${nums[r.p.id]}</span>`:'<span class="sm">Sub</span>'}</td><td>${r.nm}</td><td>${OT_ST[r.c.s]}</td>${sC?`<td class="r">${f1(r.chU)} h</td>`:''}${sP?`<td class="r">${f1(r.ptU)} h</td>`:''}</tr>`).join(''):'<tr><td colspan="5">Sin trabajos</td></tr>'}</table>
+ <div class="body${V==='both'?'':' one'}">
+  ${sC?`<div><h4>Chapa<span>${f1(chSum)} h</span></h4>
+   <h5>Mano de obra</h5><table class="tb">${['Desmontaje','Chapa','Montaje'].map((t,j)=>`<tr><td>${t}</td><td class="r">${f1(chR[j])} h</td></tr>`).join('')}</table>
+   <h5>Recambios</h5><table class="tb"><tr><th></th><th>Ref.</th><th>Descripción</th><th class="r">Cant.</th></tr>${recs.length?recs.map(r=>`<tr><td><span class="ck"></span></td><td>${esc(r.ref)||'—'}</td><td>${esc(r.n)}</td><td class="r">${esc(r.u)}</td></tr>`).join(''):'<tr><td></td><td colspan="3">Sin recambios</td></tr>'}</table></div>`:''}
+  ${sP?`<div><h4>Pintura<span>${f1(ptSum)} h · ${n} ${n===1?'pieza':'piezas'}${ns?` + ${ns} sub`:''}</span></h4>
+   <h5>Mano de obra</h5><table class="tb">${['Preparación','Cabina'].map((t,j)=>`<tr><td>${t}</td><td class="r">${f1(ptR[j])} h</td></tr>`).join('')}</table>
+   <h5>Consumo sugerido</h5><table class="tb">${['Color','Barniz','Fondo'].map((t,j)=>`<tr><td>${t}</td><td class="r">${f2(coR[j])} l</td></tr>`).join('')}</table></div>`:''}
+ </div>
+ ${sP?'<div class="ft">Escanee el código de la matrícula como ID encargo en ICRIS / COINS.</div>':''}
+ </div>`;
+}
+const OTCSS=`.ot{font:13px/1.4 "Hanken Grotesk",Arial,sans-serif;color:#111}.ot *{box-sizing:border-box}.oh{border-bottom:3px solid #0a2540;padding-bottom:10px}.brand{font-weight:700;color:#0a2540}.ttl{font-size:26px;font-weight:300;line-height:1.1}.sm{font-size:11px;color:#666}
+.vr,.vr2{display:grid;gap:8px 16px;padding:10px 0;border-bottom:1px solid #ddd}.vr{grid-template-columns:repeat(4,minmax(0,1fr));align-items:end}.vr2{grid-template-columns:repeat(3,minmax(0,1fr))}.vr span:first-child,.vr2 span{display:block;font-size:11px;color:#666}.vr b,.vr2 b{font-size:16px;font-weight:600}
+.pl8{display:inline-flex;align-items:stretch;border:2px solid #111;border-radius:4px;overflow:hidden;background:#fff;height:28px;width:max-content;max-width:100%}.eu{background:#003399;color:#fff;width:15px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:3px}.eu b{font-size:9px;line-height:1}.pn{font:700 18px/24px "Arial Narrow",Arial,sans-serif;letter-spacing:.03em;padding:0 4px;white-space:nowrap;color:#111}
+.cvrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);gap:16px;align-items:center;margin:12px 0 4px}.codes{display:flex;justify-content:center}.cd{border:1px solid #ccc;border-radius:6px;padding:6px 10px;text-align:center}.cr{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:4px}.cr svg{display:block;max-width:100%;height:auto}.q svg{width:96px;height:96px}
+.cv>svg{width:100%;max-width:360px;display:block;margin:0 auto}.lg{display:flex;justify-content:center;gap:14px;font-size:11px;color:#444;margin:4px 0 6px}.lg span{display:inline-flex;align-items:center;gap:5px}.lg svg{width:14px;height:14px}
+.pz{margin-bottom:6px}.nb{display:inline-flex;width:18px;height:18px;border:1.5px solid #111;border-radius:50%;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+.body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;margin-top:14px}.body.one{grid-template-columns:minmax(0,1fr)}h4{display:flex;justify-content:space-between;margin:0 0 4px;font-size:15px;color:#0a2540;border-bottom:2px solid #0a2540;padding-bottom:2px}h4 span{font-weight:700}h5{margin:8px 0 2px;font-size:12px;color:#0a2540}
+.tb{width:100%;border-collapse:collapse}.tb th,.tb td{border-bottom:1px solid #e2e2e2;padding:3px 6px;text-align:left;font-size:13px;color:#111;vertical-align:middle}.tb th{font-size:10px;color:#666}.tb .r{text-align:right;white-space:nowrap}.ck{display:inline-block;width:12px;height:12px;border:1.5px solid #333;border-radius:2px;vertical-align:-2px}
+.cut{border-top:2px dashed #bbb;margin:28px -28px}.ft{margin-top:14px;font-size:11px;color:#666;border-top:1px solid #ddd;padding-top:6px}
+@media(max-width:560px){.vr{grid-template-columns:repeat(2,minmax(0,1fr))}.body{grid-template-columns:minmax(0,1fr)}.cvrow{grid-template-columns:repeat(2,minmax(0,1fr))}.cv{grid-column:1/-1;order:-1}}`;
+const otAll=()=>(A.view==='two'?['body','paint']:[A.view||'both']).map(v=>otHTML(v)).join('<div class="cut"></div>');
+function drawPaper(){if(!R.ch)return;$('paper').innerHTML=`<style>${OTCSS}</style>`+otAll()}
+
+function render(){drawCar();drawList();calc()}
+$('nueva').onclick=()=>{tab('ot');S=blank();syncForm();render();$('marca').focus()};
+
+/* Ajustes */
+const inp=(path,v,prov)=>`<input inputmode="decimal" data-a="${path}" value="${String(v).replace('.',',')}">${prov?'<div class="prov">Provisional</div>':''}`;
+function drawAj(){
+ document.querySelectorAll('#codeSel input').forEach(r=>r.checked=r.value===A.code);
+ document.querySelectorAll('#viewSel input').forEach(r=>r.checked=r.value===A.view);
+ $('ajCh').innerHTML='<tr><th>Proceso</th><th class="n">%</th></tr>'+['Desmontaje','Reparación chapa','Montaje'].map((t,j)=>`<tr><td>${t}</td><td>${inp('ch.'+j,A.ch[j])}</td></tr>`).join('')+`<tr><td>Total</td><td class="n">${A.ch.reduce((a,b)=>a+b,0)} %</td></tr>`;
+ $('ajCar').innerHTML='<tr><th>Tamaño</th><th class="n">Tiempo</th><th class="n">Consumo</th></tr>'+[['P','Pequeña'],['M','Mediana'],['G','Grande']].map(([k,t])=>`<tr><td>${t}</td><td>${inp('carT.'+k,A.carT[k])}</td><td>${inp('carC.'+k,A.carC[k])}</td></tr>`).join('');
+ $('ajRate').innerHTML='<tr><th>Familia RFU</th><th class="n">Litros / hora</th></tr>'+['Color','Barniz','Fondo'].map((t,j)=>`<tr><td>${t}</td><td>${inp('rate.'+j,A.rate[j])}</td></tr>`).join('');
+ $('ajPc').innerHTML='<tr><th>Pieza</th><th class="n">Horas reparar</th><th class="n">Horas sustituir</th><th class="n">Factor pintura</th></tr>'+PT.map(([k,t])=>`<tr><td>${t}</td>${[0,1,2].map(j=>`<td>${inp('pc.'+k+'.'+j,A.pc[k][j])}</td>`).join('')}</tr>`).join('');
+ $('ajQ').innerHTML='<tr><th>Coeficiente</th>'+QUAL.map(q=>`<th class="n">${q}</th>`).join('')+'</tr>'+
+  `<tr><td>Cabina</td>${QUAL.map((q,j)=>`<td>${inp('cab.'+j,A.cab[j],PROV.cab.includes(j)&&A.cab[j]===DEF.cab[j])}</td>`).join('')}</tr>`+
+  ['Color','Barniz','Fondo'].map((t,k)=>`<tr><td>Consumo ${t.toLowerCase()}</td>${QUAL.map((q,j)=>`<td>${inp('qC.'+k+'.'+j,A.qC[k][j])}</td>`).join('')}</tr>`).join('');
+ $('ajPz').innerHTML='<tr><th>Nº piezas</th><th class="n">Horas por pieza</th><th class="n">Total horas</th><th class="n">% preparación</th><th class="n">% cabina</th></tr>'+A.hp.map((h,j)=>`<tr><td>${j+1}${j===A.hp.length-1?' o más':''}</td><td>${inp('hp.'+j,h,j===A.hp.length-1)}</td><td class="n">${f1((j+1)*h)} h</td><td>${inp('pr.'+j,A.pr[j])}</td><td class="n">${100-A.pr[j]} %</td></tr>`).join('');
+}
+$('codeSel').addEventListener('change',e=>{A.code=e.target.value;saveA();drawPaper()});
+$('viewSel').addEventListener('change',e=>{A.view=e.target.value;saveA();drawPaper()});
+$('vAj').addEventListener('change',e=>{const p=e.target.dataset.a;if(!p)return;const v=num(e.target.value);if(v==null||v<0){drawAj();return}
+ const ks=p.split('.');let o=A;for(let i=0;i<ks.length-1;i++)o=o[ks[i]];o[ks.at(-1)]=v;saveA();drawAj();render()});
+$('reset').onclick=()=>{A=structuredClone(DEF);saveA();drawAj();render()};
+
+const tab=w=>{$('vOT').hidden=w!=='ot';$('vAj').hidden=w!=='aj';$('tOT').setAttribute('aria-selected',w==='ot');$('tAj').setAttribute('aria-selected',w==='aj')};
+$('tOT').onclick=()=>tab('ot');$('tAj').onclick=()=>tab('aj');
+
+/* Descarga */
+$('pr').onclick=()=>window.print();
+(async()=>{try{if(!window.claude)return;const d=await window.claude.use('downloads');if(!d)return;$('pr').hidden=true;
+ $('dl').hidden=false;
+ $('dl').onclick=async()=>{const name='OT_'+(S.matricula||'sin-matricula')+(S.orn?'_'+S.orn.replace(/[^\w-]/g,''):'')+'.html';
+  const doc=`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>${esc(name)}</title><link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet"><style>@page{size:A4;margin:12mm}body{margin:0 auto;padding:16px;max-width:820px;-webkit-print-color-adjust:exact;print-color-adjust:exact}${OTCSS}.cut{border:0;margin:0;break-after:page;page-break-after:always}</style></head><body>${otAll()}<script>window.onload=()=>setTimeout(()=>print(),400)<\/script></body></html>`;
+  try{await d.save({filename:name,data:new Blob([doc],{type:'text/html'})})}catch(e){if(e?.code!=='declined')$('dlnote').textContent='No se ha podido descargar la OT.'}}
+}catch(e){}})();
+
+syncForm();drawAj();render();
+}
 </script>
 </body>
 </html>
