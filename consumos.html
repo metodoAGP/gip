@@ -175,7 +175,8 @@ function pintar(){
 
   // Tabla por taller
   const m=new Map();
-  for(const r of resumen){const k=r.taller_id||'sin';const o=m.get(k)||{taller:r.taller||'(sin taller)',tipo:r.tipo_cliente,distribuidor:r.distribuidor||'',pesadas:0,encargos:0,litros_rfu:0,avisos:0,rfu_color:0,rfu_barniz:0,rfu_fondo:0,rfu_otros:0};
+  for(const r of resumen){const k=r.taller_id||'sin';const o=m.get(k)||{taller:r.taller||'(sin taller)',tipo:r.tipo_cliente,distribuidor:r.distribuidor||'',pesadas:0,encargos:0,litros_rfu:0,avisos:0,rfu_color:0,rfu_barniz:0,rfu_fondo:0,rfu_otros:0,ultima:''};
+    if(r.ultima_pesada&&r.ultima_pesada>o.ultima)o.ultima=r.ultima_pesada;
     for(const c of ['pesadas','encargos','litros_rfu','avisos','rfu_color','rfu_barniz','rfu_fondo','rfu_otros']) o[c]+=Number(r[c]||0); m.set(k,o);}
   porTaller=[...m.values()];
   tablaTalleres();
@@ -187,12 +188,12 @@ function pintar(){
 }
 
 function tablaTalleres(){
-  const cols=[['taller','Taller'],['distribuidor','Distribuidor'],['pesadas','Pesadas','n'],['encargos','Encargos','n'],['litros_rfu','Litros RFU','n'],
+  const cols=[['taller','Taller'],['distribuidor','Distribuidor'],['ultima','Última pesada'],['pesadas','Pesadas','n'],['encargos','Encargos','n'],['litros_rfu','Litros RFU','n'],
     ['rfu_color','Color (L)','n'],['rfu_barniz','Barniz (L)','n'],['rfu_fondo','Fondo (L)','n'],['avisos','Avisos','n']];
   const rows=[...porTaller].sort((a,b)=>{const x=a[orden.k],y=b[orden.k];return (typeof x==='string'?x.localeCompare(y):x-y)*orden.d});
   const max=Math.max(1,...rows.map(r=>r.litros_rfu));
   $('ttalleres').innerHTML=rows.length?`<thead><tr>${cols.map(([k,l,c])=>`<th class="${c||''}" data-k="${k}">${l}${orden.k===k?(orden.d>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody>`+
-    rows.map(r=>`<tr><td>${esc(r.taller)}${r.tipo==='venta_color'?' <span class="vc">Venta de color</span>':''}</td><td>${esc(r.distribuidor)}</td><td class="n">${fmt(r.pesadas)}</td><td class="n">${fmt(r.encargos)}</td>
+    rows.map(r=>`<tr><td>${esc(r.taller)}${r.tipo==='venta_color'?' <span class="vc">Venta de color</span>':''}</td><td>${esc(r.distribuidor)}</td><td>${r.ultima?new Date(r.ultima).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'}):''}</td><td class="n">${fmt(r.pesadas)}</td><td class="n">${fmt(r.encargos)}</td>
       <td class="n">${fmt(r.litros_rfu,1)}<span class="bar" style="width:${Math.round(60*r.litros_rfu/max)}px"></span></td>
       ${['rfu_color','rfu_barniz','rfu_fondo'].map(k=>`<td class="n">${fmt(r[k],1)} <span class="pc">${pct(r[k],r.litros_rfu)}</span></td>`).join('')}<td class="n">${r.avisos?fmt(r.avisos):''}</td></tr>`).join('')+'</tbody>'
     :'<tbody><tr><td class="empty">No hay consumo con estos filtros.</td></tr></tbody>';
@@ -200,9 +201,9 @@ function tablaTalleres(){
 }
 
 $('csv').onclick=()=>{
-  const cab=['Cliente','Tipo','Distribuidor','Pesadas','Encargos','Litros RFU','Litros RFU color','Litros RFU barniz','Litros RFU fondo','Litros RFU otros','Avisos'];
+  const cab=['Cliente','Tipo','Distribuidor','Última pesada','Pesadas','Encargos','Litros RFU','Litros RFU color','Litros RFU barniz','Litros RFU fondo','Litros RFU otros','Avisos'];
   const n=v=>String(Math.round(v*1000)/1000).replace('.',',');
-  const lineas=porTaller.map(r=>[r.taller,r.tipo==='venta_color'?'Venta de color':'Taller',r.distribuidor,r.pesadas,r.encargos,n(r.litros_rfu),n(r.rfu_color),n(r.rfu_barniz),n(r.rfu_fondo),n(r.rfu_otros),r.avisos]);
+  const lineas=porTaller.map(r=>[r.taller,r.tipo==='venta_color'?'Venta de color':'Taller',r.distribuidor,r.ultima?new Date(r.ultima).toLocaleString('es-ES'):'',r.pesadas,r.encargos,n(r.litros_rfu),n(r.rfu_color),n(r.rfu_barniz),n(r.rfu_fondo),n(r.rfu_otros),r.avisos]);
   const txt=[cab,...lineas].map(f=>f.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(';')).join('\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+txt],{type:'text/csv'}));
   a.download=`GIP consumos ${$('desde').value} a ${$('hasta').value}.csv`;a.click();

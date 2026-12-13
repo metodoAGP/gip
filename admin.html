@@ -142,7 +142,7 @@ async function pintar(){if(!esAdmin&&['usuarios','estructura','permisos'].includ
 
 /* ---------------- Talleres ---------------- */
 function vTalleres(){
-  $('vista').innerHTML=`<div class="card"><div class="bar" style="margin-bottom:12px">
+  $('vista').innerHTML=`${esAdmin?'<div class="card" id="sintaller" hidden style="margin-bottom:16px;border-color:#F5D9A8;background:#FFFCF5"></div>':''}<div class="card"><div class="bar" style="margin-bottom:12px">
     <input type="search" id="bq" placeholder="Buscar por nombre, código, CIF…">
     <select id="bd"><option value="">Todos los distribuidores</option>${C.dists.map(d=>opt(d.id,d.nombre)).join('')}</select>
     <select id="bt"><option value="">Todos los tipos</option>${opt('taller','Talleres')}${opt('venta_color','Venta de color')}</select>
@@ -156,6 +156,32 @@ function vTalleres(){
         <td>${esc(nom('usuarios',x.comercial_id))}</td><td>${esc(nom('gtall',x.grupo_talleres_id))}</td><td><span class="st ${x.estado}">${esc(x.estado)}</span></td></tr>`).join('')||'<tr><td colspan="8" class="empty">No hay talleres.</td></tr>')+'</tbody>';
     $('tt').querySelectorAll('tr.click').forEach(r=>r.onclick=()=>fichaTaller(C.byId('talleres',r.dataset.id)));};
   $('bq').oninput=pinta;$('bd').onchange=pinta;$('bt').onchange=pinta;if($('nuevo'))$('nuevo').onclick=()=>fichaTaller(null);pinta();
+  if(esAdmin)pintarSinTaller();
+}
+
+async function pintarSinTaller(){
+  const {data,error}=await db.from('v_pesadas_sin_taller').select('*').order('pesadas',{ascending:false});
+  const box=$('sintaller');if(!box||error||!data?.length){if(box)box.hidden=true;return}
+  box.hidden=false;
+  box.innerHTML=`<h3 style="margin:0 0 4px;font-size:15px">Nombres de la báscula sin asignar</h3>
+    <p class="note" style="margin-bottom:10px">Estas pesadas llegan con un nombre de taller que no está en GIP. Asígnalas a un taller existente o crea el taller: sus pesadas pasarán a él al momento.</p>
+    <div class="tablewrap"><table><thead><tr><th>Nombre en el XML</th><th>Distribuidor</th><th class="n">Pesadas</th><th class="n">Litros RFU</th><th>Última</th><th>Asignar a</th><th></th></tr></thead><tbody>
+    ${data.map((r,i)=>`<tr><td><b>${r.company_xml?esc(r.company_xml):'<span class="muted">(sin nombre en el XML)</span>'}</b></td><td>${esc(r.distribuidor||'—')}</td>
+      <td class="n">${Number(r.pesadas).toLocaleString('es-ES')}</td><td class="n">${Number(r.litros_rfu).toLocaleString('es-ES',{maximumFractionDigits:1})}</td>
+      <td>${r.ultima?new Date(r.ultima).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'}):''}</td>
+      <td><select data-i="${i}" class="st_sel" style="height:32px;border:1px solid #D0D5DD;border-radius:6px;max-width:240px"><option value="">Elige taller…</option>
+        ${[...C.talleres].sort((a,b)=>(b.distribuidor_id===r.distribuidor_id)-(a.distribuidor_id===r.distribuidor_id)||a.nombre.localeCompare(b.nombre)).map(t=>opt(t.id,t.nombre+(t.distribuidor_id!==r.distribuidor_id?' · '+nom('dists',t.distribuidor_id):''))).join('')}</select></td>
+      <td><div class="row2"><button class="btn sm" data-asig="${i}">Asignar</button><button class="btn sec sm" data-crear="${i}">Crear taller</button></div></td></tr>`).join('')}
+    </tbody></table></div>`;
+  box.querySelectorAll('[data-asig]').forEach(b=>b.onclick=async()=>{
+    const r=data[+b.dataset.asig];const t=box.querySelector(`.st_sel[data-i="${b.dataset.asig}"]`).value;
+    if(!t){toast('Elige primero el taller',true);return}
+    b.disabled=true;
+    const {error}=await db.from('equivalencias').upsert({nombre_xml:r.company_xml,taller_id:t},{onConflict:'nombre_xml'});
+    if(error){b.disabled=false;return fallo(error)}
+    toast(`${Number(r.pesadas).toLocaleString('es-ES')} pesadas asignadas a ${nom('talleres',t)}`);await cargarTodo();vTalleres();});
+  box.querySelectorAll('[data-crear]').forEach(b=>b.onclick=()=>{const r=data[+b.dataset.crear];
+    fichaTaller(null,{nombre:r.company_xml||'',distribuidor_id:r.distribuidor_id,eq:[r.company_xml]});});
 }
 
 function abrir(titulo,html,{guardar,extra,soloLectura,textoGuardar}={}){
@@ -177,8 +203,8 @@ function chipsEditables(id,lista){
   pinta();return ()=>items;
 }
 
-function fichaTaller(t){
-  const nuevo=!t; t=t||{tipo:'taller',estado:'activo'};
+function fichaTaller(t,pre){
+  const nuevo=!t; t=t||{tipo:'taller',estado:'activo',nombre:pre?.nombre,distribuidor_id:pre?.distribuidor_id};
   const lect=!esAdmin&&!nuevo;
   const redesSel=C.tredes.filter(r=>r.taller_id===t.id).map(r=>r.red_id);
   const tecSel=C.ttec.filter(r=>r.taller_id===t.id).map(r=>r.tecnico_id);
@@ -239,7 +265,7 @@ function fichaTaller(t){
     for(const n of eqs.filter(n=>!nuevosEq.includes(n))){const r=await db.from('equivalencias').delete().eq('nombre_xml',n);if(r.error)throw r.error}
     for(const n of nuevosEq.filter(n=>!eqs.includes(n))){const r=await db.from('equivalencias').upsert({nombre_xml:n,taller_id:id},{onConflict:'nombre_xml'});if(r.error)throw r.error}
   }});
-  let getEq=()=>eqs; if(esAdmin)getEq=chipsEditables('f_eq',eqs);
+  let getEq=()=>eqs; if(esAdmin)getEq=chipsEditables('f_eq',[...eqs,...(pre?.eq||[]).filter(x=>x!=null&&!eqs.includes(x))]);
   const comerciales=()=>{const d=v('f_dist');const us=usuariosConRol('comercial',a=>!d||a.distribuidor_id===d);
     $('f_com').innerHTML='<option value="">—</option>'+us.map(u=>opt(u.id,u.nombre,t.comercial_id)).join('');$('tecdist').textContent='Del distribuidor (automático): '+tecDist()+'. Marca aquí técnicos adicionales solo para este taller:'};
   $('f_dist').onchange=comerciales;comerciales();
