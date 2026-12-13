@@ -12,7 +12,7 @@
 .stack{display:flex;flex-direction:column;gap:22px}
 :root{
   --surface:#fff;--bg:#F6F7F9;--line:#E4E7EC;--ink:#101828;--ink2:#5B6576;--navy:#0B2545;
-  --s-color:#257de0;--s-barniz:#f47230;--s-imprimacion:#00b894;--s-endurecedor:#f2a600;--s-diluyente:#ee7fac;--s-otros:#008a17;
+  --s-color:#257de0;--s-barniz:#f47230;--s-fondo:#00b894;--s-otros:#f2a600;
   --warn-bg:#FFF4E0;--warn-ink:#8A5300;
 }
 body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg)}
@@ -51,6 +51,7 @@ td{padding:8px 10px;border-bottom:1px solid #F0F2F5;white-space:nowrap}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 tr:hover td{background:#F9FAFB}
 .bar{display:inline-block;height:8px;border-radius:4px;background:var(--s-color);vertical-align:middle;margin-left:6px}
+.pc{color:var(--ink2);font-size:11px;margin-left:4px}
 .vc{display:inline-block;font-size:11px;font-weight:600;border-radius:6px;padding:2px 7px;background:#E6EDF5;color:#0B2545;margin-left:6px}
 .tag{display:inline-block;font-size:11px;font-weight:600;border-radius:6px;padding:3px 8px;background:var(--warn-bg);color:var(--warn-ink)}
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
@@ -89,15 +90,15 @@ tr:hover td{background:#F9FAFB}
     <div class="kpis" id="kpis"></div>
 
     <section class="card">
-      <h2>Consumo RFU por mes y componente</h2>
-      <p class="note">Litros vertidos cada mes, separados por familia de producto.</p>
+      <h2>Consumo RFU por mes</h2>
+      <p class="note">Litros RFU de cada mes por producto: Color, Barniz y Fondo (cada mezcla incluye su endurecedor y diluyente).</p>
       <div class="legend" id="leyenda"></div>
       <div class="chartbox"><canvas id="grafico" aria-label="Consumo mensual por componente" role="img"></canvas></div>
     </section>
 
     <section class="card">
       <h2>Consumo por taller</h2>
-      <p class="note">Pulsa en una cabecera para ordenar. Porcentajes sobre los litros RFU de cada taller.</p>
+      <p class="note">Pulsa en una cabecera para ordenar. Litros RFU por producto y su peso sobre el total del taller.</p>
       <div class="tablewrap"><table id="ttalleres"></table></div>
     </section>
 
@@ -116,7 +117,7 @@ tr:hover td{background:#F9FAFB}
 <script src="gip-config.js"></script>
 <script>
 const $=id=>document.getElementById(id), db=window.gipDB;
-const FAM=[['color','Color de mezcla'],['barniz','Barniz'],['imprimacion','Imprimación'],['endurecedor','Endurecedor'],['diluyente','Diluyente'],['otros','Otros']];
+const FAM=[['color','Color'],['barniz','Barniz'],['fondo','Fondo'],['otros','Otros']];
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue('--s-'+n).trim();
 const fmt=(n,d=0)=>Number(n||0).toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d});
 const pct=(a,b)=>b>0?fmt(100*a/b,1)+' %':'–';
@@ -143,7 +144,7 @@ async function cargar(){
   $('carga').hidden=false; $('carga').textContent='Cargando consumos…';
   try{
     resumen=await todo(()=>filtros(db.from('v_consumo_taller_mes').select('*')));
-    let q=filtros(db.from('v_pesadas_detalle').select('fecha,taller,tipo_cliente,job_id,categoria,color,calidad,litros_rfu,desvio_max,aviso'));
+    let q=filtros(db.from('v_pesadas_detalle').select('fecha,taller,tipo_cliente,job_id,producto_rfu,categoria,color,calidad,litros_rfu,desvio_max,aviso'));
     if($('soloavisos').checked) q=q.not('aviso','is',null);
     const r=await q.order('fecha',{ascending:false}).limit(200); if(r.error) throw r.error; pesadas=r.data;
     pintar(); $('carga').hidden=true; $('contenido').hidden=false;
@@ -162,9 +163,10 @@ function pintar(){
 
   // Gráfico mensual apilado (kg por familia)
   const meses=[...new Set(resumen.map(r=>r.mes.slice(0,7)))].sort();
-  $('leyenda').innerHTML=FAM.map(([k,n])=>`<span><i style="background:${css(k)}"></i>${n}</span>`).join('');
-  const datasets=FAM.map(([k,n])=>({label:n,backgroundColor:css(k),borderColor:'#fff',borderWidth:{top:2,bottom:0,left:0,right:0},borderRadius:4,borderSkipped:'bottom',
-    data:meses.map(m=>resumen.filter(r=>r.mes.startsWith(m)).reduce((a,r)=>a+Number(r['l_'+k]||0),0))}));
+  const fams=FAM.filter(([k])=>k!=='otros'||resumen.some(r=>Number(r.rfu_otros)>0));
+  $('leyenda').innerHTML=fams.map(([k,n])=>`<span><i style="background:${css(k)}"></i>${n}</span>`).join('');
+  const datasets=fams.map(([k,n])=>({label:n,backgroundColor:css(k),borderColor:'#fff',borderWidth:{top:2,bottom:0,left:0,right:0},borderRadius:4,borderSkipped:'bottom',
+    data:meses.map(m=>resumen.filter(r=>r.mes.startsWith(m)).reduce((a,r)=>a+Number(r['rfu_'+k]||0),0))}));
   if(chart) chart.destroy();
   chart=new Chart($('grafico'),{type:'bar',data:{labels:meses.map(mesTxt),datasets},
     options:{maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
@@ -173,35 +175,34 @@ function pintar(){
 
   // Tabla por taller
   const m=new Map();
-  for(const r of resumen){const k=r.taller_id||'sin';const o=m.get(k)||{taller:r.taller||'(sin taller)',tipo:r.tipo_cliente,distribuidor:r.distribuidor||'',pesadas:0,encargos:0,litros_rfu:0,avisos:0,l_color:0,l_barniz:0,l_imprimacion:0,l_endurecedor:0,l_diluyente:0};
-    for(const c of ['pesadas','encargos','litros_rfu','avisos','l_color','l_barniz','l_imprimacion','l_endurecedor','l_diluyente']) o[c]+=Number(r[c]||0); m.set(k,o);}
+  for(const r of resumen){const k=r.taller_id||'sin';const o=m.get(k)||{taller:r.taller||'(sin taller)',tipo:r.tipo_cliente,distribuidor:r.distribuidor||'',pesadas:0,encargos:0,litros_rfu:0,avisos:0,rfu_color:0,rfu_barniz:0,rfu_fondo:0,rfu_otros:0};
+    for(const c of ['pesadas','encargos','litros_rfu','avisos','rfu_color','rfu_barniz','rfu_fondo','rfu_otros']) o[c]+=Number(r[c]||0); m.set(k,o);}
   porTaller=[...m.values()];
   tablaTalleres();
 
   // Tabla de pesadas
-  $('tpesadas').innerHTML=pesadas.length?`<thead><tr><th>Fecha</th><th>Taller</th><th>Encargo</th><th>Categoría</th><th>Color</th><th>Calidad</th><th class="n">Litros RFU</th><th class="n">Desvío máx.</th><th>Aviso</th></tr></thead><tbody>`+
-    pesadas.map(p=>`<tr><td>${new Date(p.fecha).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'})}</td><td>${esc(p.taller||'(sin taller)')}${p.tipo_cliente==='venta_color'?' <span class="vc">Venta de color</span>':''}</td><td>${esc(p.job_id||'')}</td><td>${esc(p.categoria||'')}</td><td>${esc(p.color||'')}</td><td>${esc(p.calidad||'')}</td><td class="n">${fmt(p.litros_rfu,3)}</td><td class="n">${p.desvio_max!=null?fmt(p.desvio_max,1)+' %':''}</td><td>${p.aviso?`<span class="tag">⚠ ${esc(p.aviso)}</span>`:''}</td></tr>`).join('')+'</tbody>'
+  $('tpesadas').innerHTML=pesadas.length?`<thead><tr><th>Fecha</th><th>Taller</th><th>Encargo</th><th>Producto</th><th>Categoría</th><th>Color</th><th>Calidad</th><th class="n">Litros RFU</th><th class="n">Desvío máx.</th><th>Aviso</th></tr></thead><tbody>`+
+    pesadas.map(p=>`<tr><td>${new Date(p.fecha).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'})}</td><td>${esc(p.taller||'(sin taller)')}${p.tipo_cliente==='venta_color'?' <span class="vc">Venta de color</span>':''}</td><td>${esc(p.job_id||'')}</td><td>${{color:'Color',barniz:'Barniz',fondo:'Fondo',otros:'Otros'}[p.producto_rfu]||''}</td><td>${esc(p.categoria||'')}</td><td>${esc(p.color||'')}</td><td>${esc(p.calidad||'')}</td><td class="n">${fmt(p.litros_rfu,3)}</td><td class="n">${p.desvio_max!=null?fmt(p.desvio_max,1)+' %':''}</td><td>${p.aviso?`<span class="tag">⚠ ${esc(p.aviso)}</span>`:''}</td></tr>`).join('')+'</tbody>'
     :'<tbody><tr><td class="empty">No hay pesadas con estos filtros.</td></tr></tbody>';
 }
 
 function tablaTalleres(){
   const cols=[['taller','Taller'],['distribuidor','Distribuidor'],['pesadas','Pesadas','n'],['encargos','Encargos','n'],['litros_rfu','Litros RFU','n'],
-    ['l_color','Color','n'],['l_barniz','Barniz','n'],['l_imprimacion','Imprimación','n'],['l_endurecedor','Endurecedor','n'],['l_diluyente','Diluyente','n'],['avisos','Avisos','n']];
+    ['rfu_color','Color (L)','n'],['rfu_barniz','Barniz (L)','n'],['rfu_fondo','Fondo (L)','n'],['avisos','Avisos','n']];
   const rows=[...porTaller].sort((a,b)=>{const x=a[orden.k],y=b[orden.k];return (typeof x==='string'?x.localeCompare(y):x-y)*orden.d});
   const max=Math.max(1,...rows.map(r=>r.litros_rfu));
   $('ttalleres').innerHTML=rows.length?`<thead><tr>${cols.map(([k,l,c])=>`<th class="${c||''}" data-k="${k}">${l}${orden.k===k?(orden.d>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody>`+
     rows.map(r=>`<tr><td>${esc(r.taller)}${r.tipo==='venta_color'?' <span class="vc">Venta de color</span>':''}</td><td>${esc(r.distribuidor)}</td><td class="n">${fmt(r.pesadas)}</td><td class="n">${fmt(r.encargos)}</td>
       <td class="n">${fmt(r.litros_rfu,1)}<span class="bar" style="width:${Math.round(60*r.litros_rfu/max)}px"></span></td>
-      <td class="n">${pct(r.l_color,r.litros_rfu)}</td><td class="n">${pct(r.l_barniz,r.litros_rfu)}</td><td class="n">${pct(r.l_imprimacion,r.litros_rfu)}</td>
-      <td class="n">${pct(r.l_endurecedor,r.litros_rfu)}</td><td class="n">${pct(r.l_diluyente,r.litros_rfu)}</td><td class="n">${r.avisos?fmt(r.avisos):''}</td></tr>`).join('')+'</tbody>'
+      ${['rfu_color','rfu_barniz','rfu_fondo'].map(k=>`<td class="n">${fmt(r[k],1)} <span class="pc">${pct(r[k],r.litros_rfu)}</span></td>`).join('')}<td class="n">${r.avisos?fmt(r.avisos):''}</td></tr>`).join('')+'</tbody>'
     :'<tbody><tr><td class="empty">No hay consumo con estos filtros.</td></tr></tbody>';
   $('ttalleres').querySelectorAll('th').forEach(th=>th.onclick=()=>{const k=th.dataset.k;orden={k,d:orden.k===k?-orden.d:(k==='taller'||k==='distribuidor'?1:-1)};tablaTalleres()});
 }
 
 $('csv').onclick=()=>{
-  const cab=['Cliente','Tipo','Distribuidor','Pesadas','Encargos','Litros RFU','Litros color','Litros barniz','Litros imprimación','Litros endurecedor','Litros diluyente','Avisos'];
+  const cab=['Cliente','Tipo','Distribuidor','Pesadas','Encargos','Litros RFU','Litros RFU color','Litros RFU barniz','Litros RFU fondo','Litros RFU otros','Avisos'];
   const n=v=>String(Math.round(v*1000)/1000).replace('.',',');
-  const lineas=porTaller.map(r=>[r.taller,r.tipo==='venta_color'?'Venta de color':'Taller',r.distribuidor,r.pesadas,r.encargos,n(r.litros_rfu),n(r.l_color),n(r.l_barniz),n(r.l_imprimacion),n(r.l_endurecedor),n(r.l_diluyente),r.avisos]);
+  const lineas=porTaller.map(r=>[r.taller,r.tipo==='venta_color'?'Venta de color':'Taller',r.distribuidor,r.pesadas,r.encargos,n(r.litros_rfu),n(r.rfu_color),n(r.rfu_barniz),n(r.rfu_fondo),n(r.rfu_otros),r.avisos]);
   const txt=[cab,...lineas].map(f=>f.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(';')).join('\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+txt],{type:'text/csv'}));
   a.download=`GIP consumos ${$('desde').value} a ${$('hasta').value}.csv`;a.click();
