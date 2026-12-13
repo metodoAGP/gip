@@ -109,7 +109,7 @@ const ROLES=GIP_ROLES;
 const AMBITO={admin_general:null,admin_pais:'pais',gestor_zona:'zona',tecnico:'zona',grupo_distribucion:'grupo_distribucion',distribuidor:'distribuidor',comercial:'distribuidor',grupo_talleres:'grupo_talleres',taller:'taller',pintor:'taller',gestor_red:'red'};
 const AMB_TXT={pais:'País',zona:'Zona',grupo_distribucion:'Grupo de distribución',distribuidor:'Distribuidor',grupo_talleres:'Grupo de talleres',taller:'Taller',red:'Red'};
 const TIPO_CLI={taller:'Taller',venta_color:'Venta de color'};
-let C={}, YO=null, MIS=[], esGeneral=false, esAdmin=false, puedeAlta=false, tab='talleres';
+let C={}, YO=null, MIS=[], esGeneral=false, esAdmin=false, puedeAlta=false, puedeAltaDist=false, tab='talleres';
 
 function toast(t,err){const d=document.createElement('div');d.className='toast'+(err?' err':'');d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),err?6000:3000)}
 function fallo(e){console.error(e);toast('No se ha podido guardar: '+(e.message||e),true)}
@@ -131,12 +131,14 @@ const zonaTxt=id=>{const z=C.byId('zonas',id);if(!z)return'';const p=C.paises.fi
 /* ---------------- Pestañas ---------------- */
 function pintarTabs(){
   const pend=(C.solicitudes||[]).filter(s=>s.estado==='pendiente').length;
-  const T=[['talleres','Talleres'],['distribuidores','Distribuidores'],['usuarios','Usuarios'],['estructura','Estructura'],['solicitudes','Solicitudes'+(pend?`<span class="n">${pend}</span>`:'')]];
+  const T=[['talleres','Talleres'],['distribuidores','Distribuidores']];
+  if(esAdmin)T.push(['usuarios','Usuarios'],['estructura','Estructura']);
+  T.push(['solicitudes',(esAdmin?'Solicitudes':'Mis solicitudes')+(pend?`<span class="n">${pend}</span>`:'')]);
   if(esGeneral)T.push(['permisos','Permisos']);
   $('tabs').innerHTML=T.map(([k,t])=>`<button data-k="${k}" class="${k===tab?'on':''}">${t}</button>`).join('');
   $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{tab=b.dataset.k;location.hash=tab;pintar()});
 }
-async function pintar(){pintarTabs();({talleres:vTalleres,distribuidores:vDist,usuarios:vUsuarios,estructura:vEstructura,solicitudes:vSolicitudes,permisos:vPermisos}[tab]||vTalleres)()}
+async function pintar(){if(!esAdmin&&['usuarios','estructura','permisos'].includes(tab))tab='talleres';pintarTabs();({talleres:vTalleres,distribuidores:vDist,usuarios:vUsuarios,estructura:vEstructura,solicitudes:vSolicitudes,permisos:vPermisos}[tab]||vTalleres)()}
 
 /* ---------------- Talleres ---------------- */
 function vTalleres(){
@@ -144,7 +146,7 @@ function vTalleres(){
     <input type="search" id="bq" placeholder="Buscar por nombre, código, CIF…">
     <select id="bd"><option value="">Todos los distribuidores</option>${C.dists.map(d=>opt(d.id,d.nombre)).join('')}</select>
     <select id="bt"><option value="">Todos los tipos</option>${opt('taller','Talleres')}${opt('venta_color','Venta de color')}</select>
-    <span style="flex:1"></span>${puedeAlta?'<button class="btn" id="nuevo">+ Nuevo taller</button>':''}</div>
+    <span style="flex:1"></span>${puedeAlta?`<button class="btn" id="nuevo">${esAdmin?'+ Nuevo taller':'+ Solicitar alta de taller'}</button>`:''}</div>
     <div class="tablewrap"><table id="tt"></table></div></div>`;
   const pinta=()=>{const q=$('bq').value.toLowerCase(),d=$('bd').value,t=$('bt').value;
     const rows=C.talleres.filter(x=>(!d||x.distribuidor_id===d)&&(!t||x.tipo===t)&&(!q||[x.nombre,x.codigo_gip,x.cif,x.nick,x.poblacion].join(' ').toLowerCase().includes(q)));
@@ -156,10 +158,10 @@ function vTalleres(){
   $('bq').oninput=pinta;$('bd').onchange=pinta;$('bt').onchange=pinta;if($('nuevo'))$('nuevo').onclick=()=>fichaTaller(null);pinta();
 }
 
-function abrir(titulo,html,{guardar,extra,soloLectura}={}){
+function abrir(titulo,html,{guardar,extra,soloLectura,textoGuardar}={}){
   $('capa').hidden=false;
   $('capa').innerHTML=`<div class="veil" id="veil"></div><aside class="drawer"><div class="dhead"><h2>${titulo}</h2><button class="btn sec sm" id="cerrar">Cerrar</button></div>
-    <div class="dbody" id="dbody">${html}</div><div class="dfoot"><div>${extra||''}</div><div>${soloLectura?'<span class="note">Solo lectura con tu perfil</span>':'<button class="btn" id="guardar">Guardar</button>'}</div></div></aside>`;
+    <div class="dbody" id="dbody">${html}</div><div class="dfoot"><div>${extra||''}</div><div>${soloLectura?'<span class="note">Solo lectura con tu perfil</span>':`<button class="btn" id="guardar">${textoGuardar||'Guardar'}</button>`}</div></div></aside>`;
   const cerrar=()=>{$('capa').hidden=true;$('capa').innerHTML=''};
   $('cerrar').onclick=cerrar;$('veil').onclick=cerrar;
   if($('guardar'))$('guardar').onclick=async()=>{$('guardar').disabled=true;try{await guardar();cerrar();await cargarTodo();await cargarSolicitudes();pintar();toast('Guardado')}catch(e){fallo(e)}finally{if($('guardar'))$('guardar').disabled=false}};
@@ -183,14 +185,14 @@ function fichaTaller(t){
   const tecnicos=usuariosConRol('tecnico');
   const eqs=C.equiv.filter(e=>e.taller_id===t.id).map(e=>e.nombre_xml);
   const tecDist=()=>{const d=v('f_dist');return C.dtec.filter(x=>x.distribuidor_id===d).map(x=>nom('usuarios',x.tecnico_id)).join(', ')||'ninguno'};
-  abrir(nuevo?'Nuevo taller':esc(t.nombre)+` <span class="muted" style="font-weight:400;font-size:14px">${esc(t.codigo_gip)}</span>`,`
+  abrir(nuevo?(esAdmin?'Nuevo taller':'Solicitar alta de taller'):esc(t.nombre)+` <span class="muted" style="font-weight:400;font-size:14px">${esc(t.codigo_gip)}</span>`,`
     <div class="grid">
       <label class="f full">Nombre (razón social)<input id="f_nombre" value="${esc(t.nombre)}"></label>
       <label class="f">Nick <small>6 letras, opcional</small><input id="f_nick" maxlength="6" value="${esc(t.nick)}" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z]/g,'')"></label>
       <label class="f">CIF<input id="f_cif" value="${esc(t.cif)}"></label>
       <label class="f">Tipo de cliente<select id="f_tipo">${opt('taller','Taller (aplica pintura)',t.tipo)}${opt('venta_color','Venta de color (box / mostrador)',t.tipo)}</select></label>
-      <label class="f">Estado<select id="f_estado" ${esAdmin?'':'disabled'}>${['activo','pendiente','baja'].map(s=>opt(s,s,t.estado)).join('')}</select></label>
-      <label class="f">Distribuidor<select id="f_dist"><option value="">—</option>${C.dists.map(d=>opt(d.id,d.nombre,t.distribuidor_id)).join('')}</select></label>
+      <label class="f" ${!esAdmin&&nuevo?'hidden':''}>Estado<select id="f_estado" ${esAdmin?'':'disabled'}>${['activo','pendiente','baja'].map(s=>opt(s,s,t.estado)).join('')}</select></label>
+      <label class="f">Distribuidor<select id="f_dist"><option value="">—</option>${C.dists.map(d=>opt(d.id,d.nombre,t.distribuidor_id||(nuevo&&C.dists.length===1?C.dists[0].id:''))).join('')}</select></label>
       <label class="f">Comercial de la distribución<select id="f_com"></select></label>
       <label class="f">Zona <small>si se deja vacía, la del distribuidor</small><select id="f_zona"><option value="">—</option>${C.zonas.map(z=>opt(z.id,zonaTxt(z.id),t.zona_id)).join('')}</select></label>
       <label class="f">Marca<select id="f_marca"><option value="">— (la del distribuidor)</option>${C.marcas.map(m=>opt(m.id,m.nombre,t.marca_id)).join('')}</select></label>
@@ -201,19 +203,21 @@ function fichaTaller(t){
       <label class="f">Provincia<input id="f_prov" value="${esc(t.provincia)}"></label>
       <label class="f full">Correo<input id="f_email" type="email" value="${esc(t.email)}"></label>
     </div>
-    <fieldset><legend>Redes (p. ej. Alphascale)</legend><div class="checks">${C.redes.map(r=>`<label><input type="checkbox" class="f_red" value="${r.id}" ${redesSel.includes(r.id)?'checked':''}>${esc(r.nombre)}</label>`).join('')||'<span class="note">No hay redes creadas. Créalas en la pestaña Estructura.</span>'}</div></fieldset>
-    <fieldset><legend>Técnicos SW</legend><p class="note" id="tecdist" style="margin-bottom:8px"></p>
+    <fieldset ${!esAdmin&&nuevo?'hidden':''}><legend>Redes (p. ej. Alphascale)</legend><div class="checks">${C.redes.map(r=>`<label><input type="checkbox" class="f_red" value="${r.id}" ${redesSel.includes(r.id)?'checked':''}>${esc(r.nombre)}</label>`).join('')||'<span class="note">No hay redes creadas. Créalas en la pestaña Estructura.</span>'}</div></fieldset>
+    <fieldset ${!esAdmin&&nuevo?'hidden':''}><legend>Técnicos SW</legend><p class="note" id="tecdist" style="margin-bottom:8px"></p>
       <div class="checks">${tecnicos.map(u=>`<label><input type="checkbox" class="f_tec" value="${u.id}" ${tecSel.includes(u.id)?'checked':''}>${esc(u.nombre)}</label>`).join('')||'<span class="note">No hay técnicos SW dados de alta.</span>'}</div></fieldset>
     ${esAdmin?`<fieldset id="f_eq"><legend>Nombres en los XML de la báscula</legend><p class="note" style="margin-bottom:8px">Las pesadas con estos nombres se asignan a este taller.</p>
       <div class="chips"></div><div class="row2"><input placeholder="Nombre exacto como aparece en el XML"><button type="button" class="btn sec sm add">Añadir</button></div></fieldset>`:''}
-    ${!esAdmin&&nuevo?'<p class="note">El alta quedará pendiente hasta que la apruebe el Administrador de país.</p>':''}`,
-  {soloLectura:lect,guardar:async()=>{
+    ${!esAdmin&&nuevo?'<p class="note">El taller quedará <b>pendiente</b> hasta que lo apruebe un administrador. Podrás seguir su estado en «Mis solicitudes».</p>':''}`,
+  {soloLectura:lect,textoGuardar:nuevo&&!esAdmin?'Enviar solicitud':'Guardar',guardar:async()=>{
     const fila={nombre:v('f_nombre'),nick:v('f_nick'),cif:v('f_cif'),tipo:v('f_tipo'),distribuidor_id:v('f_dist'),comercial_id:v('f_com'),zona_id:v('f_zona'),
       marca_id:v('f_marca')?+v('f_marca'):null,grupo_talleres_id:v('f_grupo'),telefono:v('f_tel'),direccion:v('f_dir'),poblacion:v('f_pob'),provincia:v('f_prov'),email:v('f_email')};
     if(!fila.nombre)throw new Error('El nombre es obligatorio');
+    if(!esAdmin&&!fila.distribuidor_id)throw new Error('Elige el distribuidor');
     if(!nickOk(fila.nick))throw new Error('El nick debe tener exactamente 6 letras');
     if(esAdmin)fila.estado=v('f_estado');
     let id=t.id;
+    if(nuevo&&!esAdmin){fila.estado='pendiente';const r=await db.from('talleres').insert(fila);if(r.error)throw r.error;toast('Solicitud enviada: queda pendiente de aprobación');return}
     if(nuevo){const r=await db.from('talleres').insert(fila).select('id').single();if(r.error)throw r.error;id=r.data.id}
     else{const r=await db.from('talleres').update(fila).eq('id',id);if(r.error)throw r.error}
     if(!esAdmin)return;
@@ -240,7 +244,7 @@ async function sincronizar(tabla,campo,id,campo2,antes,despues){
 
 /* ---------------- Distribuidores ---------------- */
 function vDist(){
-  $('vista').innerHTML=`<div class="card"><div class="bar" style="margin-bottom:12px"><input type="search" id="bq" placeholder="Buscar distribuidor…"><span style="flex:1"></span>${puedeAlta?'<button class="btn" id="nuevo">+ Nuevo distribuidor</button>':''}</div>
+  $('vista').innerHTML=`<div class="card"><div class="bar" style="margin-bottom:12px"><input type="search" id="bq" placeholder="Buscar distribuidor…"><span style="flex:1"></span>${puedeAltaDist?`<button class="btn" id="nuevo">${esAdmin?'+ Nuevo distribuidor':'+ Solicitar alta de distribuidor'}</button>`:''}</div>
     <div class="tablewrap"><table id="tt"></table></div></div>`;
   const pinta=()=>{const q=$('bq').value.toLowerCase();const rows=C.dists.filter(d=>!q||[d.nombre,d.codigo_gip,d.cif].join(' ').toLowerCase().includes(q));
     $('tt').innerHTML=`<thead><tr><th>Código</th><th>Nombre</th><th>Zona</th><th>Grupo de distribución</th><th>Marca</th><th>Técnicos SW</th><th>Talleres</th><th>Carpeta XML</th><th>Estado</th></tr></thead><tbody>`+
@@ -254,7 +258,7 @@ function fichaDist(d){
   const nuevo=!d; d=d||{estado:'activo'}; const lect=!esAdmin&&!nuevo;
   const tecSel=C.dtec.filter(x=>x.distribuidor_id===d.id).map(x=>x.tecnico_id);
   const carpeta=C.carpetas.find(c=>c.distribuidor_id===d.id);
-  abrir(nuevo?'Nuevo distribuidor':esc(d.nombre)+` <span class="muted" style="font-weight:400;font-size:14px">${esc(d.codigo_gip)}</span>`,`
+  abrir(nuevo?(esAdmin?'Nuevo distribuidor':'Solicitar alta de distribuidor'):esc(d.nombre)+` <span class="muted" style="font-weight:400;font-size:14px">${esc(d.codigo_gip)}</span>`,`
     <div class="grid">
       <label class="f full">Nombre<input id="f_nombre" value="${esc(d.nombre)}"></label>
       <label class="f">Nick <small>6 letras, opcional</small><input id="f_nick" maxlength="6" value="${esc(d.nick)}" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z]/g,'')"></label>
@@ -270,12 +274,13 @@ function fichaDist(d){
     ${esGeneral?`<fieldset><legend>Carpeta de XML (OUT Online)</legend><label class="f">ID de la carpeta de Google Drive <small>lo que va después de /folders/ en el enlace; compártela con gip-lector como Lector</small>
       <input id="f_carpeta" value="${esc(carpeta?.drive_folder_id)}"></label>${carpeta?`<p class="note" style="margin-top:6px">Última importación: ${carpeta.ultima_ejecucion?new Date(carpeta.ultima_ejecucion).toLocaleString('es-ES'):'—'}${carpeta.ultimo_error?' · ⚠ '+esc(carpeta.ultimo_error.slice(0,140)):''}</p>`:''}</fieldset>`:''}
     ${!esAdmin&&nuevo?'<p class="note">El alta quedará pendiente hasta que la apruebe el Administrador de país.</p>':''}`,
-  {soloLectura:lect,guardar:async()=>{
+  {soloLectura:lect,textoGuardar:nuevo&&!esAdmin?'Enviar solicitud':'Guardar',guardar:async()=>{
     const fila={nombre:v('f_nombre'),nick:v('f_nick'),cif:v('f_cif'),zona_id:v('f_zona'),grupo_distribucion_id:v('f_grupo'),marca_id:v('f_marca')?+v('f_marca'):null,email:v('f_email'),telefono:v('f_tel')};
     if(!fila.nombre)throw new Error('El nombre es obligatorio');
     if(!nickOk(fila.nick))throw new Error('El nick debe tener exactamente 6 letras');
     if(esAdmin)fila.estado=v('f_estado');
     let id=d.id;
+    if(nuevo&&!esAdmin){fila.estado='pendiente';const r=await db.from('distribuidores').insert(fila);if(r.error)throw r.error;toast('Solicitud enviada: queda pendiente de aprobación');return}
     if(nuevo){const r=await db.from('distribuidores').insert(fila).select('id').single();if(r.error)throw r.error;id=r.data.id}
     else{const r=await db.from('distribuidores').update(fila).eq('id',id);if(r.error)throw r.error}
     if(!esAdmin)return;
@@ -434,7 +439,8 @@ async function vPermisos(){
   const {data:a}=await db.from('asignaciones').select('rol').eq('usuario_id',yo.id).eq('activo',true);
   MIS=(a||[]).map(x=>x.rol); esGeneral=MIS.includes('admin_general'); esAdmin=esGeneral||MIS.includes('admin_pais');
   const {data:nAltas}=await db.rpc('mi_nivel',{m:'altas'});
-  puedeAlta=esAdmin||(MIS.includes('gestor_zona')&&nAltas>=2);
+  puedeAlta=esAdmin||nAltas>=2;
+  puedeAltaDist=esAdmin||(MIS.includes('gestor_zona')&&nAltas>=2);
   if(!esAdmin&&!(nAltas>=1)){$('carga').hidden=true;$('sinpermiso').hidden=false;return}
   try{await cargarTodo();await cargarSolicitudes()}catch(e){$('carga').textContent='No se han podido cargar los datos: '+e.message;return}
   tab=(location.hash||'#talleres').slice(1);
