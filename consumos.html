@@ -51,6 +51,7 @@ td{padding:8px 10px;border-bottom:1px solid #F0F2F5;white-space:nowrap}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 tr:hover td{background:#F9FAFB}
 .bar{display:inline-block;height:8px;border-radius:4px;background:var(--s-color);vertical-align:middle;margin-left:6px}
+.vc{display:inline-block;font-size:11px;font-weight:600;border-radius:6px;padding:2px 7px;background:#E6EDF5;color:#0B2545;margin-left:6px}
 .tag{display:inline-block;font-size:11px;font-weight:600;border-radius:6px;padding:3px 8px;background:var(--warn-bg);color:var(--warn-ink)}
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
 .chk{font-size:13px;color:#344054;display:flex;gap:6px;align-items:center}
@@ -75,6 +76,7 @@ tr:hover td{background:#F9FAFB}
     <label>Desde<input type="month" id="desde"></label>
     <label>Hasta<input type="month" id="hasta"></label>
     <label>Distribuidor<select id="fdist"><option value="">Todos</option></select></label>
+    <label>Tipo de cliente<select id="ftipo"><option value="">Todos</option><option value="taller">Talleres</option><option value="venta_color">Venta de color</option></select></label>
     <label>Taller<select id="ftaller"><option value="">Todos</option></select></label>
     <button class="btn" id="aplicar">Aplicar</button>
     <button class="btn sec" id="csv">Exportar CSV</button>
@@ -133,6 +135,7 @@ function filtros(q){
   q=q.gte('mes',$('desde').value+'-01').lte('mes',$('hasta').value+'-01');
   if($('fdist').value) q=q.eq('distribuidor_id',$('fdist').value);
   if($('ftaller').value) q=q.eq('taller_id',$('ftaller').value);
+  if($('ftipo').value) q=q.eq('tipo_cliente',$('ftipo').value);
   return q;
 }
 
@@ -140,7 +143,7 @@ async function cargar(){
   $('carga').hidden=false; $('carga').textContent='Cargando consumos…';
   try{
     resumen=await todo(()=>filtros(db.from('v_consumo_taller_mes').select('*')));
-    let q=filtros(db.from('v_pesadas_detalle').select('fecha,taller,job_id,categoria,color,calidad,litros_rfu,desvio_max,aviso'));
+    let q=filtros(db.from('v_pesadas_detalle').select('fecha,taller,tipo_cliente,job_id,categoria,color,calidad,litros_rfu,desvio_max,aviso'));
     if($('soloavisos').checked) q=q.not('aviso','is',null);
     const r=await q.order('fecha',{ascending:false}).limit(200); if(r.error) throw r.error; pesadas=r.data;
     pintar(); $('carga').hidden=true; $('contenido').hidden=false;
@@ -170,14 +173,14 @@ function pintar(){
 
   // Tabla por taller
   const m=new Map();
-  for(const r of resumen){const k=r.taller_id||'sin';const o=m.get(k)||{taller:r.taller||'(sin taller)',distribuidor:r.distribuidor||'',pesadas:0,encargos:0,litros_rfu:0,avisos:0,l_color:0,l_barniz:0,l_imprimacion:0,l_endurecedor:0,l_diluyente:0};
+  for(const r of resumen){const k=r.taller_id||'sin';const o=m.get(k)||{taller:r.taller||'(sin taller)',tipo:r.tipo_cliente,distribuidor:r.distribuidor||'',pesadas:0,encargos:0,litros_rfu:0,avisos:0,l_color:0,l_barniz:0,l_imprimacion:0,l_endurecedor:0,l_diluyente:0};
     for(const c of ['pesadas','encargos','litros_rfu','avisos','l_color','l_barniz','l_imprimacion','l_endurecedor','l_diluyente']) o[c]+=Number(r[c]||0); m.set(k,o);}
   porTaller=[...m.values()];
   tablaTalleres();
 
   // Tabla de pesadas
   $('tpesadas').innerHTML=pesadas.length?`<thead><tr><th>Fecha</th><th>Taller</th><th>Encargo</th><th>Categoría</th><th>Color</th><th>Calidad</th><th class="n">Litros RFU</th><th class="n">Desvío máx.</th><th>Aviso</th></tr></thead><tbody>`+
-    pesadas.map(p=>`<tr><td>${new Date(p.fecha).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'})}</td><td>${esc(p.taller||'(sin taller)')}</td><td>${esc(p.job_id||'')}</td><td>${esc(p.categoria||'')}</td><td>${esc(p.color||'')}</td><td>${esc(p.calidad||'')}</td><td class="n">${fmt(p.litros_rfu,3)}</td><td class="n">${p.desvio_max!=null?fmt(p.desvio_max,1)+' %':''}</td><td>${p.aviso?`<span class="tag">⚠ ${esc(p.aviso)}</span>`:''}</td></tr>`).join('')+'</tbody>'
+    pesadas.map(p=>`<tr><td>${new Date(p.fecha).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'})}</td><td>${esc(p.taller||'(sin taller)')}${p.tipo_cliente==='venta_color'?' <span class="vc">Venta de color</span>':''}</td><td>${esc(p.job_id||'')}</td><td>${esc(p.categoria||'')}</td><td>${esc(p.color||'')}</td><td>${esc(p.calidad||'')}</td><td class="n">${fmt(p.litros_rfu,3)}</td><td class="n">${p.desvio_max!=null?fmt(p.desvio_max,1)+' %':''}</td><td>${p.aviso?`<span class="tag">⚠ ${esc(p.aviso)}</span>`:''}</td></tr>`).join('')+'</tbody>'
     :'<tbody><tr><td class="empty">No hay pesadas con estos filtros.</td></tr></tbody>';
 }
 
@@ -187,7 +190,7 @@ function tablaTalleres(){
   const rows=[...porTaller].sort((a,b)=>{const x=a[orden.k],y=b[orden.k];return (typeof x==='string'?x.localeCompare(y):x-y)*orden.d});
   const max=Math.max(1,...rows.map(r=>r.litros_rfu));
   $('ttalleres').innerHTML=rows.length?`<thead><tr>${cols.map(([k,l,c])=>`<th class="${c||''}" data-k="${k}">${l}${orden.k===k?(orden.d>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody>`+
-    rows.map(r=>`<tr><td>${esc(r.taller)}</td><td>${esc(r.distribuidor)}</td><td class="n">${fmt(r.pesadas)}</td><td class="n">${fmt(r.encargos)}</td>
+    rows.map(r=>`<tr><td>${esc(r.taller)}${r.tipo==='venta_color'?' <span class="vc">Venta de color</span>':''}</td><td>${esc(r.distribuidor)}</td><td class="n">${fmt(r.pesadas)}</td><td class="n">${fmt(r.encargos)}</td>
       <td class="n">${fmt(r.litros_rfu,1)}<span class="bar" style="width:${Math.round(60*r.litros_rfu/max)}px"></span></td>
       <td class="n">${pct(r.l_color,r.litros_rfu)}</td><td class="n">${pct(r.l_barniz,r.litros_rfu)}</td><td class="n">${pct(r.l_imprimacion,r.litros_rfu)}</td>
       <td class="n">${pct(r.l_endurecedor,r.litros_rfu)}</td><td class="n">${pct(r.l_diluyente,r.litros_rfu)}</td><td class="n">${r.avisos?fmt(r.avisos):''}</td></tr>`).join('')+'</tbody>'
@@ -196,9 +199,9 @@ function tablaTalleres(){
 }
 
 $('csv').onclick=()=>{
-  const cab=['Taller','Distribuidor','Pesadas','Encargos','Litros RFU','Litros color','Litros barniz','Litros imprimación','Litros endurecedor','Litros diluyente','Avisos'];
+  const cab=['Cliente','Tipo','Distribuidor','Pesadas','Encargos','Litros RFU','Litros color','Litros barniz','Litros imprimación','Litros endurecedor','Litros diluyente','Avisos'];
   const n=v=>String(Math.round(v*1000)/1000).replace('.',',');
-  const lineas=porTaller.map(r=>[r.taller,r.distribuidor,r.pesadas,r.encargos,n(r.litros_rfu),n(r.l_color),n(r.l_barniz),n(r.l_imprimacion),n(r.l_endurecedor),n(r.l_diluyente),r.avisos]);
+  const lineas=porTaller.map(r=>[r.taller,r.tipo==='venta_color'?'Venta de color':'Taller',r.distribuidor,r.pesadas,r.encargos,n(r.litros_rfu),n(r.l_color),n(r.l_barniz),n(r.l_imprimacion),n(r.l_endurecedor),n(r.l_diluyente),r.avisos]);
   const txt=[cab,...lineas].map(f=>f.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(';')).join('\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+txt],{type:'text/csv'}));
   a.download=`GIP consumos ${$('desde').value} a ${$('hasta').value}.csv`;a.click();
@@ -207,6 +210,7 @@ $('csv').onclick=()=>{
 async function cargarTalleres(){
   let q=db.from('talleres').select('id,nombre,distribuidor_id').eq('estado','activo').order('nombre');
   if($('fdist').value) q=q.eq('distribuidor_id',$('fdist').value);
+  if($('ftipo').value) q=q.eq('tipo',$('ftipo').value);
   const {data}=await q;
   $('ftaller').innerHTML='<option value="">Todos</option>'+(data||[]).map(t=>`<option value="${t.id}">${esc(t.nombre)}</option>`).join('');
 }
@@ -223,6 +227,7 @@ async function cargarTalleres(){
   $('fdist').innerHTML='<option value="">Todos</option>'+(ds||[]).map(d=>`<option value="${d.id}">${esc(d.nombre)}</option>`).join('');
   await cargarTalleres();
   $('fdist').onchange=cargarTalleres;
+  $('ftipo').onchange=cargarTalleres;
   $('aplicar').onclick=cargar;
   $('soloavisos').onchange=cargar;
   await cargar();
