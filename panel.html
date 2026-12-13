@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GIP · Mi panel</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#101828;background:#F6F7F9}
+a{color:#0B2545}
+header{background:#0B2545;color:#fff;padding:14px 28px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none}
+.brand b{font-family:'Space Grotesk',sans-serif;font-size:24px}
+.brand span{font-size:12px;color:#C9D6E3;display:block}
+.who{display:flex;align-items:center;gap:14px;font-size:14px}
+.who small{display:block;color:#9FB3C8;font-size:12px}
+.out{background:transparent;border:1px solid #3B5878;color:#fff;border-radius:8px;padding:8px 14px;font:500 14px Inter,sans-serif;cursor:pointer}
+main{max-width:1120px;margin:0 auto;padding:32px 24px 60px;display:flex;flex-direction:column;gap:28px}
+h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:30px;font-weight:600}
+.sub{margin:6px 0 0;color:#5B6576;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{background:#E6EDF5;color:#0B2545;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:500}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+.kpi{background:#fff;border:1px solid #E4E7EC;border-radius:14px;padding:18px}
+.kpi b{display:block;font-family:'Space Grotesk',sans-serif;font-size:30px}
+.kpi span{font-size:13px;color:#5B6576}
+h2{margin:0 0 12px;font-size:17px;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.mod{background:#fff;border:1px solid #E4E7EC;border-radius:14px;padding:18px;text-decoration:none;color:inherit;display:flex;flex-direction:column;gap:6px;min-height:112px}
+a.mod:hover{border-color:#0B2545}
+.mod b{font-size:15px}
+.mod span{font-size:13px;color:#5B6576}
+.tag{align-self:flex-start;margin-top:auto;font-size:11px;font-weight:600;border-radius:6px;padding:3px 8px;background:#F2F4F7;color:#667085}
+.tag.on{background:#E7F6EC;color:#05603A}
+.box{background:#fff;border:1px solid #E4E7EC;border-radius:14px;padding:22px}
+.msg{background:#FFF4E0;color:#8A5300;border-radius:12px;padding:16px;font-size:15px}
+#carga{color:#5B6576}
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="panel.html"><img src="favicon.svg" width="40" height="40" alt=""><div><b>GIP</b><span>Gestión Integral Pintura</span></div></a>
+  <div class="who"><div id="yo"></div><button class="out" id="salir">Salir</button></div>
+</header>
+<main>
+  <p id="carga">Cargando tu panel…</p>
+  <div id="panel" hidden>
+    <div>
+      <h1 id="hola"></h1>
+      <p class="sub">Esto es lo que puedes ver y gestionar en GIP con tu perfil.</p>
+      <div class="chips" id="roles"></div>
+    </div>
+    <div style="height:24px"></div>
+    <div class="kpis" id="kpis"></div>
+    <div style="height:28px"></div>
+    <section><h2>Tus módulos</h2><div class="grid" id="mods"></div></section>
+  </div>
+  <div class="msg" id="sinficha" hidden>Has entrado correctamente, pero tu usuario todavía no tiene ficha o perfil asignado en GIP. Pide a tu administrador que complete tu alta.</div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="gip-config.js"></script>
+<script>
+const $=id=>document.getElementById(id), db=window.gipDB;
+const NIVEL=['','Consulta','Edición','Aprobación'];
+const DESC={
+  consumos:'Pesadas, consumo por encargo y familia', tarifas:'Precios por distribuidor y referencia',
+  rappels:'Bonificaciones por taller y grupo', liquidaciones:'Cierres periódicos y facturación',
+  informes:'Informes de fidelidad', planes_accion:'Planes de acción con talleres',
+  generador_ot:'Órdenes de trabajo de chapa y pintura', altas:'Altas de talleres y distribuidores',
+  asignaciones:'Quién lleva cada taller y distribuidor', usuarios:'Personas y perfiles',
+  parametros:'Parámetros estructurales de GIP'
+};
+const LISTO={generador_ot:'generador-ot.html'};
+$('salir').onclick=async()=>{await db.auth.signOut();location.replace('index.html')};
+async function contar(t,filtro){let q=db.from(t).select('*',{count:'exact',head:true});if(filtro)q=filtro(q);const{count}=await q;return count??0}
+(async()=>{
+  const {data:{session}}=await db.auth.getSession();
+  if(!session){location.replace('index.html');return}
+  const {data:yo}=await db.from('usuarios').select('id,nombre,email').eq('auth_id',session.user.id).maybeSingle();
+  $('carga').hidden=true;
+  if(!yo){$('sinficha').hidden=false;$('yo').textContent=session.user.email;return}
+  const {data:asig}=await db.from('asignaciones').select('rol').eq('usuario_id',yo.id).eq('activo',true);
+  const roles=[...new Set((asig||[]).map(a=>a.rol))];
+  $('yo').innerHTML=`${yo.nombre}<small>${yo.email||''}</small>`;
+  $('hola').textContent='Hola, '+yo.nombre;
+  $('roles').innerHTML=roles.map(r=>`<span class="chip">${GIP_ROLES[r]||r}</span>`).join('')||'<span class="chip">Sin perfil asignado</span>';
+  const [t,d,s,p]=await Promise.all([
+    contar('talleres',q=>q.eq('estado','activo')),contar('distribuidores',q=>q.eq('estado','activo')),
+    contar('solicitudes',q=>q.eq('estado','pendiente')),contar('pesadas')]);
+  $('kpis').innerHTML=[[t,'Talleres activos'],[d,'Distribuidores activos'],[s,'Solicitudes pendientes'],[p,'Pesadas registradas']]
+    .map(([n,l])=>`<div class="kpi"><b>${n.toLocaleString('es-ES')}</b><span>${l}</span></div>`).join('');
+  const {data:mods}=await db.from('modulos').select('codigo,nombre,orden').order('orden');
+  const niveles=await Promise.all((mods||[]).map(m=>db.rpc('mi_nivel',{m:m.codigo}).then(r=>r.data||0)));
+  $('mods').innerHTML=(mods||[]).map((m,i)=>({...m,n:niveles[i]})).filter(m=>m.n>0).map(m=>{
+    const url=LISTO[m.codigo], tag=url?`<span class="tag on">Disponible · ${NIVEL[m.n]}</span>`:`<span class="tag">Próximamente · ${NIVEL[m.n]}</span>`;
+    return url?`<a class="mod" href="${url}"><b>${m.nombre}</b><span>${DESC[m.codigo]||''}</span>${tag}</a>`
+              :`<div class="mod"><b>${m.nombre}</b><span>${DESC[m.codigo]||''}</span>${tag}</div>`;
+  }).join('');
+  $('panel').hidden=false;
+})();
+</script>
+</body>
+</html>

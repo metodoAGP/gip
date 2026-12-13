@@ -31,7 +31,9 @@ h2{margin:0;font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:32p
 label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500;color:#344054}
 input{height:48px;border:1px solid #D0D5DD;border-radius:10px;padding:0 14px;font:16px Inter,sans-serif;color:#101828}
 .btn{height:50px;border:0;border-radius:10px;background:#0B2545;color:#fff;font:600 16px Inter,sans-serif;cursor:pointer}
-.msg{margin:0;font-size:14px;color:#8A5300;background:#FFF4E0;border-radius:10px;padding:10px 12px}
+.msg{margin:0;font-size:14px;color:#9B1C1C;background:#FDECEC;border-radius:10px;padding:10px 12px}
+.msg.ok{color:#05603A;background:#E7F6EC}
+.btn:disabled{opacity:.6;cursor:wait}
 .tool{display:flex;align-items:center;justify-content:center;height:50px;border-radius:10px;border:1px solid #D0D5DD;color:#101828;font-weight:600;text-decoration:none}
 hr{border:0;height:1px;background:#E4E7EC;margin:6px 0}
 .small{margin:0;font-size:13px;color:#667085}
@@ -61,10 +63,11 @@ hr{border:0;height:1px;background:#E4E7EC;margin:6px 0}
     <form id="f">
       <h2>Entrar</h2>
       <p class="sub">Accede con el correo con el que te dieron de alta.</p>
-      <label>Correo<input type="email" autocomplete="email" placeholder="nombre@empresa.com"></label>
-      <label>Contraseña<input type="password" autocomplete="current-password" placeholder="••••••••"></label>
-      <button class="btn" type="submit">Entrar</button>
-      <p class="msg" id="m" hidden>El acceso con usuario se activará en la próxima fase de GIP. Mientras tanto puedes usar el Generador OT.</p>
+      <label>Correo<input id="email" type="email" autocomplete="email" placeholder="nombre@empresa.com" required></label>
+      <label>Contraseña<input id="pass" type="password" autocomplete="current-password" placeholder="••••••••" required></label>
+      <button class="btn" id="go" type="submit">Entrar</button>
+      <p class="msg" id="m" hidden></p>
+      <p class="small"><a href="#" id="olvido">¿Has olvidado la contraseña?</a></p>
       <a class="tool" href="generador-ot.html">Abrir el Generador OT</a>
       <hr>
       <p class="sub">¿Tu taller aún no está en GIP? Pide el alta a tu distribuidor o a tu comercial.</p>
@@ -72,8 +75,24 @@ hr{border:0;height:1px;background:#E4E7EC;margin:6px 0}
     </form>
   </section>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="gip-config.js"></script>
 <script>
-document.getElementById('f').addEventListener('submit',e=>{e.preventDefault();document.getElementById('m').hidden=false});
+const $=id=>document.getElementById(id), db=window.gipDB;
+function aviso(t,ok){const m=$('m');m.textContent=t;m.hidden=false;m.className='msg'+(ok?' ok':'')}
+db.auth.getSession().then(({data})=>{ if(data.session) location.replace('panel.html'); });
+$('f').addEventListener('submit',async e=>{
+  e.preventDefault(); $('go').disabled=true; $('go').textContent='Entrando…';
+  const {error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('pass').value});
+  if(error){ aviso('Correo o contraseña incorrectos.'); $('go').disabled=false; $('go').textContent='Entrar'; return; }
+  location.replace('panel.html');
+});
+$('olvido').addEventListener('click',async e=>{
+  e.preventDefault(); const em=$('email').value.trim();
+  if(!em){ aviso('Escribe primero tu correo y vuelve a pulsar «¿Has olvidado la contraseña?».'); return; }
+  const {error}=await db.auth.resetPasswordForEmail(em,{redirectTo:location.origin+'/nueva-clave.html'});
+  aviso(error?'No se ha podido enviar el correo. Inténtalo más tarde.':'Si el correo está dado de alta, recibirás un enlace para crear una contraseña nueva.',!error);
+});
 </script>
 </body>
 </html>
