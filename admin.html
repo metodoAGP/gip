@@ -218,7 +218,7 @@ function fichaTaller(t){
     if(esAdmin)fila.estado=v('f_estado');
     let id=t.id;
     if(nuevo&&!esAdmin){fila.estado='pendiente';const r=await db.from('talleres').insert(fila);if(r.error)throw r.error;toast('Solicitud enviada: queda pendiente de aprobación');return}
-    if(nuevo){const r=await db.from('talleres').insert(fila).select('id').single();if(r.error)throw r.error;id=r.data.id}
+    if(nuevo){id=crypto.randomUUID();const r=await db.from('talleres').insert({...fila,id});if(r.error)throw r.error}
     else{const r=await db.from('talleres').update(fila).eq('id',id);if(r.error)throw r.error}
     if(!esAdmin)return;
     const redes=[...document.querySelectorAll('.f_red:checked')].map(x=>x.value);
@@ -281,7 +281,7 @@ function fichaDist(d){
     if(esAdmin)fila.estado=v('f_estado');
     let id=d.id;
     if(nuevo&&!esAdmin){fila.estado='pendiente';const r=await db.from('distribuidores').insert(fila);if(r.error)throw r.error;toast('Solicitud enviada: queda pendiente de aprobación');return}
-    if(nuevo){const r=await db.from('distribuidores').insert(fila).select('id').single();if(r.error)throw r.error;id=r.data.id}
+    if(nuevo){id=crypto.randomUUID();const r=await db.from('distribuidores').insert({...fila,id});if(r.error)throw r.error}
     else{const r=await db.from('distribuidores').update(fila).eq('id',id);if(r.error)throw r.error}
     if(!esAdmin)return;
     await sincronizar('distribuidor_tecnicos','distribuidor_id',id,'tecnico_id',tecSel,[...document.querySelectorAll('.f_tec:checked')].map(x=>x.value));
@@ -332,7 +332,7 @@ function fichaUsuario(u){
     if(!fila.nombre)throw new Error('El nombre es obligatorio');
     if(!nickOk(fila.nick))throw new Error('El nick debe tener exactamente 6 letras');
     let id=u.id;
-    if(nuevo){const r=await db.from('usuarios').insert(fila).select('id').single();if(r.error)throw r.error;id=r.data.id}
+    if(nuevo){id=crypto.randomUUID();const r=await db.from('usuarios').insert({...fila,id});if(r.error)throw r.error}
     else{const r=await db.from('usuarios').update(fila).eq('id',id);if(r.error)throw r.error}
     const antes=C.asig.filter(a=>a.usuario_id===u.id);
     for(const a of antes.filter(a=>!asig.some(b=>b.id===a.id))){const r=await db.from('asignaciones').delete().eq('id',a.id);if(r.error)throw r.error}
