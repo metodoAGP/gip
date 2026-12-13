@@ -72,7 +72,7 @@ const DESC={
   asignaciones:'Quién lleva cada taller y distribuidor', usuarios:'Personas y perfiles',
   parametros:'Parámetros estructurales de GIP'
 };
-const LISTO={generador_ot:'generador-ot.html'};
+const LISTO={generador_ot:'generador-ot.html',consumos:'consumos.html'};
 $('salir').onclick=async()=>{await db.auth.signOut();location.replace('index.html')};
 async function contar(t,filtro){let q=db.from(t).select('*',{count:'exact',head:true});if(filtro)q=filtro(q);const{count}=await q;return count??0}
 (async()=>{
