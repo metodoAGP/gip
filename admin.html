@@ -122,6 +122,7 @@ async function cargarTodo(){
     q('grupos_talleres','*','nombre'),q('redes','*','nombre'),q('usuarios','*','nombre'),q('asignaciones','*'),q('talleres','*','nombre'),
     q('distribuidor_tecnicos'),q('taller_tecnicos'),q('taller_redes'),q('equivalencias','*','nombre_xml').catch(()=>[]),q('carpetas_xml').catch(()=>[])]);
   C={paises,zonas,marcas,dists,gdist,gtall,redes,usuarios,asig,talleres,dtec,ttec,tredes,equiv,carpetas};
+  try{const r=await db.rpc('parametros_referencia');C.ref=r.data||{}}catch(_){C.ref={}}
   C.byId=(arr,id)=>C[arr].find(x=>x.id===id);
 }
 const nom=(arr,id)=>id?(C.byId(arr,id)?.nombre||''):'';
@@ -150,10 +151,10 @@ function vTalleres(){
     <div class="tablewrap"><table id="tt"></table></div></div>`;
   const pinta=()=>{const q=$('bq').value.toLowerCase(),d=$('bd').value,t=$('bt').value;
     const rows=C.talleres.filter(x=>(!d||x.distribuidor_id===d)&&(!t||x.tipo===t)&&(!q||[x.nombre,x.codigo_gip,x.cif,x.nick,x.poblacion].join(' ').toLowerCase().includes(q)));
-    $('tt').innerHTML=`<thead><tr><th>Código</th><th>Nombre</th><th>Tipo</th><th>Distribuidor</th><th>Zona</th><th>Comercial</th><th>Grupo</th><th>Estado</th></tr></thead><tbody>`+
+    $('tt').innerHTML=`<thead><tr><th>Código</th><th>Nombre</th><th>Tipo</th><th>Distribuidor</th><th>Zona</th><th>Comercial</th><th>Plantilla</th><th>Estado</th></tr></thead><tbody>`+
       (rows.map(x=>`<tr class="click" data-id="${x.id}"><td>${esc(x.codigo_gip)}</td><td><b>${esc(x.nombre)}</b>${C.carpetas.some(c=>c.taller_id===x.id&&c.activo)?' <span class="chip">carpeta propia</span>':''}${x.poblacion?`<br><span class="muted">${esc(x.poblacion)}</span>`:''}</td>
         <td><span class="chip ${x.tipo==='venta_color'?'vc':''}">${TIPO_CLI[x.tipo]||'Taller'}</span></td><td>${esc(nom('dists',x.distribuidor_id))}</td><td>${esc(zonaTxt(x.zona_id))}</td>
-        <td>${esc(nom('usuarios',x.comercial_id))}</td><td>${esc(nom('gtall',x.grupo_talleres_id))}</td><td><span class="st ${x.estado}">${esc(x.estado)}</span></td></tr>`).join('')||'<tr><td colspan="8" class="empty">No hay talleres.</td></tr>')+'</tbody>';
+        <td>${esc(nom('usuarios',x.comercial_id))}</td><td class="muted">${x.num_chapistas!=null||x.num_pintores!=null?`${x.num_chapistas??0} Ch · ${x.num_pintores??0} Pi${x.rendimiento_pct!=null?' · '+String(x.rendimiento_pct).replace('.',',')+' %':''}`:'—'}</td><td><span class="st ${x.estado}">${esc(x.estado)}</span></td></tr>`).join('')||'<tr><td colspan="8" class="empty">No hay talleres.</td></tr>')+'</tbody>';
     $('tt').querySelectorAll('tr.click').forEach(r=>r.onclick=()=>fichaTaller(C.byId('talleres',r.dataset.id)));};
   $('bq').oninput=pinta;$('bd').onchange=pinta;$('bt').onchange=pinta;if($('nuevo'))$('nuevo').onclick=()=>fichaTaller(null);pinta();
   if(esAdmin)pintarSinTaller();
@@ -230,6 +231,13 @@ function fichaTaller(t,pre){
       <label class="f">Provincia<input id="f_prov" value="${esc(t.provincia)}"></label>
       <label class="f full">Correo<input id="f_email" type="email" value="${esc(t.email)}"></label>
     </div>
+    <fieldset><legend>Plantilla y potencial (método AGP)</legend>
+      <div class="grid" style="grid-template-columns:repeat(4,1fr)">
+        <label class="f">Chapistas<input id="f_ch" type="number" min="0" step="1" value="${t.num_chapistas??''}"></label>
+        <label class="f">Pintores<input id="f_pi" type="number" min="0" step="1" value="${t.num_pintores??''}"></label>
+        <label class="f">Rendimiento %<input id="f_rend" type="number" min="0" max="200" step="0.1" value="${t.rendimiento_pct??''}"></label>
+        <label class="f">Precio hora €<input id="f_ph" type="number" min="0" step="0.01" value="${t.precio_hora??''}"></label>
+      </div><div id="potencial" style="margin-top:10px"></div></fieldset>
     <fieldset ${!esAdmin&&nuevo?'hidden':''}><legend>Redes (p. ej. Alphascale)</legend><div class="checks">${C.redes.map(r=>`<label><input type="checkbox" class="f_red" value="${r.id}" ${redesSel.includes(r.id)?'checked':''}>${esc(r.nombre)}</label>`).join('')||'<span class="note">No hay redes creadas. Créalas en la pestaña Estructura.</span>'}</div></fieldset>
     <fieldset ${!esAdmin&&nuevo?'hidden':''}><legend>Técnicos SW</legend><p class="note" id="tecdist" style="margin-bottom:8px"></p>
       <div class="checks">${tecnicos.map(u=>`<label><input type="checkbox" class="f_tec" value="${u.id}" ${tecSel.includes(u.id)?'checked':''}>${esc(u.nombre)}</label>`).join('')||'<span class="note">No hay técnicos SW dados de alta.</span>'}</div></fieldset>
@@ -240,7 +248,8 @@ function fichaTaller(t,pre){
     ${!esAdmin&&nuevo?'<p class="note">El taller quedará <b>pendiente</b> hasta que lo apruebe un administrador. Podrás seguir su estado en «Mis solicitudes».</p>':''}`,
   {soloLectura:lect,textoGuardar:nuevo&&!esAdmin?'Enviar solicitud':'Guardar',guardar:async()=>{
     const fila={nombre:v('f_nombre'),nick:v('f_nick'),cif:v('f_cif'),tipo:v('f_tipo'),distribuidor_id:v('f_dist'),comercial_id:v('f_com'),zona_id:v('f_zona'),
-      marca_id:v('f_marca')?+v('f_marca'):null,grupo_talleres_id:v('f_grupo'),telefono:v('f_tel'),direccion:v('f_dir'),poblacion:v('f_pob'),provincia:v('f_prov'),email:v('f_email')};
+      marca_id:v('f_marca')?+v('f_marca'):null,grupo_talleres_id:v('f_grupo'),telefono:v('f_tel'),direccion:v('f_dir'),poblacion:v('f_pob'),provincia:v('f_prov'),email:v('f_email'),
+      num_chapistas:v('f_ch')!=null?+v('f_ch'):null,num_pintores:v('f_pi')!=null?+v('f_pi'):null,rendimiento_pct:v('f_rend')!=null?+v('f_rend'):null,precio_hora:v('f_ph')!=null?+v('f_ph'):null};
     if(!fila.nombre)throw new Error('El nombre es obligatorio');
     if(!esAdmin&&!fila.distribuidor_id)throw new Error('Elige el distribuidor');
     if(!nickOk(fila.nick))throw new Error('El nick debe tener exactamente 6 letras');
@@ -269,7 +278,52 @@ function fichaTaller(t,pre){
   const comerciales=()=>{const d=v('f_dist');const us=usuariosConRol('comercial',a=>!d||a.distribuidor_id===d);
     $('f_com').innerHTML='<option value="">—</option>'+us.map(u=>opt(u.id,u.nombre,t.comercial_id)).join('');$('tecdist').textContent='Del distribuidor (automático): '+tecDist()+'. Marca aquí técnicos adicionales solo para este taller:'};
   $('f_dist').onchange=comerciales;comerciales();
+  potencialTaller(t);
   if(lect)document.querySelectorAll('#dbody input,#dbody select,#dbody button').forEach(e=>e.disabled=true);
+}
+
+/* Potencial del taller según el método AGP */
+async function potencialTaller(t){
+  const R=k=>{const x=parseFloat(String(C.ref?.[k]??'').replace(',','.'));return isNaN(x)?null:x};
+  const H=R('horas_anuales_operario')??1760, HC=R('horas_chapa_reparacion')??5.5, HP=R('horas_pintura_reparacion')??4.5,
+        MAT=R('material_pintura_hora')??28, REC=R('recambios_hora_chapa')??50, RREC=R('rendimiento_recomendado')??85, LH=R('litros_rfu_hora_pintura');
+  let real12=null;
+  if(t.id){const desde=new Date();desde.setMonth(desde.getMonth()-12);
+    const {data}=await db.from('v_consumo_taller_mes').select('litros_rfu').eq('taller_id',t.id).gte('mes',desde.toISOString().slice(0,7)+'-01');
+    real12=(data||[]).reduce((a,r)=>a+Number(r.litros_rfu||0),0);}
+  const eur=n=>Number(n).toLocaleString('es-ES',{maximumFractionDigits:0})+' €', num=(n,d=0)=>Number(n).toLocaleString('es-ES',{maximumFractionDigits:d});
+  const pinta=()=>{
+    const box=$('potencial');if(!box)return;
+    const ch=+($('f_ch').value||0), pi=+($('f_pi').value||0), rendTxt=$('f_rend').value, ph=+($('f_ph').value||0);
+    const r=rendTxt===''?1:(+rendTxt/100);
+    if(!ch&&!pi){box.innerHTML='<p class="note">Indica chapistas y pintores para calcular el potencial.'+(real12!=null?` Consumo real últimos 12 meses: <b>${num(real12,1)} L RFU</b>.`:'')+'</p>';return}
+    const hc=ch*H*r, hp=pi*H*r;
+    const rep=(ch&&pi)?Math.min(hc/HC,hp/HP):0;
+    const hpR=rep*HP, hcR=rep*HC;
+    const filas=[
+      ['Horas facturables / año',`Chapa ${num(hc)} h · Pintura ${num(hp)} h`,`Chapa ${num(hcR)} h · Pintura ${num(hpR)} h`],
+      ['Reparaciones / año','—',num(rep)],
+      ['Material de pintura (potencial)',eur(hp*MAT),eur(hpR*MAT)],
+    ];
+    if(ph)filas.push(['Facturación potencial (MO + recambios + material)',eur((hc+hp)*ph+hc*REC+hp*MAT),eur((hcR+hpR)*ph+hcR*REC+hpR*MAT)]);
+    if(LH)filas.push(['Consumo potencial de pintura',num(hp*LH,0)+' L RFU',num(hpR*LH,0)+' L RFU']);
+    const al=[];
+    if(rendTxt==='')al.push('Sin rendimiento: calculado al 100 %. Indica el rendimiento real del taller.');
+    else if(+rendTxt<RREC)al.push(`Rendimiento ${num(+rendTxt,1)} % por debajo del ${num(RREC)} % recomendado.`);
+    if(ch+pi>0){const pc=ch/(ch+pi)*100;if(Math.abs(pc-55)>=8)al.push(`Plantilla descompensada: chapa ${num(pc)} % (óptimo 55 %). Ideal con ${ch+pi} operarios: ${num((ch+pi)*0.55,1)} chapistas y ${num((ch+pi)*0.45,1)} pintores.`)}
+    let realTxt='';
+    if(real12!=null){
+      realTxt=`<p class="note" style="margin-top:8px">Consumo real últimos 12 meses: <b>${num(real12,1)} L RFU</b>`+
+        (hp>0?` · <b>${num(real12/hp,3)} L RFU por hora de pintura facturable</b>`:'')+
+        (LH&&hpR>0?` · aprovechamiento <b>${num(100*real12/(hpR*LH),1)} %</b> del potencial realista`:'')+'</p>';
+      if(!LH)realTxt+='<p class="note">Para comparar con un consumo potencial en litros, define «Litros RFU por hora de pintura» en Estructura → Valores de referencia.</p>';
+    }
+    box.innerHTML=`<table style="font-size:12px"><thead><tr><th></th><th>Capacidad instalada</th><th>Escenario realista</th></tr></thead><tbody>${filas.map(f=>`<tr><td>${f[0]}</td><td>${f[1]}</td><td><b>${f[2]}</b></td></tr>`).join('')}</tbody></table>`+
+      realTxt+(al.length?`<div style="margin-top:8px">${al.map(a=>`<p class="note" style="color:var(--warn)">⚠ ${esc(a)}</p>`).join('')}</div>`:'')+
+      `<p class="note" style="margin-top:6px">Referencias: ${num(H)} h/operario, ${String(HC).replace('.',',')} h chapa + ${String(HP).replace('.',',')} h pintura por reparación, ${num(MAT)} €/h de material de pintura. El escenario realista está limitado por la sección más lenta.</p>`;
+  };
+  ['f_ch','f_pi','f_rend','f_ph'].forEach(id=>$(id)&&($(id).oninput=pinta));
+  pinta();
 }
 
 async function sincronizar(tabla,campo,id,campo2,antes,despues){
@@ -416,6 +470,19 @@ function vEstructura(){
     ${bloque('e_gdist','Grupos de distribución','grupos_distribucion',C.gdist,x=>nombre(x,'Nuevo grupo de distribución')+pais(x))}
     ${bloque('e_gtall','Grupos de talleres','grupos_talleres',C.gtall,x=>nombre(x,'Nuevo grupo de talleres')+pais(x))}
     ${bloque('e_redes','Redes (aseguradoras, etc.)','redes',C.redes,x=>nombre(x,'Nueva red, p. ej. Alphascale')+`<input class="c_entidad" placeholder="Entidad" style="max-width:110px" value="${esc(x.entidad)}">`+pais(x))}</div>`;
+  if(esGeneral){
+    const NOTAS={horas_anuales_operario:'Horas por operario y año',horas_chapa_reparacion:'Horas de chapa por reparación',horas_pintura_reparacion:'Horas de pintura por reparación',
+      material_pintura_hora:'€ material de pintura por hora de pintura',recambios_hora_chapa:'€ recambios por hora de chapa',rendimiento_recomendado:'% rendimiento recomendado',litros_rfu_hora_pintura:'Litros RFU por hora de pintura (opcional)'};
+    const ref=document.createElement('div');ref.className='card';ref.style.marginTop='14px';
+    ref.innerHTML=`<h3 style="margin:0 0 4px;font-size:15px">Valores de referencia (método AGP)</h3><p class="note" style="margin-bottom:10px">Se usan para calcular el potencial de cada taller.</p>
+      <div class="mini">${Object.entries(NOTAS).map(([k,t])=>`<label class="f">${t}<input data-k="${k}" value="${esc(C.ref?.[k]??'')}" inputmode="decimal"></label>`).join('')}</div>
+      <div style="text-align:right;margin-top:10px"><button class="btn" id="gref">Guardar valores</button></div>`;
+    $('vista').appendChild(ref);
+    $('gref').onclick=async()=>{for(const i of ref.querySelectorAll('input[data-k]')){const val=i.value.trim().replace(',','.')||null;
+        if((C.ref?.[i.dataset.k]??null)===val)continue;
+        const r=await db.from('parametros').update({valor:val}).eq('clave',i.dataset.k).is('pais_id',null);if(r.error)return fallo(r.error)}
+      toast('Valores guardados');await cargarTodo();vEstructura();};
+  }
   for(const [id,tabla] of [['e_zonas','zonas'],['e_gdist','grupos_distribucion'],['e_gtall','grupos_talleres'],['e_redes','redes']]){
     $(id).querySelectorAll('.it').forEach(it=>{const b=it.querySelector('.g');if(!esAdmin){it.querySelectorAll('input,select,button').forEach(e=>e.disabled=true);return}
       b.onclick=async()=>{const fila={nombre:it.querySelector('.c_nombre').value.trim(),pais_id:+it.querySelector('.c_pais').value};
