@@ -101,12 +101,23 @@ const DESC={
   informes:'Informes de fidelidad', planes_accion:'Planes de acción con talleres',
   generador_ot:'Órdenes de trabajo de chapa y pintura', altas:'Altas de talleres y distribuidores',
   asignaciones:'Quién lleva cada taller y distribuidor', usuarios:'Personas y perfiles',
-  parametros:'Parámetros estructurales de GIP', articulos:'Ficha de cada referencia y su movimiento', mapa:'Dónde están los talleres y las zonas de más consumo'
+  parametros:'Parámetros estructurales de GIP', articulos:'Ficha de cada referencia y su movimiento', mapa:'Dónde están los talleres y las zonas de más consumo', inventario:'Stock en depósito, albaranes, recuentos y avisos de faltas'
 };
-const LISTO={generador_ot:'generador-ot.html',consumos:'consumos.html',tarifas:'tarifas.html',articulos:'articulos.html',mapa:'mapa.html',altas:'admin.html#talleres',asignaciones:'admin.html#distribuidores',usuarios:'admin.html#usuarios',parametros:'admin.html#permisos'};
+const LISTO={generador_ot:'generador-ot.html',consumos:'consumos.html',tarifas:'tarifas.html',articulos:'articulos.html',mapa:'mapa.html',inventario:'inventario.html',altas:'admin.html#talleres',asignaciones:'admin.html#distribuidores',usuarios:'admin.html#usuarios',parametros:'admin.html#permisos'};
 $('salir').onclick=async()=>{await db.auth.signOut();location.replace('index.html')};
 async function contar(t,filtro){let q=db.from(t).select('*',{count:'exact',head:true});if(filtro)q=filtro(q);const{count}=await q;return count??0}
 
+
+/* ---------- Aviso de faltas de inventario ---------- */
+async function avisoFaltas(){
+  const {data:nv}=await db.rpc('mi_nivel',{m:'inventario'});if(!nv)return;
+  const {data}=await db.rpc('inv_resumen');if(!data||!data.length)return;
+  const f=data.reduce((a,r)=>a+Number(r.reponer)+Number(r.agotadas),0),neg=data.reduce((a,r)=>a+Number(r.negativas),0);
+  const t=data.filter(r=>+r.reponer+ +r.agotadas>0).length;
+  const k=document.createElement('a');k.className='kpi';k.href='inventario.html';k.style.textDecoration='none';k.style.color='inherit';
+  k.innerHTML=`<b style="color:${f?'#9B1C1C':'#05603A'}">${f}</b><span>${f?`Faltas de stock en ${t} taller${t>1?'es':''}`:'Sin faltas de stock'}${neg?` · ${neg} sin albarán`:''}</span>`;
+  $('kpis').appendChild(k);
+}
 /* ---------- Ritmo de carga de pesadas ---------- */
 const RANGOS=[['24h','24 H','hour'],['7d','7 D','hour'],['1m','1 M','day'],['6m','6 M','day'],['ytd','YTD','day'],['1a','1 A','week'],['todo','TODO','week']];
 let R={rango:'1m',campo:'carga',modo:'periodo',sel:new Set(),datos:[],dists:[],chart:null};
@@ -202,6 +213,7 @@ async function iniciarRitmo(){
   }).join('');
   $('panel').hidden=false;
   iniciarRitmo();
+  avisoFaltas();
 })();
 </script>
 </body>
