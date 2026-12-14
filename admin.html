@@ -117,11 +117,11 @@ $('salir').onclick=async()=>{await db.auth.signOut();location.replace('index.htm
 
 async function cargarTodo(){
   const q=(t,s='*',o)=>{let x=db.from(t).select(s);if(o)x=x.order(o);return Promise.resolve(x).then(r=>{if(r.error)throw r.error;return r.data})};
-  const [paises,zonas,marcas,dists,gdist,gtall,redes,usuarios,asig,talleres,dtec,ttec,tredes,equiv,carpetas]=await Promise.all([
+  const [paises,zonas,marcas,dists,gdist,gtall,redes,usuarios,asig,talleres,dtec,ttec,tredes,equiv,carpetas,tarifas]=await Promise.all([
     q('paises','*','id'),q('zonas','*','nombre'),q('marcas','*','id'),q('distribuidores','*','nombre'),q('grupos_distribucion','*','nombre'),
     q('grupos_talleres','*','nombre'),q('redes','*','nombre'),q('usuarios','*','nombre'),q('asignaciones','*'),q('talleres','*','nombre'),
-    q('distribuidor_tecnicos'),q('taller_tecnicos'),q('taller_redes'),q('equivalencias','*','nombre_xml').catch(()=>[]),q('carpetas_xml').catch(()=>[])]);
-  C={paises,zonas,marcas,dists,gdist,gtall,redes,usuarios,asig,talleres,dtec,ttec,tredes,equiv,carpetas};
+    q('distribuidor_tecnicos'),q('taller_tecnicos'),q('taller_redes'),q('equivalencias','*','nombre_xml').catch(()=>[]),q('carpetas_xml').catch(()=>[]),q('tarifas_neto','*','codigo').catch(()=>[])]);
+  C={paises,zonas,marcas,dists,gdist,gtall,redes,usuarios,asig,talleres,dtec,ttec,tredes,equiv,carpetas,tarifas};
   try{const r=await db.rpc('parametros_referencia');C.ref=r.data||{}}catch(_){C.ref={}}
   C.byId=(arr,id)=>C[arr].find(x=>x.id===id);
 }
@@ -222,6 +222,7 @@ function fichaTaller(t,pre){
       <label class="f" ${!esAdmin&&nuevo?'hidden':''}>Estado<select id="f_estado" ${esAdmin?'':'disabled'}>${['activo','pendiente','baja'].map(s=>opt(s,s,t.estado)).join('')}</select></label>
       <label class="f">Distribuidor<select id="f_dist"><option value="">—</option>${C.dists.map(d=>opt(d.id,d.nombre,t.distribuidor_id||(nuevo&&C.dists.length===1?C.dists[0].id:''))).join('')}</select></label>
       <label class="f">Comercial de la distribución<select id="f_com"></select></label>
+      <label class="f">Tarifa de precios <small>sin tarifa: se valora a PVR</small><select id="f_tarifa"></select></label>
       <label class="f">Zona <small>si se deja vacía, la del distribuidor</small><select id="f_zona"><option value="">—</option>${C.zonas.map(z=>opt(z.id,zonaTxt(z.id),t.zona_id)).join('')}</select></label>
       <label class="f">Marca<select id="f_marca"><option value="">— (la del distribuidor)</option>${C.marcas.map(m=>opt(m.id,m.nombre,t.marca_id)).join('')}</select></label>
       <label class="f">Grupo de talleres<select id="f_grupo"><option value="">—</option>${C.gtall.map(g=>opt(g.id,g.nombre,t.grupo_talleres_id)).join('')}</select></label>
@@ -249,7 +250,7 @@ function fichaTaller(t,pre){
   {soloLectura:lect,textoGuardar:nuevo&&!esAdmin?'Enviar solicitud':'Guardar',guardar:async()=>{
     const fila={nombre:v('f_nombre'),nick:v('f_nick'),cif:v('f_cif'),tipo:v('f_tipo'),distribuidor_id:v('f_dist'),comercial_id:v('f_com'),zona_id:v('f_zona'),
       marca_id:v('f_marca')?+v('f_marca'):null,grupo_talleres_id:v('f_grupo'),telefono:v('f_tel'),direccion:v('f_dir'),poblacion:v('f_pob'),provincia:v('f_prov'),email:v('f_email'),
-      num_chapistas:v('f_ch')!=null?+v('f_ch'):null,num_pintores:v('f_pi')!=null?+v('f_pi'):null,rendimiento_pct:v('f_rend')!=null?+v('f_rend'):null,precio_hora:v('f_ph')!=null?+v('f_ph'):null};
+      tarifa_id:v('f_tarifa'),num_chapistas:v('f_ch')!=null?+v('f_ch'):null,num_pintores:v('f_pi')!=null?+v('f_pi'):null,rendimiento_pct:v('f_rend')!=null?+v('f_rend'):null,precio_hora:v('f_ph')!=null?+v('f_ph'):null};
     if(!fila.nombre)throw new Error('El nombre es obligatorio');
     if(!esAdmin&&!fila.distribuidor_id)throw new Error('Elige el distribuidor');
     if(!nickOk(fila.nick))throw new Error('El nick debe tener exactamente 6 letras');
@@ -276,7 +277,8 @@ function fichaTaller(t,pre){
   }});
   let getEq=()=>eqs; if(esAdmin)getEq=chipsEditables('f_eq',[...eqs,...(pre?.eq||[]).filter(x=>x!=null&&!eqs.includes(x))]);
   const comerciales=()=>{const d=v('f_dist');const us=usuariosConRol('comercial',a=>!d||a.distribuidor_id===d);
-    $('f_com').innerHTML='<option value="">—</option>'+us.map(u=>opt(u.id,u.nombre,t.comercial_id)).join('');$('tecdist').textContent='Del distribuidor (automático): '+tecDist()+'. Marca aquí técnicos adicionales solo para este taller:'};
+    $('f_com').innerHTML='<option value="">—</option>'+us.map(u=>opt(u.id,u.nombre,t.comercial_id)).join('');
+    $('f_tarifa').innerHTML='<option value="">PVR (sin tarifa)</option>'+C.tarifas.filter(x=>x.distribuidor_id===d&&(x.activo||x.id===t.tarifa_id)).map(x=>opt(x.id,(x.codigo?x.codigo+' · ':'')+x.nombre,t.tarifa_id)).join('');$('tecdist').textContent='Del distribuidor (automático): '+tecDist()+'. Marca aquí técnicos adicionales solo para este taller:'};
   $('f_dist').onchange=comerciales;comerciales();
   potencialTaller(t);
   if(lect)document.querySelectorAll('#dbody input,#dbody select,#dbody button').forEach(e=>e.disabled=true);

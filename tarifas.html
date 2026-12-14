@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GIP · Tarifas</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+:root{--bg:#F6F7F9;--line:#E4E7EC;--ink:#101828;--ink2:#5B6576;--navy:#0B2545;--ok:#05603A;--okbg:#E7F6EC;--warn:#8A5300;--warnbg:#FFF4E0;--err:#9B1C1C}
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:var(--navy);color:#fff;padding:14px 28px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none}
+.brand b{font-family:'Space Grotesk',sans-serif;font-size:24px}.brand span{font-size:12px;color:#C9D6E3;display:block}
+.who{display:flex;align-items:center;gap:14px;font-size:14px}.who small{display:block;color:#9FB3C8;font-size:12px}
+.hbtn{background:transparent;border:1px solid #3B5878;color:#fff;border-radius:8px;padding:8px 14px;font:500 14px Inter,sans-serif;cursor:pointer;text-decoration:none}
+main{max-width:1240px;margin:0 auto;padding:26px 24px 60px;display:flex;flex-direction:column;gap:18px}
+h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:600}
+.sub{margin:4px 0 0;color:var(--ink2);font-size:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}
+.card h2{margin:0 0 4px;font-size:16px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.bar label,label.f{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:500;color:#344054}
+input,select,textarea{height:38px;border:1px solid #D0D5DD;border-radius:8px;padding:0 10px;font:14px Inter,sans-serif;background:#fff;color:var(--ink)}
+textarea{height:110px;padding:8px 10px;font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.btn{height:38px;border:0;border-radius:8px;background:var(--navy);color:#fff;font:600 14px Inter,sans-serif;padding:0 16px;cursor:pointer;white-space:nowrap}
+.btn.sec{background:#fff;color:var(--navy);border:1px solid #D0D5DD}.btn.sm{height:30px;padding:0 10px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.tablewrap{overflow:auto;max-height:560px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{position:sticky;top:0;background:#F9FAFB;text-align:left;font-weight:600;color:#344054;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:1}
+td{padding:6px 10px;border-bottom:1px solid #F0F2F5;vertical-align:middle}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.click{cursor:pointer}tr.click:hover td{background:#F5F8FC}
+td input.p{width:90px;height:30px;text-align:right}
+.muted{color:var(--ink2)}.note{font-size:12px;color:var(--ink2);margin:0}
+.chip{display:inline-block;font-size:11px;font-weight:600;border-radius:6px;padding:2px 8px;background:#E6EDF5;color:var(--navy)}
+.dto{font-size:11px;color:var(--ok)}.dto.neg{color:var(--err)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;font-size:14px;z-index:30;max-width:90%}
+.toast.err{background:var(--err)}
+.msg{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:16px;font-size:15px}
+.empty{color:var(--ink2);text-align:center;padding:20px}
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="panel.html"><img src="favicon.svg" width="40" height="40" alt=""><div><b>GIP</b><span>Gestión Integral Pintura</span></div></a>
+  <div class="who"><div id="yo"></div><a class="hbtn" href="panel.html">Mi panel</a><button class="hbtn" id="salir">Salir</button></div>
+</header>
+<main>
+  <div><h1>Tarifas</h1><p class="sub">Cada distribuidor crea sus tarifas de precio neto por litro y las asigna a sus talleres. Taller sin tarifa: se valora a PVR (precio antes de descuento).</p></div>
+  <p id="carga" class="muted">Cargando…</p>
+  <div class="msg" id="sinpermiso" hidden>Tu perfil no tiene acceso al módulo de Tarifas.</div>
+  <div id="app" hidden style="display:flex;flex-direction:column;gap:18px">
+    <div class="card"><div class="bar">
+      <label>Distribuidor<select id="dist" style="min-width:260px"></select></label>
+      <span style="flex:1"></span><button class="btn" id="nueva">+ Nueva tarifa</button></div></div>
+    <div class="card"><h2>Tarifas del distribuidor</h2><p class="note" style="margin-bottom:10px">Pulsa una tarifa para ver y editar sus precios.</p><div class="tablewrap"><table id="ttar"></table></div></div>
+    <div class="card" id="editor" hidden></div>
+    <div class="card"><h2>Tarifa asignada a cada taller</h2><p class="note" style="margin-bottom:10px">Elige la tarifa de cada taller; se guarda al momento. También puede asignarse desde la ficha del taller en Altas.</p><div class="tablewrap"><table id="ttall"></table></div></div>
+  </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="gip-config.js"></script>
+<script>
+const $=id=>document.getElementById(id), db=window.gipDB;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(n,d=2)=>n==null||n===''?'':Number(n).toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d});
+const num=t=>{if(t==null)return null;const x=parseFloat(String(t).trim().replace(/\s/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.'));return isNaN(x)?null:x};
+function toast(t,err){const d=document.createElement('div');d.className='toast'+(err?' err':'');d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),err?6000:3000)}
+$('salir').onclick=async()=>{await db.auth.signOut();location.replace('index.html')};
+let CAT=[], DISTS=[], TAR=[], TALL=[], nivel=0, edit=null;
+
+async function todo(q){let out=[],i=0;while(true){const {data,error}=await q().range(i,i+999);if(error)throw error;out=out.concat(data);if(data.length<1000)break;i+=1000}return out}
+
+async function cargarDist(){
+  const d=$('dist').value;
+  const [t,talleres,precios]=await Promise.all([
+    db.from('tarifas_neto').select('*').eq('distribuidor_id',d).order('codigo'),
+    db.from('talleres').select('id,nombre,tarifa_id,estado,tipo').eq('distribuidor_id',d).order('nombre'),
+    db.from('tarifa_precios').select('tarifa_id')]);
+  TAR=t.data||[]; TALL=talleres.data||[];
+  const nPre={};(precios.data||[]).forEach(p=>nPre[p.tarifa_id]=(nPre[p.tarifa_id]||0)+1);
+  $('ttar').innerHTML=`<thead><tr><th>Código</th><th>Nombre</th><th>Desde</th><th class="n">Precios</th><th class="n">Talleres</th><th>Estado</th></tr></thead><tbody>`+
+    (TAR.map(x=>`<tr class="click" data-id="${x.id}"><td><b>${esc(x.codigo||'—')}</b></td><td>${esc(x.nombre)}</td><td>${x.desde?new Date(x.desde).toLocaleDateString('es-ES'):''}</td>
+      <td class="n">${nPre[x.id]||0}</td><td class="n">${TALL.filter(t=>t.tarifa_id===x.id).length}</td><td>${x.activo?'<span class="chip">activa</span>':'<span class="muted">inactiva</span>'}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">Este distribuidor aún no tiene tarifas. Todos sus talleres se valoran a PVR.</td></tr>')+'</tbody>';
+  $('ttar').querySelectorAll('tr.click').forEach(r=>r.onclick=()=>abrirTarifa(TAR.find(x=>x.id===r.dataset.id)));
+  const opts=t=>`<option value="">PVR (sin tarifa)</option>`+TAR.filter(x=>x.activo||x.id===t).map(x=>`<option value="${x.id}" ${x.id===t?'selected':''}>${esc((x.codigo?x.codigo+' · ':'')+x.nombre)}</option>`).join('');
+  $('ttall').innerHTML=`<thead><tr><th>Taller</th><th>Estado</th><th>Tarifa</th></tr></thead><tbody>`+
+    (TALL.map(t=>`<tr><td>${esc(t.nombre)}${t.tipo==='venta_color'?' <span class="chip">Venta de color</span>':''}</td><td class="muted">${esc(t.estado)}</td>
+      <td><select data-t="${t.id}" ${nivel<2?'disabled':''} style="min-width:240px">${opts(t.tarifa_id)}</select></td></tr>`).join('')||'<tr><td colspan="3" class="empty">Sin talleres.</td></tr>')+'</tbody>';
+  $('ttall').querySelectorAll('select[data-t]').forEach(s=>s.onchange=async()=>{
+    const {error}=await db.rpc('asignar_tarifa',{p_taller:s.dataset.t,p_tarifa:s.value||null});
+    if(error){toast('No se ha podido asignar: '+error.message,true);return}toast('Tarifa asignada');cargarDist();});
+}
+
+async function abrirTarifa(t){
+  const nueva=!t; t=t||{codigo:'',nombre:'',desde:new Date().toISOString().slice(0,10),activo:true};
+  let precios={};
+  if(!nueva){const rows=await todo(()=>db.from('tarifa_precios').select('codigo_icris,precio_litro').eq('tarifa_id',t.id));rows.forEach(r=>precios[r.codigo_icris]=Number(r.precio_litro))}
+  const marcas=[...new Set(CAT.map(c=>c.marca).filter(Boolean))].sort(), subf=[...new Set(CAT.map(c=>c.subfamilia).filter(Boolean))].sort();
+  const ed=$('editor');ed.hidden=false;
+  ed.innerHTML=`<h2>${nueva?'Nueva tarifa':'Tarifa '+esc(t.codigo||'')+' · '+esc(t.nombre)}</h2>
+    <div class="grid" style="margin:10px 0 14px">
+      <label class="f">Código de tarifa<input id="e_cod" value="${esc(t.codigo)}" placeholder="p. ej. T01" maxlength="20"></label>
+      <label class="f">Nombre<input id="e_nom" value="${esc(t.nombre)}" placeholder="p. ej. Talleres oro"></label>
+      <label class="f">Válida desde<input id="e_desde" type="date" value="${esc(t.desde)}"></label>
+      <label class="f">Estado<select id="e_act"><option value="1" ${t.activo?'selected':''}>Activa</option><option value="0" ${!t.activo?'selected':''}>Inactiva</option></select></label>
+    </div>
+    <div class="tools">
+      <div class="card" style="background:#F9FAFB"><b style="font-size:13px">Descuento sobre PVR</b><p class="note" style="margin:4px 0 8px">Calcula el precio neto aplicando un % de descuento al PVR, a todo o a una marca / subfamilia.</p>
+        <div class="bar"><label>Marca<select id="d_marca"><option value="">Todas</option>${marcas.map(m=>`<option>${esc(m)}</option>`).join('')}</select></label>
+        <label>Subfamilia<select id="d_sub"><option value="">Todas</option>${subf.map(m=>`<option>${esc(m)}</option>`).join('')}</select></label>
+        <label>Dto. %<input id="d_pct" style="width:80px" inputmode="decimal" placeholder="35"></label><button class="btn sec" id="d_apl">Aplicar</button></div></div>
+      <div class="card" style="background:#F9FAFB"><b style="font-size:13px">Pegar precios desde Excel</b><p class="note" style="margin:4px 0 8px">Copia dos columnas de Excel: <b>código ICRIS/COINS</b> y <b>precio neto por litro</b>, y pégalas aquí.</p>
+        <textarea id="pegar" placeholder="913VF	78,50&#10;8-774	28,00"></textarea><div style="margin-top:8px"><button class="btn sec" id="p_apl">Cargar precios pegados</button></div></div>
+    </div>
+    <div class="bar" style="margin:14px 0 8px"><input type="search" id="f_q" placeholder="Buscar código o descripción…" style="min-width:240px">
+      <select id="f_marca"><option value="">Todas las marcas</option>${marcas.map(m=>`<option>${esc(m)}</option>`).join('')}</select>
+      <select id="f_sub"><option value="">Todas las subfamilias</option>${subf.map(m=>`<option>${esc(m)}</option>`).join('')}</select>
+      <label style="flex-direction:row;align-items:center;gap:6px;font-size:13px"><input type="checkbox" id="f_con" style="height:auto"> Solo con precio neto</label>
+      <span style="flex:1"></span><span class="note" id="cuenta"></span></div>
+    <div class="tablewrap"><table id="tpre"></table></div>
+    <div class="bar" style="margin-top:12px;justify-content:space-between"><span class="note">Los códigos sin precio neto se valoran a PVR. Deja la casilla vacía para quitar un precio.</span>
+      <div class="bar"><button class="btn sec" id="e_cerrar">Cerrar</button><button class="btn" id="e_guardar" ${nivel<2?'disabled':''}>Guardar tarifa</button></div></div>`;
+  const pinta=()=>{
+    const q=$('f_q').value.toLowerCase(),m=$('f_marca').value,sf=$('f_sub').value,con=$('f_con').checked;
+    const rows=CAT.filter(c=>(!m||c.marca===m)&&(!sf||c.subfamilia===sf)&&(!con||precios[c.codigo]!=null)&&(!q||(c.codigo+' '+c.descripcion).toLowerCase().includes(q)));
+    $('cuenta').textContent=`${rows.length} códigos · ${Object.keys(precios).length} con precio neto`;
+    $('tpre').innerHTML=`<thead><tr><th>Código</th><th>Descripción</th><th>Marca</th><th>Subfamilia</th><th>Línea</th><th class="n">PVR €/L</th><th class="n">Neto €/L</th><th class="n">Dto.</th></tr></thead><tbody>`+
+      rows.slice(0,400).map(c=>{const p=precios[c.codigo];const d=p!=null&&c.pvr_litro>0?100*(1-p/c.pvr_litro):null;
+        return `<tr><td><b>${esc(c.codigo)}</b></td><td>${esc(c.descripcion)}</td><td>${esc(c.marca)}</td><td>${esc(c.subfamilia)}</td><td>${esc(c.linea)}</td>
+          <td class="n">${fmt(c.pvr_litro)}</td><td class="n"><input class="p" data-c="${esc(c.codigo)}" value="${p!=null?fmt(p):''}" inputmode="decimal" ${nivel<2?'disabled':''}></td>
+          <td class="n">${d!=null?`<span class="dto ${d<0?'neg':''}">${fmt(d,1)} %</span>`:''}</td></tr>`}).join('')+
+      (rows.length>400?`<tr><td colspan="8" class="empty">Se muestran 400 de ${rows.length}. Usa los filtros para ver el resto.</td></tr>`:'')+'</tbody>';
+    $('tpre').querySelectorAll('input.p').forEach(i=>i.onchange=()=>{const v=num(i.value);if(v==null||i.value.trim()==='')delete precios[i.dataset.c];else precios[i.dataset.c]=v;pinta()});
+  };
+  ['f_q','f_marca','f_sub','f_con'].forEach(id=>$(id).oninput=pinta);
+  $('d_apl').onclick=()=>{const pct=num($('d_pct').value);if(pct==null||pct<0||pct>=100){toast('Indica un descuento entre 0 y 99 %',true);return}
+    const m=$('d_marca').value,sf=$('d_sub').value;let n=0;
+    CAT.filter(c=>c.pvr_litro>0&&(!m||c.marca===m)&&(!sf||c.subfamilia===sf)).forEach(c=>{precios[c.codigo]=Math.round(c.pvr_litro*(1-pct/100)*100)/100;n++});
+    toast(`Precio neto calculado en ${n} códigos (−${fmt(pct,1)} %). Recuerda guardar.`);pinta();};
+  $('p_apl').onclick=()=>{const cods=new Set(CAT.map(c=>c.codigo));let ok=0,mal=[];
+    $('pegar').value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).forEach(l=>{const [c,p]=l.split(/\t|;|\s{2,}/);const v=num(p);const cc=(c||'').trim();
+      if(cods.has(cc)&&v!=null){precios[cc]=v;ok++}else mal.push(cc||l)});
+    toast(`${ok} precios cargados`+(mal.length?` · ${mal.length} no reconocidos (${mal.slice(0,4).join(', ')}${mal.length>4?'…':''})`:'')+'. Recuerda guardar.',mal.length>0);pinta();};
+  $('e_cerrar').onclick=()=>{ed.hidden=true;ed.innerHTML=''};
+  $('e_guardar').onclick=async()=>{
+    const fila={codigo:$('e_cod').value.trim()||null,nombre:$('e_nom').value.trim(),desde:$('e_desde').value||null,activo:$('e_act').value==='1',distribuidor_id:$('dist').value};
+    if(!fila.codigo||!fila.nombre){toast('Indica el código y el nombre de la tarifa',true);return}
+    $('e_guardar').disabled=true;
+    try{
+      let id=t.id;
+      if(nueva){id=crypto.randomUUID();const r=await db.from('tarifas_neto').insert({...fila,id});if(r.error)throw r.error}
+      else{const r=await db.from('tarifas_neto').update(fila).eq('id',id);if(r.error)throw r.error}
+      const r1=await db.from('tarifa_precios').delete().eq('tarifa_id',id);if(r1.error)throw r1.error;
+      const filas=Object.entries(precios).map(([c,p])=>({tarifa_id:id,codigo_icris:c,precio_litro:p}));
+      for(let i=0;i<filas.length;i+=500){const r=await db.from('tarifa_precios').insert(filas.slice(i,i+500));if(r.error)throw r.error}
+      toast(`Tarifa guardada con ${filas.length} precios`);ed.hidden=true;ed.innerHTML='';cargarDist();
+    }catch(e){toast('No se ha podido guardar: '+(e.message||e),true);$('e_guardar').disabled=false}
+  };
+  pinta(); ed.scrollIntoView({behavior:'smooth'});
+}
+
+(async()=>{
+  const {data:{session}}=await db.auth.getSession();if(!session){location.replace('index.html');return}
+  const {data:yo}=await db.from('usuarios').select('nombre,email').eq('auth_id',session.user.id).maybeSingle();
+  $('yo').innerHTML=yo?`${esc(yo.nombre)}<small>${esc(yo.email||'')}</small>`:esc(session.user.email);
+  const {data:n}=await db.rpc('mi_nivel',{m:'tarifas'});nivel=n||0;
+  const {data:gd}=await db.rpc('mis_distribuidores_gestion');
+  const ids=(gd||[]).map(x=>typeof x==='string'?x:Object.values(x)[0]);
+  if(!nivel||!ids.length){$('carga').hidden=true;$('sinpermiso').hidden=false;return}
+  const {data:ds}=await db.from('distribuidores').select('id,nombre').in('id',ids).order('nombre');DISTS=ds||[];
+  $('dist').innerHTML=DISTS.map(d=>`<option value="${d.id}">${esc(d.nombre)}</option>`).join('');
+  CAT=await todo(()=>db.from('v_precio_codigo').select('codigo,descripcion,marca,subfamilia,linea,pvr_litro').order('codigo'));
+  if(nivel<2)$('nueva').hidden=true;
+  $('nueva').onclick=()=>abrirTarifa(null);$('dist').onchange=()=>{$('editor').hidden=true;cargarDist()};
+  $('carga').hidden=true;$('app').hidden=false;await cargarDist();
+})();
+</script>
+</body>
+</html>
