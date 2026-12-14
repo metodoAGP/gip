@@ -37,6 +37,22 @@ a.mod:hover{border-color:#0B2545}
 .box{background:#fff;border:1px solid #E4E7EC;border-radius:14px;padding:22px}
 .msg{background:#FFF4E0;color:#8A5300;border-radius:12px;padding:16px;font-size:15px}
 #carga{color:#5B6576}
+.ritmo{background:#fff;border:1px solid #E4E7EC;border-radius:14px;padding:20px 22px}
+.rhead{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.rhead p{margin:2px 0 0;font-size:13px;color:#5B6576}
+.seg{display:inline-flex;background:#F2F4F7;border-radius:10px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;font:600 13px Inter,sans-serif;color:#5B6576;padding:6px 11px;border-radius:8px;cursor:pointer}
+.seg button.on{background:#0B2545;color:#fff}
+.dchips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+.dchip{border:1px solid #D0D5DD;background:#fff;border-radius:999px;padding:5px 12px;font:500 13px Inter,sans-serif;color:#344054;cursor:pointer}
+.dchip.on{background:#E6EDF5;border-color:#0B2545;color:#0B2545}
+.dchip small{color:#667085;margin-left:4px}
+.rkpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.rkpi{background:#F9FAFB;border-radius:10px;padding:10px 12px}.rkpi b{display:block;font-family:'Space Grotesk',sans-serif;font-size:20px}.rkpi span{font-size:12px;color:#5B6576}
+.rchart{position:relative;height:300px}
+.ropts{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-top:10px}
+.rvacio[hidden]{display:none}
+.rvacio{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#5B6576;font-size:14px}
 </style>
 </head>
 <body>
@@ -55,11 +71,26 @@ a.mod:hover{border-color:#0B2545}
     <div style="height:24px"></div>
     <div class="kpis" id="kpis"></div>
     <div style="height:28px"></div>
+    <section class="ritmo" id="ritmo" hidden>
+      <div class="rhead">
+        <div><h2 style="margin:0">Ritmo de carga de pesadas</h2><p id="rsub">Archivos XML que entran en GIP. Pulsa un distribuidor para filtrar.</p></div>
+        <div class="seg" id="rango"></div>
+      </div>
+      <div class="dchips" id="dchips"></div>
+      <div class="rkpis" id="rkpis"></div>
+      <div class="rchart"><canvas id="rgraf" role="img" aria-label="Pesadas cargadas por periodo"></canvas><div class="rvacio" id="rvacio" hidden>No hay pesadas en este periodo.</div></div>
+      <div class="ropts">
+        <div class="seg" id="rcampo"><button data-v="carga" class="on">Fecha de carga en GIP</button><button data-v="pesada">Fecha de pesada en el taller</button></div>
+        <div class="seg" id="rmodo"><button data-v="periodo" class="on">Por periodo</button><button data-v="acum">Acumulado</button></div>
+      </div>
+    </section>
+    <div style="height:28px"></div>
     <section><h2>Tus módulos</h2><div class="grid" id="mods"></div></section>
   </div>
   <div class="msg" id="sinficha" hidden>Has entrado correctamente, pero tu usuario todavía no tiene ficha o perfil asignado en GIP. Pide a tu administrador que complete tu alta.</div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script src="gip-config.js"></script>
 <script>
 const $=id=>document.getElementById(id), db=window.gipDB;
@@ -70,11 +101,82 @@ const DESC={
   informes:'Informes de fidelidad', planes_accion:'Planes de acción con talleres',
   generador_ot:'Órdenes de trabajo de chapa y pintura', altas:'Altas de talleres y distribuidores',
   asignaciones:'Quién lleva cada taller y distribuidor', usuarios:'Personas y perfiles',
-  parametros:'Parámetros estructurales de GIP'
+  parametros:'Parámetros estructurales de GIP', articulos:'Ficha de cada referencia y su movimiento'
 };
 const LISTO={generador_ot:'generador-ot.html',consumos:'consumos.html',tarifas:'tarifas.html',articulos:'articulos.html',altas:'admin.html#talleres',asignaciones:'admin.html#distribuidores',usuarios:'admin.html#usuarios',parametros:'admin.html#permisos'};
 $('salir').onclick=async()=>{await db.auth.signOut();location.replace('index.html')};
 async function contar(t,filtro){let q=db.from(t).select('*',{count:'exact',head:true});if(filtro)q=filtro(q);const{count}=await q;return count??0}
+
+/* ---------- Ritmo de carga de pesadas ---------- */
+const RANGOS=[['24h','24 H','hour'],['7d','7 D','hour'],['1m','1 M','day'],['6m','6 M','day'],['ytd','YTD','day'],['1a','1 A','week'],['todo','TODO','week']];
+let R={rango:'1m',campo:'carga',modo:'periodo',sel:new Set(),datos:[],dists:[],chart:null};
+const pad=n=>String(n).padStart(2,'0');
+const clave=(d,paso)=>paso==='hour'?`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}`:`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+function desdeDe(r){const d=new Date();
+  if(r==='24h')d.setHours(d.getHours()-23,0,0,0);else if(r==='7d'){d.setDate(d.getDate()-6);d.setHours(0,0,0,0)}
+  else if(r==='1m'){d.setMonth(d.getMonth()-1);d.setHours(0,0,0,0)}else if(r==='6m'){d.setMonth(d.getMonth()-6);d.setHours(0,0,0,0)}
+  else if(r==='ytd'){d.setMonth(0,1);d.setHours(0,0,0,0)}else if(r==='1a'){d.setFullYear(d.getFullYear()-1);d.setHours(0,0,0,0)}
+  else d.setFullYear(2020,0,1),d.setHours(0,0,0,0);return d}
+function cubos(desde,paso,primera){const out=[];let d=new Date(desde);
+  if(paso==='week'){if(primera){const [y,m,dd]=primera.split('-').map(Number);d=new Date(y,m-1,dd)}else{const w=(d.getDay()+6)%7;d.setDate(d.getDate()-w)}}
+  const fin=new Date();while(d<=fin&&out.length<2000){out.push(clave(d,paso));
+    if(paso==='hour')d.setHours(d.getHours()+1);else if(paso==='day')d.setDate(d.getDate()+1);else d.setDate(d.getDate()+7);}return out}
+function etiqueta(k,paso){if(paso==='hour'){const [f,h]=k.split('T');const [y,m,d]=f.split('-');return `${d}/${m} ${h}h`}
+  const [y,m,d]=k.split('-');return paso==='week'?`sem. ${d}/${m}/${y.slice(2)}`:`${d}/${m}/${y.slice(2)}`}
+async function cargarRitmo(){
+  const r=RANGOS.find(x=>x[0]===R.rango), paso=r[2], desde=desdeDe(R.rango);
+  const {data,error}=await db.rpc('pesadas_ritmo',{p_desde:desde.toISOString(),p_paso:paso,p_campo:R.campo});
+  if(error){$('rsub').textContent='No se ha podido leer el ritmo de carga: '+error.message;return}
+  R.datos=data||[];R.paso=paso;R.desde=desde;pintarRitmo();
+}
+function pintarRitmo(){
+  const paso=R.paso, todos=R.sel.size===0;
+  const filas=R.datos.filter(x=>todos||R.sel.has(x.distribuidor_id||'sin'));
+  // chips con el total del periodo
+  const porD={};R.datos.forEach(x=>{const k=x.distribuidor_id||'sin';porD[k]=(porD[k]||0)+Number(x.n)});
+  const nom=id=>id==='sin'?'Sin distribuidor':((R.dists.find(d=>d.id===id)||{}).nombre||'Otro');
+  const ids=[...new Set([...R.dists.map(d=>d.id),...Object.keys(porD)])].filter(id=>porD[id]||R.dists.some(d=>d.id===id));
+  ids.sort((a,b)=>(porD[b]||0)-(porD[a]||0)||nom(a).localeCompare(nom(b)));
+  const total=Object.values(porD).reduce((a,b)=>a+b,0);
+  $('dchips').innerHTML=`<button class="dchip ${todos?'on':''}" data-id="">Todos<small>${total.toLocaleString('es-ES')}</small></button>`+
+    ids.map(id=>`<button class="dchip ${R.sel.has(id)?'on':''}" data-id="${id}">${nom(id)}<small>${(porD[id]||0).toLocaleString('es-ES')}</small></button>`).join('');
+  $('dchips').querySelectorAll('.dchip').forEach(b=>b.onclick=()=>{const id=b.dataset.id;
+    if(!id)R.sel.clear();else if(R.sel.has(id))R.sel.delete(id);else R.sel.add(id);pintarRitmo();});
+  // serie
+  const m={};filas.forEach(x=>{const k=paso==='hour'?x.periodo:x.periodo.slice(0,10);m[k]=(m[k]||0)+Number(x.n)});
+  const primera=R.rango==='todo'?Object.keys(m).sort()[0]:null;
+  let keys=cubos(R.rango==='todo'&&primera?new Date(primera):R.desde,paso,primera);
+  if(R.rango==='todo'&&!primera)keys=[];
+  let vals=keys.map(k=>m[k]||0);
+  const suma=vals.reduce((a,b)=>a+b,0);
+  if(R.modo==='acum'){let acc=0;vals=vals.map(v=>acc+=v)}
+  const dias=Math.max(1,(Date.now()-(R.rango==='todo'&&primera?new Date(primera):R.desde))/864e5);
+  const ult=filas.length?filas[filas.length-1].periodo:null;
+  const pico=keys.length?Math.max(...keys.map(k=>m[k]||0)):0;
+  $('rkpis').innerHTML=[[suma.toLocaleString('es-ES'),R.campo==='carga'?'XML cargados en el periodo':'Pesadas hechas en el periodo'],[(suma/dias).toLocaleString('es-ES',{maximumFractionDigits:1}),'Media por día'],
+    [pico.toLocaleString('es-ES'),'Máximo en '+({hour:'una hora',day:'un día',week:'una semana'}[paso])],[R.ultimo||'—','Último XML cargado']]
+    .map(([v,l])=>`<div class="rkpi"><b>${v}</b><span>${l}</span></div>`).join('');
+  $('rvacio').hidden=suma>0;
+  if(R.chart)R.chart.destroy();
+  if(!window.Chart)return;
+  const ctx=$('rgraf').getContext('2d');const g=ctx.createLinearGradient(0,0,0,300);g.addColorStop(0,'rgba(47,111,176,.28)');g.addColorStop(1,'rgba(47,111,176,0)');
+  R.chart=new Chart(ctx,{type:'line',data:{labels:keys.map(k=>etiqueta(k,paso)),datasets:[{data:vals,borderColor:'#2F6FB0',backgroundColor:g,fill:true,borderWidth:2,tension:.25,pointRadius:0,pointHoverRadius:5,pointHoverBackgroundColor:'#2F6FB0',pointHoverBorderColor:'#fff',pointHoverBorderWidth:2}]},
+    options:{maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},
+      plugins:{legend:{display:false},tooltip:{displayColors:false,callbacks:{label:c=>`${c.parsed.y.toLocaleString('es-ES')} ${R.modo==='acum'?'XML acumulados':'XML'}`}}},
+      scales:{x:{grid:{display:false},ticks:{maxTicksLimit:8,maxRotation:0,color:'#667085'}},
+              y:{beginAtZero:true,position:'right',border:{display:false},grid:{color:'#EEF1F4'},ticks:{precision:0,color:'#667085',callback:v=>v.toLocaleString('es-ES')}}}}});
+}
+async function iniciarRitmo(){
+  const {data:nv}=await db.rpc('mi_nivel',{m:'consumos'});if(!nv)return;
+  const {data:ds}=await db.from('distribuidores').select('id,nombre').order('nombre');R.dists=ds||[];
+  const {data:u}=await db.from('pesadas').select('importado').order('importado',{ascending:false}).limit(1);
+  R.ultimo=u&&u[0]?new Date(u[0].importado).toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):null;
+  $('rango').innerHTML=RANGOS.map(([k,t])=>`<button data-v="${k}" class="${k===R.rango?'on':''}">${t}</button>`).join('');
+  const seg=(id,key)=>$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{$(id).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));R[key]=b.dataset.v;key==='modo'?pintarRitmo():cargarRitmo()});
+  seg('rango','rango');seg('rcampo','campo');seg('rmodo','modo');
+  $('rcampo').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{$('rsub').textContent=R.campo==='carga'?'Archivos XML que entran en GIP. Pulsa un distribuidor para filtrar.':'Pesadas según el día en que se hicieron en la báscula del taller. Pulsa un distribuidor para filtrar.'}));
+  $('ritmo').hidden=false;await cargarRitmo();
+}
 (async()=>{
   const {data:{session}}=await db.auth.getSession();
   if(!session){location.replace('index.html');return}
@@ -99,6 +201,7 @@ async function contar(t,filtro){let q=db.from(t).select('*',{count:'exact',head:
               :`<div class="mod"><b>${m.nombre}</b><span>${DESC[m.codigo]||''}</span>${tag}</div>`;
   }).join('');
   $('panel').hidden=false;
+  iniciarRitmo();
 })();
 </script>
 </body>
