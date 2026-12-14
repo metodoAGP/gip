@@ -73,38 +73,42 @@ const fmt=(n,d=2)=>n==null||n===''?'':Number(n).toLocaleString('es-ES',{minimumF
 const num=t=>{if(t==null)return null;const x=parseFloat(String(t).trim().replace(/\s/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.'));return isNaN(x)?null:x};
 function toast(t,err){const d=document.createElement('div');d.className='toast'+(err?' err':'');d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),err?6000:3000)}
 $('salir').onclick=async()=>{await db.auth.signOut();location.replace('index.html')};
-let CAT=[], DISTS=[], TAR=[], TALL=[], nivel=0, edit=null;
+let CATALL=[], DISTS=[], TAR=[], TALL=[], nivel=0, edit=null;
 
 async function todo(q){let out=[],i=0;while(true){const {data,error}=await q().range(i,i+999);if(error)throw error;out=out.concat(data);if(data.length<1000)break;i+=1000}return out}
 
 async function cargarDist(){
-  const d=$('dist').value;
+  const d=$('dist').value, todos=!d, ids=d?[d]:DISTS.map(x=>x.id);
   const [t,talleres,precios]=await Promise.all([
-    db.from('tarifas_neto').select('*').eq('distribuidor_id',d).order('codigo'),
-    db.from('talleres').select('id,nombre,tarifa_id,estado,tipo').eq('distribuidor_id',d).order('nombre'),
+    db.from('tarifas_neto').select('*').in('distribuidor_id',ids).order('codigo'),
+    db.from('talleres').select('id,nombre,tarifa_id,estado,tipo,distribuidor_id').in('distribuidor_id',ids).order('nombre'),
     db.from('tarifa_precios').select('tarifa_id')]);
   TAR=t.data||[]; TALL=talleres.data||[];
   const nPre={};(precios.data||[]).forEach(p=>nPre[p.tarifa_id]=(nPre[p.tarifa_id]||0)+1);
-  $('ttar').innerHTML=`<thead><tr><th>Código</th><th>Nombre</th><th>Desde</th><th class="n">Precios</th><th class="n">Talleres</th><th>Estado</th></tr></thead><tbody>`+
-    (TAR.map(x=>`<tr class="click" data-id="${x.id}"><td><b>${esc(x.codigo||'—')}</b></td><td>${esc(x.nombre)}</td><td>${x.desde?new Date(x.desde).toLocaleDateString('es-ES'):''}</td>
-      <td class="n">${nPre[x.id]||0}</td><td class="n">${TALL.filter(t=>t.tarifa_id===x.id).length}</td><td>${x.activo?'<span class="chip">activa</span>':'<span class="muted">inactiva</span>'}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">Este distribuidor aún no tiene tarifas. Todos sus talleres se valoran a PVR.</td></tr>')+'</tbody>';
+  const dn=id=>esc((DISTS.find(x=>x.id===id)||{}).nombre||'');
+  $('ttar').innerHTML=`<thead><tr>${todos?'<th>Distribuidor</th>':''}<th>Código</th><th>Nombre</th><th>Desde</th><th class="n">Precios</th><th class="n">Talleres</th><th>Estado</th></tr></thead><tbody>`+
+    (TAR.map(x=>`<tr class="click" data-id="${x.id}">${todos?`<td>${dn(x.distribuidor_id)}</td>`:''}<td><b>${esc(x.codigo||'—')}</b></td><td>${esc(x.nombre)}</td><td>${x.desde?new Date(x.desde).toLocaleDateString('es-ES'):''}</td>
+      <td class="n">${nPre[x.id]||0}</td><td class="n">${TALL.filter(t=>t.tarifa_id===x.id).length}</td><td>${x.activo?'<span class="chip">activa</span>':'<span class="muted">inactiva</span>'}</td></tr>`).join('')||`<tr><td colspan="7" class="empty">${todos?'Ningún distribuidor tiene tarifas todavía.':'Este distribuidor aún no tiene tarifas. Todos sus talleres se valoran a PVR.'}</td></tr>`)+'</tbody>';
   $('ttar').querySelectorAll('tr.click').forEach(r=>r.onclick=()=>abrirTarifa(TAR.find(x=>x.id===r.dataset.id)));
-  const opts=t=>`<option value="">PVR (sin tarifa)</option>`+TAR.filter(x=>x.activo||x.id===t).map(x=>`<option value="${x.id}" ${x.id===t?'selected':''}>${esc((x.codigo?x.codigo+' · ':'')+x.nombre)}</option>`).join('');
-  $('ttall').innerHTML=`<thead><tr><th>Taller</th><th>Estado</th><th>Tarifa</th></tr></thead><tbody>`+
-    (TALL.map(t=>`<tr><td>${esc(t.nombre)}${t.tipo==='venta_color'?' <span class="chip">Venta de color</span>':''}</td><td class="muted">${esc(t.estado)}</td>
-      <td><select data-t="${t.id}" ${nivel<2?'disabled':''} style="min-width:240px">${opts(t.tarifa_id)}</select></td></tr>`).join('')||'<tr><td colspan="3" class="empty">Sin talleres.</td></tr>')+'</tbody>';
+  const opts=(t,dd)=>`<option value="">PVR (sin tarifa)</option>`+TAR.filter(x=>x.distribuidor_id===dd&&(x.activo||x.id===t)).map(x=>`<option value="${x.id}" ${x.id===t?'selected':''}>${esc((x.codigo?x.codigo+' · ':'')+x.nombre)}</option>`).join('');
+  $('ttall').innerHTML=`<thead><tr><th>Taller</th>${todos?'<th>Distribuidor</th>':''}<th>Estado</th><th>Tarifa</th></tr></thead><tbody>`+
+    (TALL.map(t=>`<tr><td>${esc(t.nombre)}${t.tipo==='venta_color'?' <span class="chip">Venta de color</span>':''}</td>${todos?`<td>${dn(t.distribuidor_id)}</td>`:''}<td class="muted">${esc(t.estado)}</td>
+      <td><select data-t="${t.id}" ${nivel<2?'disabled':''} style="min-width:240px">${opts(t.tarifa_id,t.distribuidor_id)}</select></td></tr>`).join('')||'<tr><td colspan="4" class="empty">Sin talleres.</td></tr>')+'</tbody>';
   $('ttall').querySelectorAll('select[data-t]').forEach(s=>s.onchange=async()=>{
     const {error}=await db.rpc('asignar_tarifa',{p_taller:s.dataset.t,p_tarifa:s.value||null});
     if(error){toast('No se ha podido asignar: '+error.message,true);return}toast('Tarifa asignada');cargarDist();});
 }
 
 async function abrirTarifa(t){
-  const nueva=!t; t=t||{codigo:'',nombre:'',desde:new Date().toISOString().slice(0,10),activo:true};
+  const nueva=!t; t=t||{codigo:'',nombre:'',desde:new Date().toISOString().slice(0,10),activo:true,distribuidor_id:$('dist').value};
+  const dist=DISTS.find(x=>x.id===t.distribuidor_id)||{}; const marcaD=dist.marcas&&dist.marcas.nombre?dist.marcas.nombre.toUpperCase():null;
+  const CAT=CATALL.filter(c=>c.marca==='SW'||(marcaD&&c.marca===marcaD));
   let precios={};
   if(!nueva){const rows=await todo(()=>db.from('tarifa_precios').select('codigo_icris,precio_litro').eq('tarifa_id',t.id));rows.forEach(r=>precios[r.codigo_icris]=Number(r.precio_litro))}
   const marcas=[...new Set(CAT.map(c=>c.marca).filter(Boolean))].sort(), subf=[...new Set(CAT.map(c=>c.subfamilia).filter(Boolean))].sort();
   const ed=$('editor');ed.hidden=false;
-  ed.innerHTML=`<h2>${nueva?'Nueva tarifa':'Tarifa '+esc(t.codigo||'')+' · '+esc(t.nombre)}</h2>
+  ed.innerHTML=`<h2>${nueva?'Nueva tarifa':'Tarifa '+esc(t.codigo||'')+' · '+esc(t.nombre)} <span class="muted" style="font-weight:400">· ${esc(dist.nombre||'')}${marcaD?' · '+esc(dist.marcas.nombre):''}</span></h2>
+    ${marcaD?'':'<p class="msg" style="margin:8px 0">Este distribuidor no tiene marca en su ficha: solo se muestran las referencias genéricas SW. Asígnale la marca en Altas → Distribuidores.</p>'}
     <div class="grid" style="margin:10px 0 14px">
       <label class="f">Código de tarifa<input id="e_cod" value="${esc(t.codigo)}" placeholder="p. ej. T01" maxlength="20"></label>
       <label class="f">Nombre<input id="e_nom" value="${esc(t.nombre)}" placeholder="p. ej. Talleres oro"></label>
@@ -150,7 +154,7 @@ async function abrirTarifa(t){
     toast(`${ok} precios cargados`+(mal.length?` · ${mal.length} no reconocidos (${mal.slice(0,4).join(', ')}${mal.length>4?'…':''})`:'')+'. Recuerda guardar.',mal.length>0);pinta();};
   $('e_cerrar').onclick=()=>{ed.hidden=true;ed.innerHTML=''};
   $('e_guardar').onclick=async()=>{
-    const fila={codigo:$('e_cod').value.trim()||null,nombre:$('e_nom').value.trim(),desde:$('e_desde').value||null,activo:$('e_act').value==='1',distribuidor_id:$('dist').value};
+    const fila={codigo:$('e_cod').value.trim()||null,nombre:$('e_nom').value.trim(),desde:$('e_desde').value||null,activo:$('e_act').value==='1',distribuidor_id:t.distribuidor_id};
     if(!fila.codigo||!fila.nombre){toast('Indica el código y el nombre de la tarifa',true);return}
     $('e_guardar').disabled=true;
     try{
@@ -174,11 +178,11 @@ async function abrirTarifa(t){
   const {data:gd}=await db.rpc('mis_distribuidores_gestion');
   const ids=(gd||[]).map(x=>typeof x==='string'?x:Object.values(x)[0]);
   if(!nivel||!ids.length){$('carga').hidden=true;$('sinpermiso').hidden=false;return}
-  const {data:ds}=await db.from('distribuidores').select('id,nombre').in('id',ids).order('nombre');DISTS=ds||[];
-  $('dist').innerHTML=DISTS.map(d=>`<option value="${d.id}">${esc(d.nombre)}</option>`).join('');
-  CAT=await todo(()=>db.from('v_precio_codigo').select('codigo,descripcion,marca,subfamilia,linea,pvr_litro').order('codigo'));
+  const {data:ds}=await db.from('distribuidores').select('id,nombre,marca_id,marcas(nombre)').in('id',ids).order('nombre');DISTS=ds||[];
+  $('dist').innerHTML=(DISTS.length>1?'<option value="">Todos los distribuidores</option>':'')+DISTS.map(d=>`<option value="${d.id}">${esc(d.nombre)}</option>`).join('');
+  CATALL=await todo(()=>db.from('v_precio_codigo').select('codigo,descripcion,marca,subfamilia,linea,pvr_litro').order('codigo'));
   if(nivel<2)$('nueva').hidden=true;
-  $('nueva').onclick=()=>abrirTarifa(null);$('dist').onchange=()=>{$('editor').hidden=true;cargarDist()};
+  $('nueva').onclick=()=>{if(!$('dist').value){toast('Elige primero el distribuidor para el que creas la tarifa',true);$('dist').focus();return}abrirTarifa(null)};$('dist').onchange=()=>{$('editor').hidden=true;cargarDist()};
   $('carga').hidden=true;$('app').hidden=false;await cargarDist();
 })();
 </script>
