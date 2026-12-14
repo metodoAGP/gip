@@ -111,11 +111,13 @@ async function contar(t,filtro){let q=db.from(t).select('*',{count:'exact',head:
 /* ---------- Aviso de faltas de inventario ---------- */
 async function avisoFaltas(){
   const {data:nv}=await db.rpc('mi_nivel',{m:'inventario'});if(!nv)return;
-  const {data}=await db.rpc('inv_resumen');if(!data||!data.length)return;
-  const f=data.reduce((a,r)=>a+Number(r.reponer)+Number(r.agotadas),0),neg=data.reduce((a,r)=>a+Number(r.negativas),0);
-  const t=data.filter(r=>+r.reponer+ +r.agotadas>0).length;
+  const d=new Date(),hoy=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const {data}=await db.from('inv_avisos').select('taller_id,nuevo').eq('fecha',hoy);
+  const {count:dep}=await db.from('inv_entregas').select('*',{count:'exact',head:true});
+  if(!dep)return;                                    // aún no se usa el inventario
+  const f=(data||[]).length,nuevos=(data||[]).filter(a=>a.nuevo).length,t=new Set((data||[]).map(a=>a.taller_id)).size;
   const k=document.createElement('a');k.className='kpi';k.href='inventario.html';k.style.textDecoration='none';k.style.color='inherit';
-  k.innerHTML=`<b style="color:${f?'#9B1C1C':'#05603A'}">${f}</b><span>${f?`Faltas de stock en ${t} taller${t>1?'es':''}`:'Sin faltas de stock'}${neg?` · ${neg} sin albarán`:''}</span>`;
+  k.innerHTML=`<b style="color:${f?'#9B1C1C':'#05603A'}">${f}</b><span>${f?`Avisos de reposición hoy en ${t} taller${t>1?'es':''}${nuevos?` · ${nuevos} nuevo${nuevos>1?'s':''}`:''}`:'Sin avisos de reposición hoy'}</span>`;
   $('kpis').appendChild(k);
 }
 /* ---------- Ritmo de carga de pesadas ---------- */
