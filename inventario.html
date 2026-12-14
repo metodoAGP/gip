@@ -55,7 +55,14 @@ td input.p{width:90px;height:30px;text-align:right}
 .est.ok{background:var(--okbg);color:var(--ok)}.est.reponer{background:var(--warnbg);color:var(--warn)}.est.agotado,.est.negativo,.est.sin_deposito{background:#FDECEC;color:var(--err)}
 .est.deposito{background:#E6EDF5;color:var(--navy)}.est.reposicion{background:#F2F4F7;color:#344054}
 .nuevo{display:inline-block;font-size:10px;font-weight:700;background:var(--err);color:#fff;border-radius:5px;padding:1px 6px;margin-left:6px}
-.grupo{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:12px}.est.sin_movimiento{background:#F2F4F7;color:#667085}
+.grupo{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:12px}
+.rc{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:10px}
+.rc.contado{border-color:#2F6FB0;box-shadow:0 0 0 1px #2F6FB0 inset}
+.rc .cab{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.rc .campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}
+.rc .campos label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:500;color:#344054}
+.rc .campos input,.rc .campos select{width:100%}
+.rc .res{margin-top:8px;font-size:13px;color:#344054}.rc .res b{font-size:15px}.rc .warn{color:var(--err)}.est.sin_movimiento{background:#F2F4F7;color:#667085}
 td input.mm{width:70px;height:30px;text-align:right}
 .lineas td input{height:32px}
 .ok-row td{background:#F6FBF7}.err-row td{background:#FEF4F4}
@@ -101,7 +108,8 @@ const ESTADO={ok:'OK',reponer:'Reponer',agotado:'Agotado',negativo:'Falta albar�
 const FALTA=['reponer','agotado','negativo','sin_deposito'];
 const est=e=>`<span class="est ${e}">${ESTADO[e]||e}</span>`;
 
-let nivel=0,GEST=[],DISTS=[],TALL=[],CAT=[],ENV={},EQ=[],RES=[],CONS=new Set(),tab='avisos',AVHOY=[];
+let nivel=0,GEST=[],DISTS=[],TALL=[],CAT=[],ENV={},EQ=[],RES=[],CONS=new Set(),tab='avisos',AVHOY=[],TARAS={},esGeneral=false;
+const taraDe=art=>{const t=TARAS[art.articulo];return t!=null?+t:null};
 const nomT=id=>(TALL.find(t=>t.id===id)||{}).nombre||'';
 const nomD=id=>(DISTS.find(d=>d.id===id)||{}).nombre||'';
 const editable=tid=>{const t=TALL.find(x=>x.id===tid);return nivel>=2&&t&&GEST.includes(t.distribuidor_id)};
@@ -354,34 +362,78 @@ async function vRecuentos(){
     ${nivel>=2&&GEST.length?'<button class="btn" id="nuevo">+ Nuevo recuento</button>':''}</div><div id="form"></div>
     <div class="tablewrap" style="margin-top:12px"><table id="trec"><tr><td class="empty">Cargando…</td></tr></table></div></div>`;
   if($('nuevo'))$('nuevo').onclick=()=>formRecuento(null);
-  const rec=ids.length?await todo(()=>db.from('inv_recuentos').select('id,taller_id,fecha,notas,inv_recuento_lineas(codigo_icris,contado_l,teorico_l,contado)').in('taller_id',ids).order('fecha',{ascending:false})):[];
+  const rec=ids.length?await todo(()=>db.from('inv_recuentos').select('id,taller_id,fecha,notas,inv_recuento_lineas(*)').in('taller_id',ids).order('fecha',{ascending:false})):[];
   const pv=c=>(CAT.find(x=>x.codigo_icris===c)||{}).pvr_litro||0;
   $('trec').innerHTML='<thead><tr><th>Fecha</th><th>Taller</th><th class="n">Referencias contadas</th><th class="n">Teórico (L)</th><th class="n">Contado (L)</th><th class="n">Merma (L)</th><th class="n">Merma a PVR (€)</th><th>Notas</th></tr></thead><tbody>'+
-    (rec.map(r=>{const l=r.inv_recuento_lineas.filter(x=>x.contado);const te=l.reduce((a,x)=>a+Number(x.teorico_l),0),co=l.reduce((a,x)=>a+Number(x.contado_l),0),eur=l.reduce((a,x)=>a+(x.teorico_l-x.contado_l)*pv(x.codigo_icris),0);
+    (rec.map(r=>{const l=r.inv_recuento_lineas.filter(x=>x.contado);const T0=x=>Math.max(0,Number(x.teorico_l));const te=l.reduce((a,x)=>a+T0(x),0),co=l.reduce((a,x)=>a+Number(x.contado_l),0),eur=l.reduce((a,x)=>a+(T0(x)-x.contado_l)*pv(x.codigo_icris),0);
       return `<tr class="click" data-id="${r.id}"><td>${fdate(r.fecha)}</td><td>${esc(nomT(r.taller_id))}</td><td class="n">${l.length}</td><td class="n">${fmt(te,2)}</td><td class="n">${fmt(co,2)}</td><td class="n"><b>${fmt(te-co,2)}</b></td><td class="n">${fmt(eur,0)}</td><td>${esc(r.notas||'')}</td></tr>`}).join('')||'<tr><td colspan="8" class="empty">No hay recuentos.</td></tr>')+'</tbody>';
   $('trec').querySelectorAll('tr.click').forEach(tr=>tr.onclick=()=>{const r=rec.find(x=>x.id===tr.dataset.id);
-    $('form').innerHTML=`<div class="card" style="background:#F9FAFB;margin-top:12px"><h2>Recuento ${fdate(r.fecha)} · ${esc(nomT(r.taller_id))}</h2><table><thead><tr><th>Código</th><th class="n">Teórico (L)</th><th class="n">Contado (L)</th><th class="n">Merma (L)</th><th>Nota</th></tr></thead><tbody>
-      ${r.inv_recuento_lineas.map(x=>`<tr><td>${esc(x.codigo_icris)}</td><td class="n">${fmt(x.teorico_l,2)}</td><td class="n">${fmt(x.contado_l,2)}</td><td class="n">${x.contado?fmt(x.teorico_l-x.contado_l,2):''}</td><td class="muted">${x.contado?'':'no contado: se mantiene el teórico'}</td></tr>`).join('')}</tbody></table></div>`;});
+    $('form').innerHTML=`<div class="card" style="background:#F9FAFB;margin-top:12px"><h2>Recuento ${fdate(r.fecha)} · ${esc(nomT(r.taller_id))}</h2><div class="tablewrap"><table><thead><tr><th>Código</th><th>Envase</th><th>Peso bruto (g)</th><th class="n">Bote vacío (g)</th><th class="n">Peso esp.</th><th class="n">Empezados (L)</th><th class="n">Sin empezar</th><th class="n">Sin empezar (L)</th><th class="n">Contado (L)</th><th class="n">Teórico (L)</th><th class="n">Merma (L)</th></tr></thead><tbody>
+      ${r.inv_recuento_lineas.map(x=>x.contado?`<tr><td><b>${esc(x.codigo_icris)}</b></td><td>${esc(x.articulo||'')}</td><td>${esc(x.pesos_g||'')}</td><td class="n">${x.tara_g!=null?fmt(x.tara_g,0):''}</td><td class="n">${x.densidad!=null?fmt(x.densidad,3):''}</td><td class="n">${x.litros_abiertos!=null?fmt(x.litros_abiertos,2):''}</td><td class="n">${x.botes_cerrados!=null?fmt(x.botes_cerrados,0):''}</td><td class="n">${x.litros_cerrados!=null?fmt(x.litros_cerrados,2):''}</td><td class="n"><b>${fmt(x.contado_l,2)}</b></td><td class="n">${fmt(x.teorico_l,2)}</td><td class="n">${fmt(Math.max(0,x.teorico_l)-x.contado_l,2)}</td></tr>`
+        :`<tr class="muted"><td>${esc(x.codigo_icris)}</td><td colspan="7">no contado: se mantiene el teórico</td><td class="n">${fmt(x.contado_l,2)}</td><td class="n">${fmt(x.teorico_l,2)}</td><td></td></tr>`).join('')}</tbody></table></div>
+      <p class="note" style="margin-top:6px">Merma = teórico − contado. Positiva: falta pintura (gastada sin pasar por la báscula). Negativa: sobra (p. ej. un albarán registrado de más).</p></div>`;});
 }
 async function formRecuento(tid){
   const f=$('form');if(!f)return;
   f.innerHTML=`<div class="card" style="background:#F9FAFB;margin-top:12px"><h2>Nuevo recuento</h2>
-    <div class="bar" style="margin:8px 0 12px"><label>Taller<select id="r_t" style="min-width:240px"><option value="">Elige…</option>${opcTalleres(tid)}</select></label><label>Fecha<input type="date" id="r_f" value="${hoy()}"></label><label>Notas<input id="r_n" style="width:240px"></label></div>
-    <div id="r_l"><p class="note">Elige el taller para cargar sus referencias.</p></div></div>`;
+    <div class="bar" style="margin:8px 0 6px"><label>Taller<select id="r_t" style="min-width:240px"><option value="">Elige…</option>${opcTalleres(tid)}</select></label><label>Fecha<input type="date" id="r_f" value="${hoy()}"></label><label>Notas<input id="r_n" style="width:240px"></label></div>
+    <p class="note">Para cada referencia: pesa los <b>botes empezados</b> en bruto (en gramos; si hay varios, sepáralos con «+», p. ej. <i>1250 + 830</i>) y cuenta los <b>botes sin empezar</b>.
+      GIP calcula los litros: (peso bruto − peso del bote vacío) ÷ peso específico, más los botes sin empezar por su capacidad. Para indicar que no queda nada, pon 0 en «Botes sin empezar». Lo que dejes vacío no se cuenta.</p>
+    <div id="r_l"></div></div>`;
   const cargar=async()=>{const t=$('r_t').value;if(!t){$('r_l').innerHTML='';return}
+    $('r_l').innerHTML='<p class="muted">Cargando referencias…</p>';
     const {data,error}=await db.rpc('inv_stock',{p_taller:t,p_hasta:$('r_f').value});if(error){toast(error.message,true);return}
-    const st=(data||[]);
-    $('r_l').innerHTML=`<p class="note" style="margin-bottom:8px">Escribe los litros que hay de cada referencia (los envases empezados, a ojo). Las que dejes vacías no se cuentan y mantienen su stock teórico.</p>
-      <datalist id="dl_cod">${[...new Set(CAT.map(c=>c.codigo_icris))].map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
-      <table class="lineas"><thead><tr><th>Código</th><th>Descripción</th><th class="n">Teórico (L)</th><th class="n">Contado (L)</th></tr></thead><tbody id="r_b">
-      ${st.map(r=>`<tr><td><b>${esc(r.codigo)}</b><input type="hidden" class="c" value="${esc(r.codigo)}"></td><td>${esc(r.descripcion||'')}</td><td class="n">${fmt(r.teorico,2)}</td><td class="n"><input class="v" inputmode="decimal" style="width:90px;text-align:right"></td></tr>`).join('')}</tbody></table>
-      <div class="flex" style="margin-top:10px;justify-content:space-between"><button class="btn sec sm" id="r_mas">+ Otra referencia</button><div class="flex"><button class="btn sec" id="r_x">Cancelar</button><button class="btn" id="r_ok">Guardar recuento</button></div></div>`;
-    $('r_mas').onclick=()=>{const tr=document.createElement('tr');tr.innerHTML=`<td><input list="dl_cod" class="c" style="width:120px"></td><td></td><td class="n">0</td><td class="n"><input class="v" inputmode="decimal" style="width:90px;text-align:right"></td>`;$('r_b').appendChild(tr)};
+    const st=data||[];const DENS={};
+    const pedirDens=async cods=>{const nuevos=cods.filter(c=>!(c in DENS));if(!nuevos.length)return;const {data:d}=await db.rpc('inv_densidades',{p_codigos:nuevos});(d||[]).forEach(x=>DENS[x.codigo]=x.densidad!=null?+x.densidad:null)};
+    await pedirDens(st.map(r=>r.codigo));
+    $('r_l').innerHTML=`<datalist id="dl_cod">${[...new Set(CAT.map(c=>c.codigo_icris))].map(c=>`<option value="${esc(c)}">${esc(((ENV[c]||[]).slice(-1)[0]||{}).descripcion||'')}</option>`).join('')}</datalist>
+      <div id="r_b"></div>
+      <div class="flex" style="margin-top:12px;justify-content:space-between"><div class="flex"><input list="dl_cod" id="r_nuevo" placeholder="Código de otra referencia" style="width:200px"><button class="btn sec sm" id="r_mas">+ Añadir</button></div>
+        <div class="flex"><span class="note" id="r_tot"></span><button class="btn sec" id="r_x">Cancelar</button><button class="btn" id="r_ok">Guardar recuento</button></div></div>`;
+    const tarjeta=r=>{const envs=[...(ENV[r.codigo]||[])].sort((a,b)=>b.litros-a.litros);const e0=envs[0];
+      const d=document.createElement('div');d.className='rc';d.dataset.c=r.codigo;
+      d.innerHTML=`<div class="cab"><div><b>${esc(r.codigo)}</b> <span class="muted">${esc(r.descripcion||(e0||{}).descripcion||'')}</span></div><span class="note">Teórico: <b>${fmt(r.teorico,2)} L</b></span></div>
+        <div class="campos">
+          <label>Envase<select class="env">${envs.map(x=>`<option value="${esc(x.articulo)}">${fmt(x.litros,x.litros%1?2:0)} L · ${esc(x.articulo)}</option>`).join('')||'<option value="">(sin envases en el portafolio)</option>'}</select></label>
+          <label>Botes empezados · peso bruto (g)<input class="pes" inputmode="decimal" placeholder="p. ej. 1250 + 830"></label>
+          <label>Botes sin empezar<input class="cer" inputmode="decimal" placeholder="0"></label>
+          <label>Peso bote vacío (g)<input class="tar" inputmode="decimal" title="Sale de la ficha del artículo. Si lo cambias aquí, se usa en este recuento"></label>
+          <label>Peso específico (kg/L)<input class="den" inputmode="decimal" value="${DENS[r.codigo]!=null?String(DENS[r.codigo]).replace('.',','):''}"></label>
+        </div><div class="res"></div>`;
+      const art=()=>envs.find(x=>x.articulo===d.querySelector('.env').value);
+      const ponTara=()=>{const i=d.querySelector('.tar');if(i.dataset.manual)return;const a=art();const t=a?taraDe(a):null;i.value=t!=null?String(t).replace('.',','):'';i.placeholder=t==null?'sin tara guardada':''};
+      d.querySelector('.tar').oninput=()=>{d.querySelector('.tar').dataset.manual=1;calc(d)};
+      d.querySelector('.env').onchange=()=>{ponTara();calc(d)};
+      ['pes','cer','den'].forEach(k=>d.querySelector('.'+k).oninput=()=>calc(d));
+      d.calc=()=>{const a=art(),pesTxt=d.querySelector('.pes').value.trim(),cerTxt=d.querySelector('.cer').value.trim();
+        const pesos=pesTxt?pesTxt.split(/[+;]/).map(x=>num(x)).filter(x=>x!=null):[];const tara=num(d.querySelector('.tar').value),den=num(d.querySelector('.den').value),cer=num(cerTxt);
+        const avisos=[];let ab=0;
+        if(pesos.length){if(tara==null)avisos.push('falta el peso del bote vacío');if(!(den>0))avisos.push('falta el peso específico');
+          if(tara!=null&&den>0)pesos.forEach(p=>{if(p<tara)avisos.push(`${fmt(p,0)} g pesa menos que el bote vacío`);else ab+=(p-tara)/1000/den})}
+        if(pesTxt&&!pesos.length)avisos.push('peso no válido');
+        const ce=cer!=null&&a?cer*a.litros:0;const contado=!!pesTxt||cerTxt!=='';
+        return {contado,ok:contado&&!avisos.length,avisos,ab,ce,total:ab+ce,pesTxt,pesos,tara,den,cer,a};};
+      d.querySelector('.res');ponTara();return d;};
+    const calc=d=>{const r=d.calc();d.classList.toggle('contado',r.contado);
+      d.querySelector('.res').innerHTML=!r.contado?'<span class="muted">Sin contar</span>':
+        `Stock contado: <b>${fmt(r.total,2)} L</b> <span class="muted">(empezados ${fmt(r.ab,2)} L${r.pesos.length>1?' en '+r.pesos.length+' botes':''} + sin empezar ${fmt(r.ce,2)} L)</span>${r.avisos.length?` <span class="warn">· ${esc(r.avisos.join(' · '))}</span>`:''}`;
+      tot();};
+    const tot=()=>{const cs=[...$('r_b').children].map(d=>d.calc()).filter(r=>r.contado);$('r_tot').textContent=`${cs.length} referencias contadas · ${fmt(cs.reduce((a,r)=>a+r.total,0),2)} L`};
+    st.forEach(r=>{const d=tarjeta(r);$('r_b').appendChild(d);calc(d)});
+    $('r_mas').onclick=async()=>{const c=$('r_nuevo').value.trim();if(!c)return;if($('r_b').querySelector(`[data-c="${CSS.escape(c)}"]`)){toast('Esa referencia ya está en la lista',true);return}
+      if(!ENV[c]){toast('Ese código no está en el portafolio de tu marca',true);return}
+      await pedirDens([c]);const d=tarjeta({codigo:c,teorico:0});$('r_b').appendChild(d);calc(d);$('r_nuevo').value='';d.scrollIntoView({behavior:'smooth',block:'center'})};
     $('r_x').onclick=()=>f.innerHTML='';
-    $('r_ok').onclick=async()=>{const lin=[...$('r_b').querySelectorAll('tr')].map(tr=>({codigo:tr.querySelector('.c').value.trim(),contado:num(tr.querySelector('.v').value)})).filter(x=>x.codigo&&x.contado!=null);
-      if(!lin.length){toast('Escribe al menos una cantidad contada',true);return}
+    $('r_ok').onclick=async()=>{const filas=[...$('r_b').children].map(d=>({c:d.dataset.c,r:d.calc()})).filter(x=>x.r.contado);
+      if(!filas.length){toast('Cuenta al menos una referencia',true);return}
+      const mal=filas.filter(x=>!x.r.ok);if(mal.length){toast('Revisa: '+mal.map(x=>x.c+' ('+x.r.avisos[0]+')').join(', '),true);return}
+      const lin=filas.map(({c,r})=>({codigo:c,contado:+r.total.toFixed(4),articulo:r.a?r.a.articulo:null,pesos_g:r.pesTxt||null,tara_g:r.pesos.length?r.tara:null,densidad:r.pesos.length?r.den:null,
+        botes_cerrados:r.cer,litros_abiertos:+r.ab.toFixed(4),litros_cerrados:+r.ce.toFixed(4)}));
       $('r_ok').disabled=true;const {error}=await db.rpc('inv_guardar_recuento',{p_taller:t,p_fecha:$('r_f').value,p_notas:$('r_n').value.trim()||null,p_lineas:lin});$('r_ok').disabled=false;
-      if(error){toast('No se ha guardado: '+error.message,true);return}toast('Recuento guardado');f.innerHTML='';await cargarResumen();vRecuentos();};};
+      if(error){toast('No se ha guardado: '+error.message,true);return}
+      if(esGeneral){const nuevas=[...$('r_b').children].filter(d=>d.querySelector('.tar').dataset.manual).map(d=>d.calc()).filter(r=>r.a&&r.tara!=null&&TARAS[r.a.articulo]!==r.tara).map(r=>({articulo:r.a.articulo,tara_g:r.tara}));
+        if(nuevas.length){const {error:e2}=await db.from('inv_taras_articulo').upsert(nuevas,{onConflict:'articulo'});if(!e2)nuevas.forEach(n=>TARAS[n.articulo]=n.tara_g)}}
+      toast('Recuento guardado');f.innerHTML='';await cargarResumen();vRecuentos();};};
   $('r_t').onchange=cargar;$('r_f').onchange=cargar;if(tid)cargar();
 }
 
@@ -396,6 +448,7 @@ async function vCriterio(){
     ${dists.map(d=>{const c=cd(d.id),ed=nivel>=2&&GEST.includes(d.id);return `<tr><td>${esc(d.nombre)}</td><td class="n"><input class="mm" data-d="${d.id}" data-k="dias_aviso" value="${c.dias_aviso??''}" placeholder="15" ${ed?'':'disabled'}></td><td class="n"><input class="mm" data-d="${d.id}" data-k="dias_objetivo" value="${c.dias_objetivo??''}" placeholder="30" ${ed?'':'disabled'}></td><td>${ed?`<button class="btn sec sm" data-gd="${d.id}">Guardar</button>`:''}</td></tr>`}).join('')}</tbody></table>
     <h3 style="font-size:14px;margin:18px 0 6px">Por taller <span class="muted" style="font-weight:400">(vacío = el del distribuidor)</span></h3><div class="tablewrap" style="max-height:420px"><table><thead><tr><th>Taller</th><th>Distribuidor</th><th class="n">Días de aviso</th><th class="n">Días objetivo</th><th></th></tr></thead><tbody>
     ${tallFiltrados().filter(t=>t.estado==='activo').map(t=>{const c=ct(t.id),ed=editable(t.id);return `<tr><td>${esc(t.nombre)}</td><td>${esc(nomD(t.distribuidor_id))}</td><td class="n"><input class="mm" data-t="${t.id}" data-k="dias_aviso" value="${c.dias_aviso??''}" placeholder="${cd(t.distribuidor_id).dias_aviso??15}" ${ed?'':'disabled'}></td><td class="n"><input class="mm" data-t="${t.id}" data-k="dias_objetivo" value="${c.dias_objetivo??''}" placeholder="${cd(t.distribuidor_id).dias_objetivo??30}" ${ed?'':'disabled'}></td><td>${ed?`<button class="btn sec sm" data-gt="${t.id}">Guardar</button>`:''}</td></tr>`}).join('')}</tbody></table></div></div>`;
+  $('vista').insertAdjacentHTML('beforeend',`<div class="card"><h2>Peso del bote vacío</h2><p class="note">Se guarda en la ficha de cada artículo. Para rellenarlos o actualizarlos todos en una lista, ve a <a href="articulos.html?vista=taras">Artículos → Pesos de envases vacíos</a>.</p></div>`);
   const guardar=async(campo,id)=>{const ins=[...$('vista').querySelectorAll(`input[data-${campo==='distribuidor_id'?'d':'t'}="${id}"]`)];const v={};ins.forEach(i=>v[i.dataset.k]=num(i.value));
     const prev=C.find(c=>c[campo]===id);let r;
     if(v.dias_aviso==null&&v.dias_objetivo==null){r=prev?await db.from('inv_criterios').delete().eq('id',prev.id):{error:null}}
@@ -413,11 +466,12 @@ async function vCriterio(){
   if(!nivel){$('carga').hidden=true;$('sinpermiso').hidden=false;return}
   const [g,ds,ts,eq,cat]=await Promise.all([db.rpc('mis_distribuidores_gestion'),db.from('distribuidores').select('id,nombre').order('nombre'),
     todo(()=>db.from('talleres').select('id,nombre,distribuidor_id,codigo_gip,nick,estado').order('nombre')),db.from('equivalencias').select('nombre_xml,taller_id'),
-    todo(()=>db.from('catalogo').select('articulo,codigo_icris,descripcion,litros,pvr_litro').not('codigo_icris','is',null).order('articulo'))]);
+    todo(()=>db.from('catalogo').select('articulo,codigo_icris,descripcion,litros,pvr_litro,marca').not('codigo_icris','is',null).order('articulo'))]);
   GEST=(g.data||[]).map(x=>typeof x==='string'?x:Object.values(x)[0]);DISTS=ds.data||[];TALL=ts.filter(t=>t.estado!=='rechazado');EQ=eq.data||[];
   CAT=cat.filter(c=>c.litros>0);ENV={};CAT.forEach(c=>(ENV[c.codigo_icris]=ENV[c.codigo_icris]||[]).push(c));
   $('fdist').innerHTML=(DISTS.length>1?'<option value="">Todos</option>':'')+DISTS.map(d=>`<option value="${d.id}">${esc(d.nombre)}</option>`).join('');
   $('fdist').onchange=pintar;$('fq').oninput=pintar;
+  const [tr,eg]=await Promise.all([todo(()=>db.from('inv_taras_articulo').select('articulo,tara_g')),db.rpc('es_admin_general')]);TARAS={};tr.forEach(t=>TARAS[t.articulo]=+t.tara_g);esGeneral=!!eg.data;
   const d=new Date();d.setMonth(d.getMonth()-1,1);
   const [,,cons]=await Promise.all([cargarResumen(),cargarAvisosHoy(),todo(()=>db.from('v_consumo_taller_mes').select('taller_id').gte('mes',d.toISOString().slice(0,8)+'01').gt('litros_rfu',0))]);
   CONS=new Set(cons.map(r=>r.taller_id).filter(Boolean));
