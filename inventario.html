@@ -211,9 +211,9 @@ async function detalleTaller(tid){
 async function vAlbaranes(){
   const ids=tallFiltrados().map(t=>t.id);
   $('vista').innerHTML=`<div class="card"><div class="flex" style="justify-content:space-between"><div><h2>Albaranes de entrega</h2><p class="note">Lo que el distribuidor deja en depósito en cada taller.</p></div>
-    <div class="flex">${nivel>=2&&GEST.length?'<button class="btn" id="nuevo">+ Nuevo albarán</button><button class="btn sec" id="imp">Importar de Excel</button>':''}</div></div>
+    <div class="flex">${nivel>=2&&GEST.length?'<button class="btn" id="nuevo">+ Nuevo albarán</button><button class="btn sec" id="imp">Importar de Excel</button><button class="btn sec" id="plant">⬇ Plantilla Excel</button>':''}</div></div>
     <div id="form"></div><div class="tablewrap" style="margin-top:12px"><table id="talb"><tr><td class="empty">Cargando…</td></tr></table></div></div>`;
-  if($('nuevo'))$('nuevo').onclick=()=>formAlbaran(null);if($('imp'))$('imp').onclick=formImportar;
+  if($('nuevo'))$('nuevo').onclick=()=>formAlbaran(null);if($('imp'))$('imp').onclick=formImportar;if($('plant'))$('plant').onclick=plantillaExcel;
   const alb=ids.length?await todo(()=>db.from('inv_entregas').select('id,taller_id,tipo,numero,fecha,notas,inv_entrega_lineas(litros)').in('taller_id',ids).order('fecha',{ascending:false})):[];
   $('talb').innerHTML='<thead><tr><th>Fecha</th><th>Tipo</th><th>Nº albarán</th><th>Taller</th><th class="n">Líneas</th><th class="n">Litros</th><th></th></tr></thead><tbody>'+
     (alb.map(a=>`<tr class="click" data-id="${a.id}"><td>${fdate(a.fecha)}</td><td><span class="est ${a.tipo}">${a.tipo==='deposito'?'Depósito':'Reposición'}</span></td><td><b>${esc(a.numero||'—')}</b></td><td>${esc(nomT(a.taller_id))}</td><td class="n">${a.inv_entrega_lineas.length}</td><td class="n">${fmt(a.inv_entrega_lineas.reduce((s,l)=>s+Number(l.litros),0),2)}</td><td>${editable(a.taller_id)?`<button class="btn sec sm" data-del="${a.id}">Borrar</button>`:''}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">No hay albaranes. Empieza por el depósito de cada taller.</td></tr>')+'</tbody>';
@@ -253,26 +253,98 @@ function buscarTaller(txt){const n=norm(txt);if(!n)return null;const cand=TALL.f
   if(!t)t=cand.find(x=>norm(x.nombre).startsWith(n)||n.startsWith(norm(x.nombre)));
   return t||null}
 function buscarArticulo(txt){const a=String(txt||'').trim();return CAT.find(c=>c.articulo===a)||((ENV[a]||[]).length===1?ENV[a][0]:null)}
-function fechaExcel(t){t=String(t||'').trim();let m=t.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/);if(m){const y=m[3].length===2?'20'+m[3]:m[3];return `${y}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`}
+function fechaExcel(t){if(t instanceof Date&&!isNaN(t))return `${t.getUTCFullYear()}-${String(t.getUTCMonth()+1).padStart(2,'0')}-${String(t.getUTCDate()).padStart(2,'0')}`;t=String(t||'').trim();let m=t.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/);if(m){const y=m[3].length===2?'20'+m[3]:m[3];return `${y}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`}
   m=t.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[0];if(/^\d{5}$/.test(t)){const d=new Date(Date.UTC(1899,11,30)+(+t)*864e5);return d.toISOString().slice(0,10)}return null}
+let _exceljs=null;
+function cargarExcelJS(){if(window.ExcelJS)return Promise.resolve();if(_exceljs)return _exceljs;
+  _exceljs=new Promise((ok,ko)=>{const x=document.createElement('script');x.src='https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';x.onload=ok;x.onerror=()=>ko(new Error('No se ha podido cargar el lector de Excel'));document.head.appendChild(x)});return _exceljs}
+
+// Plantilla personalizada: talleres que gestionas y artículos de tu marca como listas desplegables
+async function plantillaExcel(){
+  try{await cargarExcelJS()}catch(e){toast(e.message,true);return}
+  const talleres=tallFiltrados().filter(t=>editable(t.id)&&t.estado==='activo').sort((a,b)=>a.nombre.localeCompare(b.nombre));
+  const arts=[...CAT].sort((a,b)=>a.articulo.localeCompare(b.articulo));
+  if(!talleres.length){toast('No tienes talleres que gestionar con el filtro actual',true);return}
+  const wb=new ExcelJS.Workbook();wb.creator='GIP';
+  const NAVY='FF0B2545',GRIS='FFF2F4F7';
+  const cab=(ws,cols)=>{ws.columns=cols;const r=ws.getRow(1);r.font={bold:true,color:{argb:'FFFFFFFF'}};r.fill={type:'pattern',pattern:'solid',fgColor:{argb:NAVY}};r.alignment={vertical:'middle'};r.height=22;ws.views=[{state:'frozen',ySplit:1}]};
+  // Hoja principal
+  const ws=wb.addWorksheet('Albaranes',{properties:{tabColor:{argb:NAVY}}});
+  cab(ws,[{header:'Fecha',key:'f',width:13},{header:'Nº albarán',key:'n',width:14},{header:'Taller',key:'t',width:38},{header:'Artículo',key:'a',width:16},{header:'Envases',key:'e',width:10},{header:'Tipo',key:'p',width:14},
+          {header:'Descripción (automática)',key:'d',width:44},{header:'Litros (automático)',key:'l',width:18}]);
+  const N=500,nt=talleres.length+1,na=arts.length+1;
+  const R=c=>`${c}2:${c}${N+1}`;
+  ws.dataValidations.add(R('A'),{type:'date',operator:'greaterThan',allowBlank:true,formulae:[new Date(Date.UTC(2020,0,1))],showErrorMessage:true,errorTitle:'Fecha',error:'Escribe una fecha, p. ej. 01/12/2026'});
+  ws.dataValidations.add(R('C'),{type:'list',allowBlank:true,formulae:[`Talleres!$A$2:$A$${nt}`],showErrorMessage:true,errorTitle:'Taller',error:'Elige un taller de la lista'});
+  ws.dataValidations.add(R('D'),{type:'list',allowBlank:true,formulae:[`Artículos!$A$2:$A$${na}`],showErrorMessage:true,errorTitle:'Artículo',error:'Elige un artículo del portafolio (hoja Artículos)'});
+  ws.dataValidations.add(R('E'),{type:'decimal',operator:'greaterThan',allowBlank:true,formulae:[0],showErrorMessage:true,errorTitle:'Envases',error:'Número de envases mayor que 0'});
+  ws.dataValidations.add(R('F'),{type:'list',allowBlank:true,formulae:['"Depósito,Reposición"']});
+  for(let i=2;i<=N+1;i++){
+    ws.getCell('A'+i).numFmt='dd/mm/yyyy';
+    ws.getCell('G'+i).value={formula:`IF(D${i}="","",IFERROR(VLOOKUP(D${i},Artículos!$A:$C,3,FALSE),"¿artículo?"))`};
+    ws.getCell('H'+i).value={formula:`IF(OR(D${i}="",E${i}=""),"",IFERROR(E${i}*VLOOKUP(D${i},Artículos!$A:$D,4,FALSE),""))`};ws.getCell('H'+i).numFmt='#,##0.00';
+    ['G','H'].forEach(c=>{ws.getCell(c+i).fill={type:'pattern',pattern:'solid',fgColor:{argb:GRIS}};ws.getCell(c+i).font={color:{argb:'FF5B6576'}}});
+  }
+  // Listas
+  const wt=wb.addWorksheet('Talleres');cab(wt,[{header:'Taller',key:'n',width:40},{header:'Código GIP',key:'c',width:14},{header:'Distribuidor',key:'d',width:30}]);
+  talleres.forEach(t=>wt.addRow({n:t.nombre,c:t.codigo_gip,d:nomD(t.distribuidor_id)}));
+  const wa=wb.addWorksheet('Artículos');cab(wa,[{header:'Artículo',key:'a',width:16},{header:'Código báscula (ICRIS)',key:'c',width:22},{header:'Descripción',key:'d',width:52},{header:'Litros por envase',key:'l',width:18}]);
+  arts.forEach(a=>wa.addRow({a:a.articulo,c:a.codigo_icris,d:a.descripcion,l:+a.litros}));
+  // Instrucciones
+  const wi=wb.addWorksheet('Instrucciones');wi.getColumn(1).width=110;
+  ['PLANTILLA DE ALBARANES · GIP (Gestión Integral Pintura)','',
+   '1. Rellena la hoja «Albaranes»: una fila por cada artículo entregado.',
+   '2. Fecha: día de la entrega (dd/mm/aaaa).',
+   '3. Nº albarán: el número de vuestro albarán. Las filas con el mismo nº, fecha y taller forman un mismo albarán.',
+   '4. Taller y Artículo: elígelos en el desplegable (salen de las hojas «Talleres» y «Artículos»; no las modifiques).',
+   '5. Envases: cuántos envases de ese artículo (p. ej. 4 latas de 5 L → artículo 8-774/5, envases 4).',
+   '6. Tipo: «Depósito» para lo que se entrega al empezar con un taller; «Reposición» para las siguientes entregas. Si se deja vacío, el primer albarán de cada taller cuenta como depósito.',
+   '7. Las columnas grises (descripción y litros) se calculan solas para que puedas revisar.',
+   '8. En GIP: Inventario → Albaranes → Importar de Excel → Subir el Excel. Antes de importar verás qué filas están bien y cuáles no.',
+   '',`Generada el ${new Date().toLocaleString('es-ES')} con ${talleres.length} talleres y ${arts.length} artículos.`]
+   .forEach((t,i)=>{const c=wi.getCell('A'+(i+1));c.value=t;if(i===0)c.font={bold:true,size:14,color:{argb:NAVY}}});
+  wb.views=[{activeTab:0}];
+  const buf=await wb.xlsx.writeBuffer();
+  const d=$('fdist').value?nomD($('fdist').value):'GIP';
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  a.download=`Plantilla albaranes ${d.replace(/[^\w ñÑáéíóúÁÉÍÓÚ-]/g,'').trim()}.xlsx`;a.click();toast('Plantilla descargada');
+}
+
+// Convierte las filas (de Excel subido o pegado) en albaranes revisados
+function revisarFilas(filas){
+  const res=filas.map(c=>{const f=fechaExcel(c[0]),t=buscarTaller(c[2]),a=buscarArticulo(c[3]),n=num(c[4]);
+    const err=!f?'fecha no válida':!t?'taller no encontrado':!a?((ENV[String(c[3]||'').trim()]||[]).length>1?'hay varios envases para ese código: indica el artículo':'artículo no encontrado'):!(n>0)?'envases no válidos':null;
+    const tp=/dep/i.test(c[5]||'')?'deposito':/rep/i.test(c[5]||'')?'reposicion':null;return {c,f,t,a,n,err,tp}})
+    .filter(r=>!(/fecha/i.test(String(r.c[0]))&&/taller/i.test(String(r.c[2]||''))));
+  const buenas=res.filter(r=>!r.err),grupos={};buenas.forEach(r=>{const k=r.f+'|'+r.t.id+'|'+String(r.c[1]||'').trim();(grupos[k]=grupos[k]||[]).push(r)});
+  $('i_res').innerHTML=`<p class="note"><b>${buenas.length}</b> líneas correctas en <b>${Object.keys(grupos).length}</b> albaranes · <b style="color:var(--err)">${res.length-buenas.length}</b> con errores (no se importan)</p>
+    <div class="tablewrap" style="max-height:300px"><table><thead><tr><th>Fecha</th><th>Nº</th><th>Taller</th><th>Artículo</th><th class="n">Envases</th><th class="n">Litros</th><th>Tipo</th><th>Revisión</th></tr></thead><tbody>
+    ${res.map(r=>`<tr class="${r.err?'err-row':'ok-row'}"><td>${r.f?fdate(r.f):esc(r.c[0])}</td><td>${esc(r.c[1])}</td><td>${r.t?esc(r.t.nombre):esc(r.c[2])}</td><td>${r.a?esc(r.a.articulo):esc(r.c[3])}</td><td class="n">${esc(r.c[4])}</td><td class="n">${r.a&&r.n?fmt(r.n*r.a.litros,2):''}</td><td>${r.tp==='deposito'?'Depósito':r.tp==='reposicion'?'Reposición':'<span class="muted">auto</span>'}</td><td>${r.err?esc(r.err):'✓'}</td></tr>`).join('')}</tbody></table></div>
+    ${buenas.length?`<button class="btn" id="i_ok" style="margin-top:10px">Importar ${Object.keys(grupos).length} albaranes</button>`:''}`;
+  if($('i_ok'))$('i_ok').onclick=async()=>{$('i_ok').disabled=true;let ok=0;
+    for(const k of Object.keys(grupos).sort()){const g=grupos[k];if(await guardarAlbaran({taller_id:g[0].t.id,tipo:g[0].tp,numero:String(g[0].c[1]||'').trim()||null,fecha:g[0].f},g.map(r=>({articulo:r.a.articulo,codigo_icris:r.a.codigo_icris,envases:r.n,litros:+(r.n*r.a.litros).toFixed(4)}))))ok++}
+    toast(`${ok} albaranes importados`);$('form').innerHTML='';await cargarResumen();vAlbaranes();};
+}
 function formImportar(){
   $('form').innerHTML=`<div class="card" style="background:#F9FAFB;margin-top:12px"><h2>Importar albaranes de Excel</h2>
-    <p class="note" style="margin:4px 0 8px">Copia en Excel estas 5 columnas, en este orden, y pégalas aquí (la fila de títulos es opcional):<br><b>Fecha · Nº albarán · Taller · Artículo · Envases</b> y, si quieres, una 6.ª columna <b>Tipo</b> (Depósito / Reposición; si no se indica, el primer albarán de cada taller es su depósito). El taller puede ir por su nombre, su código GIP o el nombre que sale en la báscula; el artículo, por su código del portafolio (p. ej. 8-774/5).</p>
-    <textarea id="i_txt" style="width:100%;height:150px" placeholder="01/12/2026	A-1234	MV TALLERES LEVANTE	8-774/5	4"></textarea>
-    <div class="flex" style="margin-top:8px"><button class="btn sec" id="i_rev">Revisar</button><button class="btn sec" id="i_x">Cancelar</button></div><div id="i_res" style="margin-top:12px"></div></div>`;
-  $('i_x').onclick=()=>$('form').innerHTML='';
-  $('i_rev').onclick=()=>{const filas=$('i_txt').value.split(/\r?\n/).map(l=>l.split('\t')).filter(c=>c.some(x=>x.trim()));
-    const res=filas.map(c=>{const f=fechaExcel(c[0]),t=buscarTaller(c[2]),a=buscarArticulo(c[3]),n=num(c[4]);
-      const err=!f?'fecha no válida':!t?'taller no encontrado':!a?((ENV[String(c[3]||'').trim()]||[]).length>1?'hay varios envases para ese código: indica el artículo':'artículo no encontrado'):!(n>0)?'envases no válidos':null;
-      const tp=/dep/i.test(c[5]||'')?'deposito':/rep/i.test(c[5]||'')?'reposicion':null;return {c,f,t,a,n,err,tp}}).filter(r=>!(/fecha/i.test(r.c[0])&&/taller/i.test(r.c[2]||'')));
-    const buenas=res.filter(r=>!r.err),grupos={};buenas.forEach(r=>{const k=r.f+'|'+r.t.id+'|'+(r.c[1]||'').trim();(grupos[k]=grupos[k]||[]).push(r)});
-    $('i_res').innerHTML=`<p class="note"><b>${buenas.length}</b> líneas correctas en <b>${Object.keys(grupos).length}</b> albaranes · <b style="color:var(--err)">${res.length-buenas.length}</b> con errores (no se importan)</p>
-      <div class="tablewrap" style="max-height:300px"><table><thead><tr><th>Fecha</th><th>Nº</th><th>Taller</th><th>Artículo</th><th class="n">Envases</th><th class="n">Litros</th><th>Revisión</th></tr></thead><tbody>
-      ${res.map(r=>`<tr class="${r.err?'err-row':'ok-row'}"><td>${r.f?fdate(r.f):esc(r.c[0])}</td><td>${esc(r.c[1])}</td><td>${r.t?esc(r.t.nombre):esc(r.c[2])}</td><td>${r.a?esc(r.a.articulo):esc(r.c[3])}</td><td class="n">${esc(r.c[4])}</td><td class="n">${r.a&&r.n?fmt(r.n*r.a.litros,2):''}</td><td>${r.err?esc(r.err):'✓'}</td></tr>`).join('')}</tbody></table></div>
-      ${buenas.length?`<button class="btn" id="i_ok" style="margin-top:10px">Importar ${Object.keys(grupos).length} albaranes</button>`:''}`;
-    if($('i_ok'))$('i_ok').onclick=async()=>{$('i_ok').disabled=true;let ok=0;
-      for(const k of Object.keys(grupos).sort()){const g=grupos[k];if(await guardarAlbaran({taller_id:g[0].t.id,tipo:g[0].tp,numero:(g[0].c[1]||'').trim()||null,fecha:g[0].f},g.map(r=>({articulo:r.a.articulo,codigo_icris:r.a.codigo_icris,envases:r.n,litros:+(r.n*r.a.litros).toFixed(4)}))))ok++}
-      toast(`${ok} albaranes importados`);$('form').innerHTML='';await cargarResumen();vAlbaranes();};};
+    <p class="note" style="margin:4px 0 10px">Usa la <b>plantilla de GIP</b>: trae tus talleres y los artículos de tu marca en desplegables, y las columnas en el orden correcto (Fecha · Nº albarán · Taller · Artículo · Envases · Tipo).</p>
+    <div class="flex"><button class="btn sec" id="i_plant">⬇ Descargar plantilla</button>
+      <label class="btn" style="display:inline-flex;align-items:center;cursor:pointer">Subir el Excel rellenado<input type="file" id="i_file" accept=".xlsx" hidden></label>
+      <button class="btn sec" id="i_x">Cancelar</button></div>
+    <details style="margin-top:12px"><summary class="note" style="cursor:pointer">O pega las filas copiadas de cualquier Excel con esas columnas</summary>
+      <textarea id="i_txt" style="width:100%;height:130px;margin-top:8px" placeholder="01/12/2026	A-1234	MV TALLERES LEVANTE	8-774/5	4	Depósito"></textarea>
+      <button class="btn sec" id="i_rev" style="margin-top:8px">Revisar lo pegado</button></details>
+    <div id="i_res" style="margin-top:12px"></div></div>`;
+  $('i_x').onclick=()=>$('form').innerHTML='';$('i_plant').onclick=plantillaExcel;
+  $('i_rev').onclick=()=>revisarFilas($('i_txt').value.split(/\r?\n/).map(l=>l.split('\t')).filter(c=>c.some(x=>x.trim())));
+  $('i_file').onchange=async()=>{const f=$('i_file').files[0];if(!f)return;$('i_res').innerHTML='<p class="muted">Leyendo el Excel…</p>';
+    try{await cargarExcelJS();const wb=new ExcelJS.Workbook();await wb.xlsx.load(await f.arrayBuffer());
+      const ws=wb.getWorksheet('Albaranes')||wb.worksheets[0];const filas=[];
+      const val=c=>{let v=c.value;if(v&&typeof v==='object'){if(v instanceof Date)return v;if('result' in v)v=v.result;else if(v.richText)v=v.richText.map(x=>x.text).join('');else if('text' in v)v=v.text}return v};
+      ws.eachRow((row,i)=>{if(i===1)return;const c=[1,2,3,4,5,6].map(k=>val(row.getCell(k)));if(c.slice(0,5).some(x=>x!=null&&String(x).trim()!==''))filas.push(c.map(x=>x instanceof Date?x:x==null?'':String(x)))});
+      if(!filas.length){$('i_res').innerHTML='<p class="note">El Excel no tiene filas rellenas en la hoja «Albaranes».</p>';return}
+      revisarFilas(filas);}catch(e){$('i_res').innerHTML=`<p class="note" style="color:var(--err)">No se ha podido leer el archivo: ${esc(e.message)}</p>`}
+    $('i_file').value='';};
 }
 
 /* ================= RECUENTOS ================= */
