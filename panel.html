@@ -103,7 +103,7 @@ const DESC={
   asignaciones:'Quién lleva cada taller y distribuidor', usuarios:'Personas y perfiles',
   parametros:'Parámetros estructurales de GIP', articulos:'Ficha de cada referencia y su movimiento', mapa:'Dónde están los talleres y las zonas de más consumo', inventario:'Stock en depósito, albaranes, recuentos y avisos de faltas'
 };
-const LISTO={generador_ot:'generador-ot.html',consumos:'consumos.html',tarifas:'tarifas.html',articulos:'articulos.html',mapa:'mapa.html',inventario:'inventario.html',altas:'admin.html#talleres',asignaciones:'admin.html#distribuidores',usuarios:'admin.html#usuarios',parametros:'admin.html#permisos'};
+const LISTO={generador_ot:'generador-ot.html',consumos:'consumos.html',tarifas:'tarifas.html',articulos:'articulos.html',mapa:'mapa.html',inventario:'inventario.html',liquidaciones:'liquidaciones.html',altas:'admin.html#talleres',asignaciones:'admin.html#distribuidores',usuarios:'admin.html#usuarios',parametros:'admin.html#permisos'};
 $('salir').onclick=async()=>{await db.auth.signOut();location.replace('index.html')};
 async function contar(t,filtro){let q=db.from(t).select('*',{count:'exact',head:true});if(filtro)q=filtro(q);const{count}=await q;return count??0}
 
@@ -122,7 +122,7 @@ async function avisoFaltas(){
 }
 /* ---------- Ritmo de carga de pesadas ---------- */
 const RANGOS=[['24h','24 H','hour'],['7d','7 D','hour'],['1m','1 M','day'],['6m','6 M','day'],['ytd','YTD','day'],['1a','1 A','week'],['todo','TODO','week']];
-let R={rango:'1m',campo:'carga',modo:'periodo',sel:new Set(),datos:[],dists:[],chart:null};
+let R={rango:'24h',campo:'carga',modo:'periodo',sel:new Set(),datos:[],dists:[],chart:null};
 const pad=n=>String(n).padStart(2,'0');
 const clave=(d,paso)=>paso==='hour'?`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}`:`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 function desdeDe(r){const d=new Date();
