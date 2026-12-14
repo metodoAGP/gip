@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GIP · Liquidaciones</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+:root{--bg:#F6F7F9;--line:#E4E7EC;--ink:#101828;--ink2:#5B6576;--navy:#0B2545;--ok:#05603A;--okbg:#E7F6EC;--warn:#8A5300;--warnbg:#FFF4E0;--err:#9B1C1C}
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:var(--navy);color:#fff;padding:14px 28px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none}
+.brand b{font-family:'Space Grotesk',sans-serif;font-size:24px}.brand span{font-size:12px;color:#C9D6E3;display:block}
+.who{display:flex;align-items:center;gap:14px;font-size:14px}.who small{display:block;color:#9FB3C8;font-size:12px}
+.hbtn{background:transparent;border:1px solid #3B5878;color:#fff;border-radius:8px;padding:8px 14px;font:500 14px Inter,sans-serif;cursor:pointer;text-decoration:none}
+main{max-width:1240px;margin:0 auto;padding:26px 24px 60px;display:flex;flex-direction:column;gap:18px}
+h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:600}
+.sub{margin:4px 0 0;color:var(--ink2);font-size:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}
+.card h2{margin:0 0 4px;font-size:16px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.bar label,label.f{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:500;color:#344054}
+input,select,textarea{height:38px;border:1px solid #D0D5DD;border-radius:8px;padding:0 10px;font:14px Inter,sans-serif;background:#fff;color:var(--ink)}
+textarea{height:110px;padding:8px 10px;font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.btn{height:38px;border:0;border-radius:8px;background:var(--navy);color:#fff;font:600 14px Inter,sans-serif;padding:0 16px;cursor:pointer;white-space:nowrap}
+.btn.sec{background:#fff;color:var(--navy);border:1px solid #D0D5DD}.btn.sm{height:30px;padding:0 10px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.tablewrap{overflow:auto;max-height:560px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{position:sticky;top:0;background:#F9FAFB;text-align:left;font-weight:600;color:#344054;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:1}
+td{padding:6px 10px;border-bottom:1px solid #F0F2F5;vertical-align:middle}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.click{cursor:pointer}tr.click:hover td{background:#F5F8FC}
+td input.p{width:90px;height:30px;text-align:right}
+.muted{color:var(--ink2)}.note{font-size:12px;color:var(--ink2);margin:0}
+.chip{display:inline-block;font-size:11px;font-weight:600;border-radius:6px;padding:2px 8px;background:#E6EDF5;color:var(--navy)}
+.dto{font-size:11px;color:var(--ok)}.dto.neg{color:var(--err)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;font-size:14px;z-index:30;max-width:90%}
+.toast.err{background:var(--err)}
+.msg{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:16px;font-size:15px}
+.empty{color:var(--ink2);text-align:center;padding:20px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;font:500 14px Inter,sans-serif;color:var(--ink2);cursor:pointer}
+.tabs button.on{color:var(--navy);border-bottom-color:var(--navy);font-weight:600}
+.tabs .n{display:inline-block;min-width:20px;font-size:11px;background:#FDECEC;color:var(--err);border-radius:10px;padding:1px 6px;margin-left:4px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px}.kpi b{display:block;font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:600}.kpi span{font-size:12px;color:var(--ink2)}
+.kpi.alerta b{color:var(--err)}.kpi.aviso b{color:var(--warn)}
+.est{display:inline-block;font-size:11px;font-weight:600;border-radius:6px;padding:2px 8px;white-space:nowrap}
+.est.ok{background:var(--okbg);color:var(--ok)}.est.reponer{background:var(--warnbg);color:var(--warn)}.est.agotado,.est.negativo,.est.sin_deposito{background:#FDECEC;color:var(--err)}
+.est.deposito{background:#E6EDF5;color:var(--navy)}.est.reposicion{background:#F2F4F7;color:#344054}
+.nuevo{display:inline-block;font-size:10px;font-weight:700;background:var(--err);color:#fff;border-radius:5px;padding:1px 6px;margin-left:6px}
+.grupo{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:12px}
+.rc{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:10px}
+.rc.contado{border-color:#2F6FB0;box-shadow:0 0 0 1px #2F6FB0 inset}
+.rc .cab{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.rc .campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}
+.rc .campos label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:500;color:#344054}
+.rc .campos input,.rc .campos select{width:100%}
+.rc .res{margin-top:8px;font-size:13px;color:#344054}.rc .res b{font-size:15px}.rc .warn{color:var(--err)}.est.sin_movimiento{background:#F2F4F7;color:#667085}
+td input.mm{width:70px;height:30px;text-align:right}
+.lineas td input{height:32px}
+.ok-row td{background:#F6FBF7}.err-row td{background:#FEF4F4}
+.flex{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#detalle table{min-width:1280px}
+#detalle td:nth-child(3){min-width:240px}
+#detalle td:nth-child(14),#detalle td:nth-child(2){white-space:nowrap}
+#detalle table{min-width:1360px}
+main{max-width:1400px}
+.est.borrador{background:#F2F4F7;color:#344054}.est.cerrada{background:#E6EDF5;color:var(--navy)}.est.facturada{background:var(--okbg);color:var(--ok)}.est.anulada{background:#FDECEC;color:var(--err);text-decoration:line-through}
+.tot{display:grid;grid-template-columns:auto auto;gap:4px 24px;justify-content:end;font-size:14px;margin-top:10px}.tot .n{text-align:right;font-variant-numeric:tabular-nums}.tot .g{font-weight:700;font-size:16px;border-top:1px solid var(--line);padding-top:6px}
+.cabliq{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 18px;margin:10px 0}.cabliq small{display:block;font-size:11px;color:var(--ink2);text-transform:uppercase;letter-spacing:.03em}
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="panel.html"><img src="favicon.svg" width="40" height="40" alt=""><div><b>GIP</b><span>Gestión Integral Pintura</span></div></a>
+  <div class="who"><div id="yo"></div><a class="hbtn" href="panel.html">Mi panel</a><button class="hbtn" id="salir">Salir</button></div>
+</header>
+<main>
+  <div><h1>Liquidaciones</h1><p class="sub">Venta por consumo: lo pesado en la báscula del taller × su tarifa neta (sin tarifa: PVR), más la merma de los recuentos. Borrador → Cerrada → Facturada.</p></div>
+  <p id="carga" class="muted">Cargando…</p>
+  <div class="msg" id="sinpermiso" hidden>Tu perfil no tiene acceso a Liquidaciones.</div>
+  <div id="app" hidden style="display:flex;flex-direction:column;gap:18px">
+    <div class="card"><div class="bar">
+      <label>Distribuidor<select id="fdist" style="min-width:220px"></select></label>
+      <label>Buscar taller<input id="fq" placeholder="Nombre del taller" style="width:220px"></label>
+    </div></div>
+    <nav class="tabs" id="tabs"></nav>
+    <div id="vista" style="display:flex;flex-direction:column;gap:18px"></div>
+  </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="gip-config.js"></script>
+<script>
+const $=id=>document.getElementById(id), db=window.gipDB;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(n,d=2)=>n==null||n===''?'':Number(n).toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d});
+const eur=n=>fmt(n,2)+' €';
+const num=t=>{if(t==null||String(t).trim()==='')return null;const x=parseFloat(String(t).trim().replace(/\s/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.'));return isNaN(x)?null:x};
+const fdate=d=>d?new Date(String(d).length<=10?d+'T12:00':d).toLocaleDateString('es-ES'):'—';
+const hoy=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+function toast(t,err){const d=document.createElement('div');d.className='toast'+(err?' err':'');d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),err?7000:3000)}
+$('salir').onclick=async()=>{await db.auth.signOut();location.replace('index.html')};
+async function todo(q){let out=[],i=0;while(true){const {data,error}=await q().range(i,i+999);if(error)throw error;out=out.concat(data);if(data.length<1000)break;i+=1000}return out}
+function cargarJS(url,test){if(test())return Promise.resolve();return new Promise((ok,ko)=>{const x=document.createElement('script');x.src=url;x.onload=ok;x.onerror=()=>ko(new Error('No se ha podido cargar '+url.split('/').slice(-1)[0]));document.head.appendChild(x)})}
+const ESTADO={borrador:'Borrador',cerrada:'Cerrada',facturada:'Facturada',anulada:'Anulada'};
+const PER={mensual:'Mensual',quincenal:'Quincenal',semanal:'Semanal'};
+const est=e=>`<span class="est ${e}">${ESTADO[e]||e}</span>`;
+
+let nivel=0,GEST=[],DISTS=[],TALL=[],LIQ=[],PEND=[],CFG={},tab='pendientes',sel=new Set();
+const T=id=>TALL.find(t=>t.id===id)||{};const D=id=>DISTS.find(d=>d.id===id)||{};
+const editable=tid=>nivel>=2&&GEST.includes(T(tid).distribuidor_id);
+const tallFiltrados=()=>{const d=$('fdist').value,q=$('fq').value.toLowerCase().trim();return TALL.filter(t=>(!d||t.distribuidor_id===d)&&(!q||t.nombre.toLowerCase().includes(q)))};
+const visibles=()=>new Set(tallFiltrados().map(t=>t.id));
+
+function pintarTabs(){const v=visibles(),np=PEND.filter(p=>v.has(p.taller_id)).length,nb=LIQ.filter(l=>v.has(l.taller_id)&&l.estado==='borrador').length,nc=LIQ.filter(l=>v.has(l.taller_id)&&l.estado==='cerrada').length;
+  const TT=[['pendientes','Pendientes de liquidar'+(np?` <span class="n">${np}</span>`:'')],['lista','Liquidaciones'+(nb+nc?` <span class="n" style="background:#E6EDF5;color:var(--navy)">${nb+nc}</span>`:'')],['config','Configuración']];
+  $('tabs').innerHTML=TT.map(([k,t])=>`<button data-k="${k}" class="${k===tab?'on':''}">${t}</button>`).join('');
+  $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{tab=b.dataset.k;pintar()});}
+function pintar(){pintarTabs();({pendientes:vPendientes,lista:vLista,config:vConfig}[tab])()}
+async function recargar(){const [l,p]=await Promise.all([todo(()=>db.from('liquidaciones').select('*').order('desde',{ascending:false})),db.rpc('liq_pendientes')]);LIQ=l;PEND=p.data||[]}
+
+/* ================= PENDIENTES ================= */
+function vPendientes(){
+  const v=visibles(),rows=PEND.filter(p=>v.has(p.taller_id));
+  $('vista').innerHTML=`<div class="card"><div class="flex" style="justify-content:space-between"><div><h2>Periodos terminados sin liquidar</h2><p class="note">Para cada taller, el siguiente periodo ya cerrado según su periodicidad (Configuración). Revisa la vista previa y crea el borrador.</p></div>
+      ${nivel>=2?'<button class="btn" id="crearSel">Crear borradores de los marcados</button>':''}</div>
+    <div class="tablewrap" style="margin-top:10px"><table><thead><tr><th><input type="checkbox" id="todos" style="height:auto"></th><th>Taller</th><th>Distribuidor</th><th>Periodicidad</th><th>Periodo</th><th class="n">Pesadas</th><th class="n">Litros RFU</th><th>Periodos sin liquidar</th><th></th></tr></thead><tbody>
+    ${rows.map(p=>`<tr><td>${editable(p.taller_id)?`<input type="checkbox" class="ps" data-t="${p.taller_id}" style="height:auto">`:''}</td><td><b>${esc(p.taller)}</b></td><td>${esc(p.distribuidor||'')}</td><td>${PER[p.periodicidad]}</td><td>${fdate(p.desde)} – ${fdate(p.hasta)}</td>
+      <td class="n">${fmt(p.pesadas,0)}</td><td class="n">${fmt(p.litros,1)}</td><td>${p.periodos_pendientes>1?`<span class="est reponer">${p.periodos_pendientes}</span>`:p.periodos_pendientes}</td>
+      <td><button class="btn sec sm" data-prev="${p.taller_id}">Vista previa</button></td></tr>`).join('')||'<tr><td colspan="9" class="empty">No hay periodos terminados pendientes de liquidar.</td></tr>'}
+    </tbody></table></div></div>
+    <div class="card"><h2>Liquidación con fechas libres</h2><p class="note" style="margin-bottom:10px">Para un periodo distinto (p. ej. el primer mes de un taller o un periodo atrasado).</p>
+      <div class="bar"><label>Taller<select id="lt" style="min-width:260px">${tallFiltrados().filter(t=>editable(t.id)).map(t=>`<option value="${t.id}">${esc(t.nombre)}</option>`).join('')}</select></label>
+      <label>Desde<input type="date" id="ld"></label><label>Hasta<input type="date" id="lh"></label><button class="btn sec" id="lprev">Vista previa</button></div></div>
+    <div id="prev"></div>`;
+  if($('todos'))$('todos').onchange=()=>$('vista').querySelectorAll('.ps').forEach(c=>c.checked=$('todos').checked);
+  $('vista').querySelectorAll('[data-prev]').forEach(b=>b.onclick=()=>{const p=PEND.find(x=>x.taller_id===b.dataset.prev);vistaPrevia(p.taller_id,p.desde,p.hasta)});
+  if($('lprev'))$('lprev').onclick=()=>{if(!$('lt').value||!$('ld').value||!$('lh').value){toast('Elige taller y fechas',true);return}vistaPrevia($('lt').value,$('ld').value,$('lh').value)};
+  if($('crearSel'))$('crearSel').onclick=async()=>{const ts=[...$('vista').querySelectorAll('.ps:checked')].map(c=>c.dataset.t);if(!ts.length){toast('Marca algún taller',true);return}
+    $('crearSel').disabled=true;let ok=0,mal=[];for(const t of ts){const p=PEND.find(x=>x.taller_id===t);const {error}=await db.rpc('liq_crear',{p_taller:t,p_desde:p.desde,p_hasta:p.hasta});if(error)mal.push(T(t).nombre+': '+error.message);else ok++}
+    toast(`${ok} borradores creados`+(mal.length?` · ${mal.length} con error: ${mal[0]}`:''),mal.length>0);await recargar();tab='lista';pintar();};
+}
+async function vistaPrevia(tid,desde,hasta){
+  const box=$('prev');box.innerHTML='<div class="card"><p class="muted">Calculando…</p></div>';box.scrollIntoView({behavior:'smooth'});
+  const {data,error}=await db.rpc('liq_calcular',{p_taller:tid,p_desde:desde,p_hasta:hasta});if(error){box.innerHTML=`<div class="card msg">${esc(error.message)}</div>`;return}
+  const lin=data||[],iva=(CFG[tid]||{}).iva_pct??21,base=lin.reduce((a,l)=>a+Number(l.importe),0);
+  box.innerHTML=`<div class="card"><div class="flex" style="justify-content:space-between"><div><h2>Vista previa · ${esc(T(tid).nombre)}</h2><p class="note">${fdate(desde)} – ${fdate(hasta)} · aún no se ha guardado nada</p></div>
+    ${editable(tid)?'<button class="btn" id="pcrear">Crear borrador</button>':''}</div>${tablaLineas(lin)}${totales(lin,base,iva)}</div>`;
+  if($('pcrear'))$('pcrear').onclick=async()=>{$('pcrear').disabled=true;const {data:id,error}=await db.rpc('liq_crear',{p_taller:tid,p_desde:desde,p_hasta:hasta});if(error){toast(error.message,true);$('pcrear').disabled=false;return}
+    toast('Borrador creado');await recargar();tab='lista';pintar();abrirLiq(id);};
+}
+function tablaLineas(lin){const g=t=>lin.filter(l=>l.tipo===t);
+  const tabla=(rows,tit)=>rows.length?`<h3 style="font-size:14px;margin:14px 0 6px">${tit}</h3><div class="tablewrap" style="max-height:360px"><table><thead><tr><th>Código</th><th>Descripción</th><th class="n">Litros</th><th class="n">€/litro</th><th>Precio</th><th class="n">Importe</th></tr></thead><tbody>
+    ${rows.map(l=>`<tr><td><b>${esc(l.codigo)}</b></td><td>${esc(l.descripcion||'')}</td><td class="n">${fmt(l.litros,3)}</td><td class="n">${l.precio_litro!=null?fmt(l.precio_litro,2):''}</td><td>${l.origen_precio==='tarifa'?'Tarifa':l.origen_precio==='pvr'?'PVR':'<span class="est negativo">sin precio</span>'}</td><td class="n">${eur(l.importe)}</td></tr>`).join('')}</tbody></table></div>`:'';
+  return (tabla(g('consumo'),'Consumo pesado en báscula')+tabla(g('merma'),'Merma de los recuentos'))||'<p class="note" style="margin-top:10px">Sin consumo ni merma en el periodo.</p>'}
+function totales(lin,base,iva){const c=lin.filter(l=>l.tipo==='consumo'),m=lin.filter(l=>l.tipo==='merma'),s=(a,k)=>a.reduce((x,l)=>x+Number(l[k]),0),iv=Math.round(base*iva)/100;
+  const sp=s(lin.filter(l=>l.origen_precio==='sin precio'),'litros');
+  return `${sp?`<p class="note" style="color:var(--err);margin-top:8px">${fmt(sp,2)} L sin precio (código fuera del portafolio): no se cobran. Revisa el portafolio o la tarifa.</p>`:''}
+    <div class="tot"><span>Consumo (${fmt(s(c,'litros'),1)} L)</span><span class="n">${eur(s(c,'importe'))}</span><span>Merma (${fmt(s(m,'litros'),1)} L)</span><span class="n">${eur(s(m,'importe'))}</span>
+    <span>Base imponible</span><span class="n">${eur(base)}</span><span>IVA ${fmt(iva,0)} %</span><span class="n">${eur(iv)}</span><span class="g">Total</span><span class="n g">${eur(base+iv)}</span></div>`}
+
+/* ================= LISTA ================= */
+function vLista(){
+  const v=visibles(),fe=$('fest')?.value||'',rows=LIQ.filter(l=>v.has(l.taller_id)&&(!fe||l.estado===fe));
+  $('vista').innerHTML=`<div class="card"><div class="flex" style="justify-content:space-between"><div class="bar"><label>Estado<select id="fest"><option value="">Todos</option>${Object.entries(ESTADO).map(([k,t])=>`<option value="${k}" ${k===fe?'selected':''}>${t}</option>`).join('')}</select></label></div>
+      <div class="flex"><span class="note" id="nsel"></span><button class="btn sec" id="xsel">Excel de las marcadas</button><button class="btn sec" id="psel">PDF por referencia</button><button class="btn sec" id="pesel">PDF por encargo</button></div></div>
+    <div class="tablewrap" style="margin-top:10px"><table><thead><tr><th><input type="checkbox" id="todos" style="height:auto"></th><th>Nº</th><th>Taller</th><th>Periodo</th><th>Estado</th><th class="n">Litros</th><th class="n">Merma (L)</th><th class="n">Base</th><th class="n">Total</th><th>Factura</th></tr></thead><tbody>
+    ${rows.map(l=>`<tr class="click" data-id="${l.id}"><td><input type="checkbox" class="ls" data-id="${l.id}" style="height:auto" ${sel.has(l.id)?'checked':''}></td><td><b>${esc(l.numero)}</b></td><td>${esc(T(l.taller_id).nombre)}</td><td>${fdate(l.desde)} – ${fdate(l.hasta)}</td><td>${est(l.estado)}</td>
+      <td class="n">${fmt(l.litros_consumo,1)}</td><td class="n">${+l.litros_merma?fmt(l.litros_merma,1):''}</td><td class="n">${eur(l.base)}</td><td class="n"><b>${eur(l.total)}</b></td><td>${esc(l.factura_numero||'')}${l.factura_fecha?` <span class="muted">${fdate(l.factura_fecha)}</span>`:''}</td></tr>`).join('')||'<tr><td colspan="10" class="empty">No hay liquidaciones.</td></tr>'}
+    </tbody></table></div></div><div id="det"></div>`;
+  $('fest').onchange=vLista;
+  const cuenta=()=>$('nsel').textContent=sel.size?`${sel.size} marcada${sel.size>1?'s':''}`:'';cuenta();
+  $('todos').onchange=()=>{rows.forEach(l=>$('todos').checked?sel.add(l.id):sel.delete(l.id));vLista()};
+  $('vista').querySelectorAll('.ls').forEach(c=>{c.onclick=e=>e.stopPropagation();c.onchange=()=>{c.checked?sel.add(c.dataset.id):sel.delete(c.dataset.id);cuenta()}});
+  $('vista').querySelectorAll('tr.click').forEach(r=>r.onclick=()=>abrirLiq(r.dataset.id));
+  $('xsel').onclick=()=>{const ids=[...sel].filter(id=>LIQ.some(l=>l.id===id));if(!ids.length){toast('Marca alguna liquidación',true);return}excel(ids)};
+  $('psel').onclick=()=>{const ids=[...sel].filter(id=>LIQ.some(l=>l.id===id));if(!ids.length){toast('Marca alguna liquidación',true);return}pdf(ids,'referencia')};
+  $('pesel').onclick=()=>{const ids=[...sel].filter(id=>LIQ.some(l=>l.id===id));if(!ids.length){toast('Marca alguna liquidación',true);return}pdf(ids,'encargo')};
+}
+async function abrirLiq(id){
+  const l=LIQ.find(x=>x.id===id);if(!l)return;const box=$('det');if(!box)return;box.innerHTML='<div class="card"><p class="muted">Cargando…</p></div>';
+  const {data:lin}=await db.from('liquidacion_lineas').select('*').eq('liquidacion_id',id).order('tipo').order('codigo');
+  const ed=editable(l.taller_id),t=T(l.taller_id);
+  box.innerHTML=`<div class="card"><div class="flex" style="justify-content:space-between"><div><h2>${esc(l.numero)} · ${esc(t.nombre)} ${est(l.estado)}</h2><p class="note">${fdate(l.desde)} – ${fdate(l.hasta)} · ${esc(l.tarifa||'')}</p></div>
+      <div class="flex"><button class="btn sec sm" id="dpdf">PDF por referencia</button><button class="btn sec sm" id="dpenc">PDF por encargo</button><button class="btn sec sm" id="dxls">Excel</button>
+      ${ed&&l.estado==='borrador'?'<button class="btn sec sm" data-a="recalcular">Recalcular</button><button class="btn sec sm" data-a="borrar">Borrar</button><button class="btn sm" data-a="cerrar">Cerrar liquidación</button>':''}
+      ${ed&&l.estado==='cerrada'?'<button class="btn sec sm" data-a="reabrir">Reabrir</button><button class="btn sec sm" data-a="anular">Anular</button>':''}
+      ${nivel>=3&&l.estado==='facturada'?'<button class="btn sec sm" data-a="anular">Anular</button>':''}</div></div>
+    <div class="cabliq"><div><small>Distribuidor</small>${esc(D(l.distribuidor_id).nombre||'')}</div><div><small>Taller</small>${esc(t.nombre)}${t.cif?' · '+esc(t.cif):''}</div>
+      <div><small>Creada</small>${fdate(l.creado)}</div>${l.cerrada?`<div><small>Cerrada</small>${fdate(l.cerrada)}</div>`:''}${l.factura_numero?`<div><small>Factura</small>${esc(l.factura_numero)} · ${fdate(l.factura_fecha)}</div>`:''}</div>
+    ${ed&&l.estado==='cerrada'?`<div class="card" style="background:#F9FAFB"><b style="font-size:13px">Marcar como facturada</b><div class="bar" style="margin-top:8px"><label>Nº de factura<input id="fnum"></label><label>Fecha de factura<input type="date" id="ffec" value="${hoy()}"></label><button class="btn" data-a="facturar">Marcar facturada</button></div></div>`:''}
+    <div class="flex" style="margin-top:12px"><span class="note">Ver:</span><span class="seg" style="display:inline-flex;background:#F2F4F7;border-radius:10px;padding:3px;gap:2px" id="dver"><button class="btn sm" data-v="ref">Por referencia</button><button class="btn sec sm" data-v="enc">Por encargo</button></span></div>
+    <div id="dlin">${tablaLineas(lin||[])}</div>${totales(lin||[],+l.base,+l.iva_pct)}
+    <label class="f" style="margin-top:12px">Notas (salen en el PDF)<textarea id="dnot" style="font-family:Inter,sans-serif;font-size:14px;height:60px" ${ed&&l.estado!=='facturada'&&l.estado!=='anulada'?'':'disabled'}>${esc(l.notas||'')}</textarea></label></div>`;
+  box.scrollIntoView({behavior:'smooth'});
+  if(!$('dnot').disabled)$('dnot').onchange=async()=>{const {error}=await db.rpc('liq_accion',{p_id:id,p_accion:'notas',p_notas:$('dnot').value.trim()||null});if(error)toast(error.message,true);else{l.notas=$('dnot').value.trim();toast('Notas guardadas')}};
+  $('dver').querySelectorAll('button').forEach(b=>b.onclick=async()=>{$('dver').querySelectorAll('button').forEach(x=>x.className='btn sm'+(x===b?'':' sec'));
+    if(b.dataset.v==='ref'){$('dlin').innerHTML=tablaLineas(lin||[]);return}
+    $('dlin').innerHTML='<p class="muted" style="margin-top:10px">Cargando…</p>';const {data:en,error}=await db.rpc('liq_por_encargo',{p_id:id});if(error){$('dlin').innerHTML=`<p class="msg">${esc(error.message)}</p>`;return}
+    const e=en||[],S=k=>e.reduce((a,x)=>a+Number(x[k]),0),hayO=e.some(x=>+x.l_otros>0);
+    $('dlin').innerHTML=`<h3 style="font-size:14px;margin:14px 0 6px">Consumo por nº de encargo · ${e.length} encargos</h3><div class="tablewrap" style="max-height:420px"><table><thead><tr><th>Nº encargo</th><th>Última pesada</th><th class="n">Pesadas</th><th class="n">Color (L)</th><th class="n">Barniz (L)</th><th class="n">Fondo (L)</th>${hayO?'<th class="n">Otros (L)</th>':''}<th class="n">Total (L)</th><th class="n">Importe</th></tr></thead><tbody>
+      ${e.map(x=>`<tr><td><b>${esc(x.encargo)}</b></td><td>${fh(x.ultima_pesada)}</td><td class="n">${fmt(x.pesadas,0)}</td><td class="n">${+x.l_color?fmt(x.l_color,3):''}</td><td class="n">${+x.l_barniz?fmt(x.l_barniz,3):''}</td><td class="n">${+x.l_fondo?fmt(x.l_fondo,3):''}</td>${hayO?`<td class="n">${+x.l_otros?fmt(x.l_otros,3):''}</td>`:''}<td class="n">${fmt(x.litros,3)}</td><td class="n">${eur(x.importe)}</td></tr>`).join('')}
+      <tr style="font-weight:700;background:#E6EDF5"><td>TOTAL</td><td></td><td class="n">${fmt(S('pesadas'),0)}</td><td class="n">${fmt(S('l_color'),3)}</td><td class="n">${fmt(S('l_barniz'),3)}</td><td class="n">${fmt(S('l_fondo'),3)}</td>${hayO?`<td class="n">${fmt(S('l_otros'),3)}</td>`:''}<td class="n">${fmt(S('litros'),3)}</td><td class="n">${eur(S('importe'))}</td></tr></tbody></table></div>
+      ${(lin||[]).some(r=>r.tipo==='merma')?tablaLineas((lin||[]).filter(r=>r.tipo==='merma')):''}`;});
+  $('dpdf').onclick=()=>pdf([id],'referencia');$('dpenc').onclick=()=>pdf([id],'encargo');$('dxls').onclick=()=>excel([id]);
+  box.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{const a=b.dataset.a;
+    if(['borrar','anular','cerrar'].includes(a)&&!b.dataset.ok){b.dataset.ok=1;const t0=b.textContent;b.textContent='¿Seguro? Pulsa otra vez';setTimeout(()=>{delete b.dataset.ok;b.textContent=t0},4000);return}
+    const args={p_id:id,p_accion:a};if(a==='facturar'){args.p_factura=$('fnum').value.trim();args.p_fecha=$('ffec').value}
+    b.disabled=true;const {error}=await db.rpc('liq_accion',args);b.disabled=false;if(error){toast(error.message,true);return}
+    toast({recalcular:'Recalculada',borrar:'Borrador borrado',cerrar:'Liquidación cerrada',reabrir:'Vuelve a borrador',anular:'Liquidación anulada',facturar:'Marcada como facturada'}[a]);
+    await recargar();pintarTabs();vLista();if(a!=='borrar')abrirLiq(id);});
+}
+
+/* ================= PDF y EXCEL ================= */
+async function lineasDe(ids){const out={};for(let i=0;i<ids.length;i+=100){const {data}=await db.from('liquidacion_lineas').select('*').in('liquidacion_id',ids.slice(i,i+100)).order('tipo').order('codigo');(data||[]).forEach(l=>(out[l.liquidacion_id]=out[l.liquidacion_id]||[]).push(l))}return out}
+async function encargosDe(ids){const out={};for(const id of ids){const {data,error}=await db.rpc('liq_por_encargo',{p_id:id});if(error)throw error;out[id]=data||[]}return out}
+const fh=d=>d?new Date(d).toLocaleString('es-ES',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+async function pdf(ids,formato){   // formato: 'referencia' | 'encargo'
+  try{await cargarJS('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js',()=>window.jspdf);await cargarJS('https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js',()=>window.jspdf&&window.jspdf.jsPDF.API.autoTable)}catch(e){toast(e.message,true);return}
+  toast('Preparando el PDF…');
+  let LIN,ENC;try{LIN=await lineasDe(ids);ENC=formato==='encargo'?await encargosDe(ids):{}}catch(e){toast('No se ha podido preparar: '+e.message,true);return}
+  const doc=new jspdf.jsPDF({unit:'mm',format:'a4'});const NAVY=[11,37,69],GR=[91,101,118];
+  const dir=x=>[x.direccion,[x.codigo_postal,x.poblacion].filter(Boolean).join(' '),x.provincia].filter(Boolean).join(', ');
+  const rangos=[];
+  ids.forEach((id,k)=>{const l=LIQ.find(x=>x.id===id),t=T(l.taller_id),d=D(l.distribuidor_id),lin=LIN[id]||[];if(k)doc.addPage();const p0=doc.getNumberOfPages();
+    // Cabecera
+    doc.setFillColor(...NAVY);doc.rect(0,0,210,24,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(15);
+    doc.text(formato==='encargo'?'Liquidación de consumo por encargo':'Liquidación de consumo de pintura',14,11);
+    doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('GIP · Gestión Integral Pintura · métodoAGP',14,17.5);
+    doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text(l.numero,196,11,{align:'right'});doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text(ESTADO[l.estado].toUpperCase()+(l.factura_numero?' · Factura '+l.factura_numero:''),196,17.5,{align:'right'});
+    doc.setTextColor(...GR);doc.setFontSize(8);doc.text('DISTRIBUIDOR',14,33);doc.text('TALLER',110,33);
+    doc.setTextColor(16,24,40);doc.setFont('helvetica','bold');doc.setFontSize(10.5);doc.text(d.nombre||'',14,38.5);doc.text(t.nombre||'',110,38.5,{maxWidth:86});
+    doc.setFont('helvetica','normal');doc.setFontSize(9);
+    doc.text([d.cif?'CIF '+d.cif:'',dir(d)].filter(Boolean),14,43.5,{maxWidth:88});doc.text([t.cif?'CIF '+t.cif:'',t.codigo_gip?'Código GIP '+t.codigo_gip:'',dir(t)].filter(Boolean),110,43.5,{maxWidth:86});
+    doc.setDrawColor(228,231,236);doc.line(14,58,196,58);
+    doc.setFontSize(9.5);doc.text(`Periodo: ${fdate(l.desde)} – ${fdate(l.hasta)}`,14,64);doc.text(`Tarifa: ${l.tarifa||''}`,110,64);
+    let y=70;
+    const ats={margin:{left:14,right:14,top:16,bottom:18},styles:{fontSize:8.5,cellPadding:1.6},headStyles:{fillColor:NAVY,textColor:255},alternateRowStyles:{fillColor:[247,248,250]},showHead:'everyPage'};
+    const tablaRef=(rows,tit)=>{if(!rows.length)return;doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text(tit,14,y);
+      doc.autoTable({...ats,startY:y+2,head:[['Código','Descripción','Litros','€/litro','Importe']],
+        body:rows.map(r=>[r.codigo,r.descripcion||'',fmt(r.litros,3),r.precio_litro!=null?fmt(r.precio_litro,2)+(r.origen_precio==='pvr'?' (PVR)':''):'sin precio',eur(r.importe)]),
+        columnStyles:{0:{cellWidth:24},2:{halign:'right',cellWidth:20},3:{halign:'right',cellWidth:26},4:{halign:'right',cellWidth:26}},didParseCell:c=>{if(c.section==='head'&&c.column.index>=2)c.cell.styles.halign='right'}});
+      y=doc.lastAutoTable.finalY+8;};
+    if(formato==='encargo'){
+      const en=ENC[id]||[],hayO=en.some(e=>+e.l_otros>0),S=k=>en.reduce((a,e)=>a+Number(e[k]),0);
+      doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text(`Consumo por nº de encargo (${en.length} encargos)`,14,y);
+      const head=['Nº encargo','Última pesada','Pesadas','Color (L)','Barniz (L)','Fondo (L)'].concat(hayO?['Otros (L)']:[]).concat(['Total (L)','Importe']);
+      const fila=e=>[e.encargo,fh(e.ultima_pesada),fmt(e.pesadas,0),+e.l_color?fmt(e.l_color,3):'',+e.l_barniz?fmt(e.l_barniz,3):'',+e.l_fondo?fmt(e.l_fondo,3):''].concat(hayO?[+e.l_otros?fmt(e.l_otros,3):'']:[]).concat([fmt(e.litros,3),eur(e.importe)]);
+      const tot=['TOTAL','',fmt(S('pesadas'),0),fmt(S('l_color'),3),fmt(S('l_barniz'),3),fmt(S('l_fondo'),3)].concat(hayO?[fmt(S('l_otros'),3)]:[]).concat([fmt(S('litros'),3),eur(S('importe'))]);
+      doc.autoTable({...ats,startY:y+2,head:[head],body:en.map(fila),foot:[tot],showFoot:'lastPage',footStyles:{fillColor:[230,237,245],textColor:[11,37,69],fontStyle:'bold'},
+        styles:{fontSize:8,cellPadding:1.4},columnStyles:{0:{cellWidth:28},1:{cellWidth:27}},
+        didParseCell:c=>{if(c.column.index>=2)c.cell.styles.halign='right'}});
+      y=doc.lastAutoTable.finalY+8;
+      const mer=lin.filter(r=>r.tipo==='merma');if(mer.length){if(y>230){doc.addPage();y=20}tablaRef(mer,'Merma de los recuentos')}
+      if(!en.length){doc.setFontSize(9.5);doc.text('Sin consumo en el periodo.',14,y);y+=8}
+    }else{
+      tablaRef(lin.filter(r=>r.tipo==='consumo'),'Consumo pesado en báscula');tablaRef(lin.filter(r=>r.tipo==='merma'),'Merma de los recuentos');
+      if(!lin.length){doc.setFontSize(9.5);doc.text('Sin consumo ni merma en el periodo.',14,y);y+=8}
+    }
+    if(y>245){doc.addPage();y=20}
+    const fila=(t1,v,b)=>{doc.setTextColor(16,24,40);doc.setFont('helvetica',b?'bold':'normal');doc.setFontSize(b?11:9.5);doc.text(t1,140,y,{align:'right'});doc.text(v,196,y,{align:'right'});y+=b?7:5.5};
+    fila(`Consumo (${fmt(l.litros_consumo,1)} L)`,eur(l.importe_consumo));if(+l.importe_merma)fila(`Merma (${fmt(l.litros_merma,1)} L)`,eur(l.importe_merma));
+    fila('Base imponible',eur(l.base));fila(`IVA ${fmt(l.iva_pct,0)} %`,eur(l.iva));doc.line(120,y-3.5,196,y-3.5);y+=1;fila('TOTAL',eur(l.total),true);
+    if(l.notas){y+=4;doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('Notas: '+l.notas,14,y,{maxWidth:182});}
+    rangos.push({p0,p1:doc.getNumberOfPages(),l});});
+  // Pie, número de página y marca de agua
+  const N=doc.getNumberOfPages();
+  rangos.forEach(({p0,p1,l})=>{for(let p=p0;p<=p1;p++){doc.setPage(p);doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...GR);
+    doc.text(formato==='encargo'?'Consumo por nº de encargo: litros RFU (mezcla completa: color, barniz o fondo con su endurecedor y diluyente) pesados en la báscula del taller, valorados a los precios de la liquidación. Merma: diferencia entre stock teórico y recuento.'
+      :'Venta por consumo: litros pesados en la báscula del taller (archivos XML), valorados a la tarifa neta del taller o, sin tarifa, a PVR. Merma: diferencia entre el stock teórico y el recuento físico.',14,284,{maxWidth:150});
+    doc.text(`${l.numero} · Página ${p} de ${N} · ${new Date().toLocaleDateString('es-ES')}`,196,287,{align:'right'});
+    if(l.estado==='borrador'||l.estado==='anulada'){doc.saveGraphicsState();doc.setGState(new doc.GState({opacity:0.13}));doc.setTextColor(l.estado==='borrador'?90:155,l.estado==='borrador'?101:28,l.estado==='borrador'?118:28);
+      doc.setFont('helvetica','bold');doc.setFontSize(80);doc.text(l.estado==='borrador'?'BORRADOR':'ANULADA',105,175,{align:'center',angle:30});doc.restoreGraphicsState()}}});
+  const suf=formato==='encargo'?' por encargo':'';
+  const nombre=ids.length===1?`${LIQ.find(x=>x.id===ids[0]).numero} ${T(LIQ.find(x=>x.id===ids[0]).taller_id).nombre}${suf}`:`Liquidaciones GIP${suf} ${hoy()}`;
+  doc.save(nombre.replace(/[^\w ñÑáéíóúÁÉÍÓÚ.-]/g,'').trim()+'.pdf');toast('PDF descargado');
+}
+async function excel(ids){
+  try{await cargarJS('https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js',()=>window.ExcelJS)}catch(e){toast(e.message,true);return}
+  const LIN=await lineasDe(ids);let ENC;try{ENC=await encargosDe(ids)}catch(e){toast(e.message,true);return}const wb=new ExcelJS.Workbook();wb.creator='GIP';const NAVY='FF0B2545';
+  const cab=(ws,cols)=>{ws.columns=cols;const r=ws.getRow(1);r.font={bold:true,color:{argb:'FFFFFFFF'}};r.fill={type:'pattern',pattern:'solid',fgColor:{argb:NAVY}};ws.views=[{state:'frozen',ySplit:1}];ws.autoFilter={from:'A1',to:{row:1,column:cols.length}}};
+  const fd=d=>{if(!d)return null;const [y,m,dd]=String(d).slice(0,10).split('-').map(Number);return new Date(Date.UTC(y,m-1,dd))};
+  const ws=wb.addWorksheet('Resumen');cab(ws,[{header:'Nº liquidación',key:'n',width:17},{header:'Estado',key:'e',width:11},{header:'Distribuidor',key:'d',width:26},{header:'Taller',key:'t',width:34},{header:'Código GIP',key:'g',width:13},{header:'CIF taller',key:'c',width:13},
+    {header:'Desde',key:'de',width:11},{header:'Hasta',key:'ha',width:11},{header:'Tarifa',key:'ta',width:20},{header:'Litros consumo',key:'lc',width:14},{header:'Importe consumo',key:'ic',width:15},{header:'Litros merma',key:'lm',width:13},{header:'Importe merma',key:'im',width:14},
+    {header:'Base imponible',key:'b',width:15},{header:'IVA %',key:'ip',width:8},{header:'IVA',key:'i',width:12},{header:'Total',key:'to',width:14},{header:'Nº factura',key:'f',width:15},{header:'Fecha factura',key:'ff',width:13},{header:'Notas',key:'no',width:30}]);
+  ids.forEach(id=>{const l=LIQ.find(x=>x.id===id),t=T(l.taller_id);ws.addRow({n:l.numero,e:ESTADO[l.estado],d:D(l.distribuidor_id).nombre,t:t.nombre,g:t.codigo_gip,c:t.cif,de:fd(l.desde),ha:fd(l.hasta),ta:l.tarifa,lc:+l.litros_consumo,ic:+l.importe_consumo,lm:+l.litros_merma,im:+l.importe_merma,b:+l.base,ip:+l.iva_pct,i:+l.iva,to:+l.total,f:l.factura_numero,ff:fd(l.factura_fecha),no:l.notas})});
+  const wl=wb.addWorksheet('Líneas');cab(wl,[{header:'Nº liquidación',key:'n',width:17},{header:'Taller',key:'t',width:34},{header:'Código GIP',key:'g',width:13},{header:'CIF taller',key:'c',width:13},{header:'Desde',key:'de',width:11},{header:'Hasta',key:'ha',width:11},
+    {header:'Tipo',key:'ti',width:10},{header:'Código',key:'co',width:12},{header:'Descripción',key:'ds',width:44},{header:'Litros',key:'li',width:11},{header:'Precio €/L',key:'p',width:11},{header:'Origen precio',key:'o',width:13},{header:'Importe',key:'im',width:13}]);
+  ids.forEach(id=>{const l=LIQ.find(x=>x.id===id),t=T(l.taller_id);(LIN[id]||[]).forEach(r=>wl.addRow({n:l.numero,t:t.nombre,g:t.codigo_gip,c:t.cif,de:fd(l.desde),ha:fd(l.hasta),ti:r.tipo==='consumo'?'Consumo':'Merma',co:r.codigo,ds:r.descripcion,li:+r.litros,p:r.precio_litro!=null?+r.precio_litro:null,o:r.origen_precio==='tarifa'?'Tarifa':r.origen_precio==='pvr'?'PVR':'Sin precio',im:+r.importe}))});
+  const we=wb.addWorksheet('Por encargo');cab(we,[{header:'Nº liquidación',key:'n',width:17},{header:'Taller',key:'t',width:34},{header:'Código GIP',key:'g',width:13},{header:'Nº encargo',key:'e',width:16},{header:'Última pesada',key:'u',width:17},
+    {header:'Pesadas',key:'p',width:9},{header:'Color (L)',key:'c',width:11},{header:'Barniz (L)',key:'b',width:11},{header:'Fondo (L)',key:'f',width:11},{header:'Otros (L)',key:'o',width:11},{header:'Total (L)',key:'l',width:11},{header:'Importe',key:'i',width:13}]);
+  ids.forEach(id=>{const l=LIQ.find(x=>x.id===id),t=T(l.taller_id);(ENC[id]||[]).forEach(e=>we.addRow({n:l.numero,t:t.nombre,g:t.codigo_gip,e:e.encargo,u:e.ultima_pesada?(x=>new Date(Date.UTC(x.getFullYear(),x.getMonth(),x.getDate(),x.getHours(),x.getMinutes())))(new Date(e.ultima_pesada)):null,p:+e.pesadas,c:+e.l_color,b:+e.l_barniz,f:+e.l_fondo,o:+e.l_otros,l:+e.litros,i:+e.importe}))});
+  we.eachRow((row,i)=>{if(i>1)row.getCell('u').numFmt='dd/mm/yyyy hh:mm'});
+  [ws,wl,we].forEach(w=>w.eachRow((row,i)=>{if(i===1)return;row.eachCell(c=>{if(c.value instanceof Date){if(!c.numFmt||c.numFmt==='General')c.numFmt='dd/mm/yyyy'}else if(typeof c.value==='number')c.numFmt='#,##0.00'})}));
+  const buf=await wb.xlsx.writeBuffer();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  a.download=(ids.length===1?LIQ.find(x=>x.id===ids[0]).numero:`Liquidaciones GIP ${hoy()}`)+'.xlsx';a.click();toast('Excel descargado');
+}
+
+/* ================= CONFIGURACIÓN ================= */
+function vConfig(){
+  const rows=tallFiltrados().filter(t=>t.estado==='activo');
+  $('vista').innerHTML=`<div class="card"><h2>Periodicidad e IVA por taller</h2><p class="note" style="margin-bottom:10px">Cada cuánto se liquida cada taller. Sin configurar: mensual con IVA del 21 %. Se guarda al cambiar.</p>
+    <div class="tablewrap" style="max-height:560px"><table><thead><tr><th>Taller</th><th>Distribuidor</th><th>Periodicidad</th><th class="n">IVA %</th></tr></thead><tbody>
+    ${rows.map(t=>{const c=CFG[t.id]||{},ed=editable(t.id);return `<tr><td>${esc(t.nombre)}</td><td>${esc(D(t.distribuidor_id).nombre||'')}</td>
+      <td><select data-t="${t.id}" data-k="periodicidad" ${ed?'':'disabled'}>${Object.entries(PER).map(([k,v])=>`<option value="${k}" ${(c.periodicidad||'mensual')===k?'selected':''}>${v}</option>`).join('')}</select></td>
+      <td class="n"><input data-t="${t.id}" data-k="iva_pct" value="${fmt(c.iva_pct??21,0)}" inputmode="decimal" style="width:70px;text-align:right" ${ed?'':'disabled'}></td></tr>`}).join('')}</tbody></table></div></div>`;
+  $('vista').querySelectorAll('[data-t]').forEach(i=>i.onchange=async()=>{const t=i.dataset.t,c=CFG[t]||{periodicidad:'mensual',iva_pct:21};
+    const fila={taller_id:t,periodicidad:i.dataset.k==='periodicidad'?i.value:c.periodicidad,iva_pct:i.dataset.k==='iva_pct'?num(i.value)??21:c.iva_pct};
+    const {error}=await db.from('liq_config').upsert(fila,{onConflict:'taller_id'});if(error){toast('No se ha guardado: '+error.message,true);return}
+    CFG[t]=fila;toast('Guardado');const p=await db.rpc('liq_pendientes');PEND=p.data||[];pintarTabs();});
+}
+
+(async()=>{
+  const {data:{session}}=await db.auth.getSession();if(!session){location.replace('index.html');return}
+  const {data:yo}=await db.from('usuarios').select('nombre,email').eq('auth_id',session.user.id).maybeSingle();
+  $('yo').innerHTML=yo?`${esc(yo.nombre)}<small>${esc(yo.email||'')}</small>`:esc(session.user.email);
+  const {data:n}=await db.rpc('mi_nivel',{m:'liquidaciones'});nivel=n||0;
+  if(!nivel){$('carga').hidden=true;$('sinpermiso').hidden=false;return}
+  const [g,ds,ts,cf]=await Promise.all([db.rpc('mis_distribuidores_gestion'),db.from('distribuidores').select('*').order('nombre'),
+    todo(()=>db.from('talleres').select('*').order('nombre')),db.from('liq_config').select('*')]);
+  GEST=(g.data||[]).map(x=>typeof x==='string'?x:Object.values(x)[0]);DISTS=ds.data||[];TALL=ts.filter(t=>t.estado!=='rechazado');
+  (cf.data||[]).forEach(c=>CFG[c.taller_id]=c);
+  $('fdist').innerHTML=(DISTS.length>1?'<option value="">Todos</option>':'')+DISTS.map(d=>`<option value="${d.id}">${esc(d.nombre)}</option>`).join('');
+  $('fdist').onchange=pintar;$('fq').oninput=pintar;
+  await recargar();$('carga').hidden=true;$('app').hidden=false;pintar();
+})();
+</script>
+</body>
+</html>
