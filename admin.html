@@ -111,6 +111,7 @@ const AMB_TXT={pais:'País',zona:'Zona',grupo_distribucion:'Grupo de distribuci�
 const TIPO_CLI={taller:'Taller',venta_color:'Venta de color'};
 let C={}, YO=null, MIS=[], esGeneral=false, esAdmin=false, puedeAlta=false, puedeAltaDist=false, tab='talleres';
 
+function idCarpeta(t){if(!t)return t;const m=String(t).match(/folders\/([\w-]+)/)||String(t).match(/[?&]id=([\w-]+)/);return (m?m[1]:String(t)).trim()}
 function toast(t,err){const d=document.createElement('div');d.className='toast'+(err?' err':'');d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),err?6000:3000)}
 function fallo(e){console.error(e);toast('No se ha podido guardar: '+(e.message||e),true)}
 $('salir').onclick=async()=>{await db.auth.signOut();location.replace('index.html')};
@@ -264,7 +265,7 @@ function fichaTaller(t,pre){
     await sincronizar('taller_redes','taller_id',id,'red_id',redesSel,redes);
     const tecs=[...document.querySelectorAll('.f_tec:checked')].map(x=>x.value);
     await sincronizar('taller_tecnicos','taller_id',id,'tecnico_id',tecSel,tecs);
-    if(esGeneral){const f=v('f_carpeta_t');
+    if(esGeneral){const f=idCarpeta(v('f_carpeta_t'));
       if(f&&!fila.distribuidor_id)throw new Error('Para conectar una carpeta propia, el taller debe tener distribuidor');
       if(f&&(!carpetaT||carpetaT.drive_folder_id!==f||!carpetaT.activo)){
         const r=carpetaT?await db.from('carpetas_xml').update({drive_folder_id:f,activo:true,distribuidor_id:fila.distribuidor_id}).eq('id',carpetaT.id)
@@ -364,7 +365,7 @@ function fichaDist(d){
       <label class="f">Teléfono<input id="f_tel" value="${esc(d.telefono)}"></label>
     </div>
     <fieldset><legend>Técnicos SW asignados</legend><div class="checks">${usuariosConRol('tecnico').map(u=>`<label><input type="checkbox" class="f_tec" value="${u.id}" ${tecSel.includes(u.id)?'checked':''}>${esc(u.nombre)}</label>`).join('')||'<span class="note">No hay técnicos SW dados de alta.</span>'}</div></fieldset>
-    ${esGeneral?`<fieldset><legend>Carpeta de XML (OUT Online)</legend><label class="f">ID de la carpeta de Google Drive <small>lo que va después de /folders/ en el enlace; compártela con gip-lector como Lector</small>
+    ${esGeneral?`<fieldset><legend>Carpeta de XML (OUT Online)</legend><label class="f">Carpeta de Google Drive <small>pega el enlace de la carpeta (o su ID); compártela con gip-lector como Lector</small>
       <input id="f_carpeta" value="${esc(carpeta?.drive_folder_id)}"></label>${carpeta?`<p class="note" style="margin-top:6px">Última importación: ${carpeta.ultima_ejecucion?new Date(carpeta.ultima_ejecucion).toLocaleString('es-ES'):'—'}${carpeta.ultimo_error?' · ⚠ '+esc(carpeta.ultimo_error.slice(0,140)):''}</p>`:''}${carpetasTaller.length?`<p class="note" style="margin-top:6px">Además, ${carpetasTaller.length} taller(es) con carpeta propia: ${carpetasTaller.map(c=>esc(nom('talleres',c.taller_id))).join(', ')}.</p>`:''}</fieldset>`:''}
     ${!esAdmin&&nuevo?'<p class="note">El alta quedará pendiente hasta que la apruebe el Administrador de país.</p>':''}`,
   {soloLectura:lect,textoGuardar:nuevo&&!esAdmin?'Enviar solicitud':'Guardar',guardar:async()=>{
@@ -378,7 +379,7 @@ function fichaDist(d){
     else{const r=await db.from('distribuidores').update(fila).eq('id',id);if(r.error)throw r.error}
     if(!esAdmin)return;
     await sincronizar('distribuidor_tecnicos','distribuidor_id',id,'tecnico_id',tecSel,[...document.querySelectorAll('.f_tec:checked')].map(x=>x.value));
-    if(esGeneral){const f=v('f_carpeta');
+    if(esGeneral){const f=idCarpeta(v('f_carpeta'));
       if(f&&(!carpeta||carpeta.drive_folder_id!==f)){
         const r=carpeta?await db.from('carpetas_xml').update({drive_folder_id:f}).eq('id',carpeta.id)
                        :await db.from('carpetas_xml').insert({distribuidor_id:id,drive_folder_id:f,nombre:'OUT Online · '+fila.nombre});if(r.error)throw r.error}}
