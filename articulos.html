@@ -94,7 +94,7 @@ function toast(t,err){const d=document.createElement('div');d.className='toast'+
 $('salir').onclick=async()=>{await db.auth.signOut();location.replace('index.html')};
 async function todo(q){let out=[],i=0;while(true){const {data,error}=await q().range(i,i+999);if(error)throw error;out=out.concat(data);if(data.length<1000)break;i+=1000}return out}
 
-let CAT=[], ENV={}, RES={}, PROP={}, GEST=[], nivel=0, LISTA=[], orden={k:'litros',d:-1}, chart=null, abierto=null;
+let CAT=[], ENV={}, RES={}, PROP={}, PALL={}, DNOM={}, GEST=[], nivel=0, LISTA=[], orden={k:'litros',d:-1}, chart=null, abierto=null;
 const desde=()=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-(+$('f_per').value-1));return d.toISOString().slice(0,10)};
 const distSel=()=>$('f_dist').value||null;
 
@@ -104,9 +104,12 @@ async function cargarResumen(){
   RES={};(data||[]).forEach(r=>RES[r.codigo]=r);
 }
 async function cargarPropios(){
-  PROP={};if(!distSel())return;
-  const rows=await todo(()=>db.from('articulo_distribuidor').select('*').eq('distribuidor_id',distSel()));
-  rows.forEach(r=>PROP[r.codigo_icris]=r);
+  PROP={};PALL={};
+  if(distSel()){const rows=await todo(()=>db.from('articulo_distribuidor').select('*').eq('distribuidor_id',distSel()));rows.forEach(r=>PROP[r.codigo_icris]=r);return}
+  if(!Object.keys(DNOM).length)return;
+  const rows=await todo(()=>db.from('articulo_distribuidor').select('*').order('codigo_icris'));
+  rows.forEach(r=>(PALL[r.codigo_icris]=PALL[r.codigo_icris]||[]).push(r));
+  Object.entries(PALL).forEach(([c,a])=>PROP[c]={favorito:a.some(x=>x.favorito),codigo_propio:[...new Set(a.map(x=>x.codigo_propio).filter(Boolean))].join(' · ')});
 }
 function construirLista(){
   const m=new Map();
@@ -158,7 +161,7 @@ async function abrirFicha(cod){
         <h2 style="margin-top:16px">En tus tarifas</h2><table><thead><tr><th>Tarifa</th><th class="n">Neto €/L</th><th class="n">Dto. s/PVR</th></tr></thead><tbody>
         ${tars.map(x=>`<tr><td><b>${esc(x.tarifas_neto.codigo||'')}</b> ${esc(x.tarifas_neto.nombre)}</td><td class="n">${fmt(x.precio_litro)}</td><td class="n">${c.pvr_litro?fmt((1-x.precio_litro/c.pvr_litro)*100,1)+' %':''}</td></tr>`).join('')||'<tr><td colspan="3" class="empty">No está en ninguna de tus tarifas: se valora a PVR.</td></tr>'}</tbody></table>
       </div>
-      <div><h2>Tus datos ${nombreDist?'<span class="muted" style="font-weight:400">· '+esc(nombreDist)+'</span>':''}</h2><p class="note" style="margin-bottom:10px">Solo los ve tu distribución.${puedeEditar?'':' (solo lectura)'}</p>
+      <div><h2>${distSel()||!Object.keys(DNOM).length?'Tus datos':'Datos de los distribuidores'} ${nombreDist?'<span class="muted" style="font-weight:400">· '+esc(nombreDist)+'</span>':''}</h2><p class="note" style="margin-bottom:10px">${distSel()?'Solo los ve tu distribución.'+(puedeEditar?'':' (solo lectura)'):Object.keys(DNOM).length?'Lo que cada distribuidor ha anotado en esta referencia.':''}</p>
         ${distSel()?`<div class="pers">
           <label class="f">Tu código<input id="p_cod" value="${esc(p.codigo_propio)}"></label>
           <label class="f">Tu descripción<input id="p_nom" value="${esc(p.nombre_propio)}"></label>
@@ -166,7 +169,10 @@ async function abrirFicha(cod){
           <label class="f">Stock mínimo (L)<input id="p_stk" value="${p.stock_minimo_l!=null?fmt(p.stock_minimo_l):''}"></label>
           <label class="f" style="grid-column:1/-1">Notas<textarea id="p_not">${esc(p.notas)}</textarea></label>
           <label style="flex-direction:row;display:flex;align-items:center;gap:6px;font-size:14px"><input type="checkbox" id="p_fav" style="height:auto" ${p.favorito?'checked':''}> Favorito</label>
-        </div>${puedeEditar?'<div style="margin-top:10px"><button class="btn" id="p_save">Guardar mis datos</button></div>':''}`:'<p class="muted">Tu perfil no está ligado a un distribuidor.</p>'}
+        </div>${puedeEditar?'<div style="margin-top:10px"><button class="btn" id="p_save">Guardar mis datos</button></div>':''}`:Object.keys(DNOM).length?`
+        <div class="tablewrap" style="max-height:260px"><table><thead><tr><th>Distribuidor</th><th>Su código</th><th>Ubicación</th><th class="n">Stock mín. (L)</th><th>Notas</th><th></th></tr></thead><tbody>
+        ${(PALL[cod]||[]).map(x=>`<tr><td>${esc(DNOM[x.distribuidor_id]||'')}</td><td>${esc(x.codigo_propio||'')}${x.nombre_propio?'<br><small class="muted">'+esc(x.nombre_propio)+'</small>':''}</td><td>${esc(x.ubicacion||'')}</td><td class="n">${x.stock_minimo_l!=null?fmt(x.stock_minimo_l):''}</td><td>${esc(x.notas||'')}</td><td>${x.favorito?'<span style="color:#D99A00">★</span>':''}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">Ningún distribuidor tiene datos propios en esta referencia.</td></tr>'}
+        </tbody></table></div><p class="note" style="margin-top:6px">Para añadir o cambiar datos, elige un distribuidor en «Mis datos de».</p>`:'<p class="muted">Tu perfil no está ligado a un distribuidor.</p>'}
       </div>
     </div>
     <h2 style="margin-top:22px">Movimiento · ${esc($('f_per').selectedOptions[0].text.toLowerCase())}</h2>
@@ -214,7 +220,8 @@ async function abrirFicha(cod){
   const ids=[...new Set([...idsG,...idsV])];
   if(ids.length){const {data:ds}=await db.from('distribuidores').select('id,nombre').in('id',ids).order('nombre');
     GEST=(ds||[]).filter(d=>idsG.includes(d.id));
-    $('f_dist').innerHTML=(ds||[]).map(d=>`<option value="${d.id}">${esc(d.nombre)}</option>`).join('');$('l_dist').hidden=(ds||[]).length<2;}
+    const varios=(ds||[]).length>1;if(varios)(ds||[]).forEach(d=>DNOM[d.id]=d.nombre);
+    $('f_dist').innerHTML=(varios?'<option value="">Todos</option>':'')+(ds||[]).map(d=>`<option value="${d.id}">${esc(d.nombre)}</option>`).join('');$('l_dist').hidden=!varios;}
   const [cat,vp]=await Promise.all([
     todo(()=>db.from('catalogo').select('articulo,codigo_icris,marca,familia,subfamilia,calidad,linea,compatibilidad,componente,color,product_group,descripcion,contenido_l,acondicionamiento,litros,pvr,pvr_litro').not('codigo_icris','is',null).order('codigo_icris')),
     todo(()=>db.from('v_precio_codigo').select('codigo,descripcion,marca,subfamilia,pvr_litro,producto').order('codigo'))]);
