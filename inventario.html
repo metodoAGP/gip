@@ -108,7 +108,7 @@ const ESTADO={ok:'OK',reponer:'Reponer',agotado:'Agotado',negativo:'Falta albar�
 const FALTA=['reponer','agotado','negativo','sin_deposito'];
 const est=e=>`<span class="est ${e}">${ESTADO[e]||e}</span>`;
 
-let nivel=0,GEST=[],DISTS=[],TALL=[],CAT=[],ENV={},EQ=[],RES=[],CONS=new Set(),tab='avisos',AVHOY=[],TARAS={},esGeneral=false;
+let nivel=0,GEST=[],DISTS=[],TALL=[],CAT=[],ENV={},EQ=[],RES=[],CONS=new Set(),tab='avisos',AVHOY=[],TARAS={},DENSART={},esGeneral=false;
 const taraDe=art=>{const t=TARAS[art.articulo];return t!=null?+t:null};
 const nomT=id=>(TALL.find(t=>t.id===id)||{}).nombre||'';
 const nomD=id=>(DISTS.find(d=>d.id===id)||{}).nombre||'';
@@ -398,13 +398,18 @@ async function formRecuento(tid){
           <label>Botes empezados · peso bruto (g)<input class="pes" inputmode="decimal" placeholder="p. ej. 1250 + 830"></label>
           <label>Botes sin empezar<input class="cer" inputmode="decimal" placeholder="0"></label>
           <label>Peso bote vacío (g)<input class="tar" inputmode="decimal" title="Sale de la ficha del artículo. Si lo cambias aquí, se usa en este recuento"></label>
-          <label>Peso específico (kg/L)<input class="den" inputmode="decimal" value="${DENS[r.codigo]!=null?String(DENS[r.codigo]).replace('.',','):''}"></label>
+          <label>Peso específico (kg/L) <span class="muted den-o" style="font-weight:400"></span><input class="den" inputmode="decimal"></label>
         </div><div class="res"></div>`;
       const art=()=>envs.find(x=>x.articulo===d.querySelector('.env').value);
       const ponTara=()=>{const i=d.querySelector('.tar');if(i.dataset.manual)return;const a=art();const t=a?taraDe(a):null;i.value=t!=null?String(t).replace('.',','):'';i.placeholder=t==null?'sin tara guardada':''};
+      // peso específico: el real de la báscula (XML); si no hay, el de la ficha técnica del artículo
+      const ponDen=()=>{const i=d.querySelector('.den');if(i.dataset.manual)return;const a=art();
+        const v=DENS[r.codigo]!=null?DENS[r.codigo]:(a&&DENSART[a.articulo]!=null?DENSART[a.articulo]:null);
+        i.value=v!=null?String(v).replace('.',','):'';d.querySelector('.den-o').textContent=DENS[r.codigo]!=null?'· báscula':v!=null?'· ficha técnica':''};
       d.querySelector('.tar').oninput=()=>{d.querySelector('.tar').dataset.manual=1;calc(d)};
-      d.querySelector('.env').onchange=()=>{ponTara();calc(d)};
-      ['pes','cer','den'].forEach(k=>d.querySelector('.'+k).oninput=()=>calc(d));
+      d.querySelector('.env').onchange=()=>{ponTara();ponDen();calc(d)};
+      d.querySelector('.den').addEventListener('input',()=>{d.querySelector('.den').dataset.manual=1;d.querySelector('.den-o').textContent='· a mano'});
+      ['pes','cer','den'].forEach(k=>d.querySelector('.'+k).addEventListener('input',()=>calc(d)));
       d.calc=()=>{const a=art(),pesTxt=d.querySelector('.pes').value.trim(),cerTxt=d.querySelector('.cer').value.trim();
         const pesos=pesTxt?pesTxt.split(/[+;]/).map(x=>num(x)).filter(x=>x!=null):[];const tara=num(d.querySelector('.tar').value),den=num(d.querySelector('.den').value),cer=num(cerTxt);
         const avisos=[];let ab=0;
@@ -413,7 +418,7 @@ async function formRecuento(tid){
         if(pesTxt&&!pesos.length)avisos.push('peso no válido');
         const ce=cer!=null&&a?cer*a.litros:0;const contado=!!pesTxt||cerTxt!=='';
         return {contado,ok:contado&&!avisos.length,avisos,ab,ce,total:ab+ce,pesTxt,pesos,tara,den,cer,a};};
-      d.querySelector('.res');ponTara();return d;};
+      ponTara();ponDen();return d;};
     const calc=d=>{const r=d.calc();d.classList.toggle('contado',r.contado);
       d.querySelector('.res').innerHTML=!r.contado?'<span class="muted">Sin contar</span>':
         `Stock contado: <b>${fmt(r.total,2)} L</b> <span class="muted">(empezados ${fmt(r.ab,2)} L${r.pesos.length>1?' en '+r.pesos.length+' botes':''} + sin empezar ${fmt(r.ce,2)} L)</span>${r.avisos.length?` <span class="warn">· ${esc(r.avisos.join(' · '))}</span>`:''}`;
@@ -471,7 +476,7 @@ async function vCriterio(){
   CAT=cat.filter(c=>c.litros>0);ENV={};CAT.forEach(c=>(ENV[c.codigo_icris]=ENV[c.codigo_icris]||[]).push(c));
   $('fdist').innerHTML=(DISTS.length>1?'<option value="">Todos</option>':'')+DISTS.map(d=>`<option value="${d.id}">${esc(d.nombre)}</option>`).join('');
   $('fdist').onchange=pintar;$('fq').oninput=pintar;
-  const [tr,eg]=await Promise.all([todo(()=>db.from('inv_taras_articulo').select('articulo,tara_g')),db.rpc('es_admin_general')]);TARAS={};tr.forEach(t=>TARAS[t.articulo]=+t.tara_g);esGeneral=!!eg.data;
+  const [tr,eg]=await Promise.all([todo(()=>db.from('inv_taras_articulo').select('*')),db.rpc('es_admin_general')]);TARAS={};tr.forEach(t=>{TARAS[t.articulo]=+t.tara_g;if(t.densidad_kg_l!=null)DENSART[t.articulo]=+t.densidad_kg_l});esGeneral=!!eg.data;
   const d=new Date();d.setMonth(d.getMonth()-1,1);
   const [,,cons]=await Promise.all([cargarResumen(),cargarAvisosHoy(),todo(()=>db.from('v_consumo_taller_mes').select('taller_id').gte('mes',d.toISOString().slice(0,8)+'01').gt('litros_rfu',0))]);
   CONS=new Set(cons.map(r=>r.taller_id).filter(Boolean));

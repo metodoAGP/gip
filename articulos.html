@@ -95,7 +95,7 @@ function toast(t,err){const d=document.createElement('div');d.className='toast'+
 $('salir').onclick=async()=>{await db.auth.signOut();location.replace('index.html')};
 async function todo(q){let out=[],i=0;while(true){const {data,error}=await q().range(i,i+999);if(error)throw error;out=out.concat(data);if(data.length<1000)break;i+=1000}return out}
 
-let TARAS={}, esGeneral=false, CATALL=[], CAT=[], ENV={}, RES={}, PROP={}, PALL={}, DNOM={}, GEST=[], nivel=0, LISTA=[], orden={k:'litros',d:-1}, chart=null, abierto=null;
+let TARAS={}, DENSART={}, ORIG={}, esGeneral=false, CATALL=[], CAT=[], ENV={}, RES={}, PROP={}, PALL={}, DNOM={}, GEST=[], nivel=0, LISTA=[], orden={k:'litros',d:-1}, chart=null, abierto=null;
 const desde=()=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-(+$('f_per').value-1));return d.toISOString().slice(0,10)};
 const distSel=()=>$('f_dist').value||null;
 
@@ -215,8 +215,8 @@ async function abrirFicha(cod){
 
 /* ---------- Pesos de los envases vacíos (taras) ---------- */
 async function guardarTara(art,txt){const v=num(txt);
-  const {error}=v==null?await db.from('inv_taras_articulo').delete().eq('articulo',art):await db.from('inv_taras_articulo').upsert({articulo:art,tara_g:v,actualizado:new Date().toISOString()},{onConflict:'articulo'});
-  if(error){toast('No se ha guardado: '+error.message,true);return false}if(v==null)delete TARAS[art];else TARAS[art]=v;toast('Peso del bote vacío guardado');return true}
+  const {error}=v==null?await db.from('inv_taras_articulo').delete().eq('articulo',art):await db.from('inv_taras_articulo').upsert({articulo:art,tara_g:v,origen:'manual',actualizado:new Date().toISOString()},{onConflict:'articulo'});
+  if(error){toast('No se ha guardado: '+error.message,true);return false}if(v==null)delete TARAS[art];else{TARAS[art]=v;ORIG[art]='manual'}toast('Peso del bote vacío guardado');return true}
 function vistaTaras(){
   const box=$('taras');box.hidden=false;
   const marcas=[...new Set(CATALL.map(c=>c.marca).filter(Boolean))].sort(),tams=[...new Set(CATALL.map(c=>+c.litros).filter(x=>x>0))].sort((a,b)=>a-b);
@@ -231,18 +231,18 @@ function vistaTaras(){
     return CATALL.filter(c=>c.litros>0&&(!m||c.marca===m)&&(!l||Math.abs(c.litros-+l)<1e-6)&&(!sin||TARAS[c.articulo]==null)&&(!q||(c.articulo+' '+c.codigo_icris+' '+c.descripcion).toLowerCase().includes(q)))};
   const pinta=()=>{const rows=filtrados();const con=CATALL.filter(c=>c.litros>0&&TARAS[c.articulo]!=null).length,tot=CATALL.filter(c=>c.litros>0).length;
     $('t_cuenta').textContent=`${rows.length} artículos en la lista · ${con} de ${tot} con peso guardado`;
-    $('t_tab').innerHTML='<thead><tr><th>Artículo</th><th>Código báscula</th><th>Descripción</th><th>Marca</th><th class="n">Envase (L)</th><th class="n">Bote vacío (g)</th></tr></thead><tbody>'+
-      rows.slice(0,600).map(c=>`<tr><td><b>${esc(c.articulo)}</b></td><td>${esc(c.codigo_icris)}</td><td>${esc(c.descripcion)}</td><td>${esc(c.marca)}</td><td class="n">${fmt(c.litros,c.litros%1?3:0)}</td>
+    $('t_tab').innerHTML='<thead><tr><th>Artículo</th><th>Código báscula</th><th>Descripción</th><th>Marca</th><th class="n">Envase (L)</th><th class="n">Peso esp. (kg/L)</th><th>Origen</th><th class="n">Bote vacío (g)</th></tr></thead><tbody>'+
+      rows.slice(0,600).map(c=>`<tr><td><b>${esc(c.articulo)}</b></td><td>${esc(c.codigo_icris)}</td><td>${esc(c.descripcion)}</td><td>${esc(c.marca)}</td><td class="n">${fmt(c.litros,c.litros%1?3:0)}</td><td class="n">${DENSART[c.articulo]!=null?fmt(DENSART[c.articulo],3):''}</td><td class="muted">${esc(ORIG[c.articulo]||'')}</td>
         <td class="n">${esGeneral?`<input class="tara" data-a="${esc(c.articulo)}" value="${TARAS[c.articulo]!=null?fmt(TARAS[c.articulo],0):''}" inputmode="decimal" style="width:90px;height:30px;text-align:right">`:(TARAS[c.articulo]!=null?fmt(TARAS[c.articulo],0):'<span class="muted">—</span>')}</td></tr>`).join('')+
-      (rows.length>600?`<tr><td colspan="6" class="empty">Se muestran 600 de ${rows.length}. Usa los filtros.</td></tr>`:'')+'</tbody>';
+      (rows.length>600?`<tr><td colspan="8" class="empty">Se muestran 600 de ${rows.length}. Usa los filtros.</td></tr>`:'')+'</tbody>';
     $('t_tab').querySelectorAll('input.tara').forEach(i=>i.onchange=async()=>{await guardarTara(i.dataset.a,i.value);pinta()});};
   ['t_q','t_m','t_l','t_sin'].forEach(id=>$(id).oninput=pinta);
   $('t_cerrar').onclick=()=>{box.hidden=true;history.replaceState(null,'',location.pathname)};
   if($('t_apl'))$('t_apl').onclick=async()=>{const v=num($('t_bulk').value),rows=filtrados();if(v==null||v<0){toast('Escribe el peso en gramos',true);return}
     const b=$('t_apl');if(!b.dataset.ok){b.dataset.ok=1;b.textContent=`¿Seguro? ${rows.length} artículos`;setTimeout(()=>{delete b.dataset.ok;b.textContent='Aplicar'},4000);return}
-    const filas=rows.map(c=>({articulo:c.articulo,tara_g:v,actualizado:new Date().toISOString()}));
+    const filas=rows.map(c=>({articulo:c.articulo,tara_g:v,origen:'manual',densidad_kg_l:DENSART[c.articulo]??null,actualizado:new Date().toISOString()}));
     for(let i=0;i<filas.length;i+=500){const {error}=await db.from('inv_taras_articulo').upsert(filas.slice(i,i+500),{onConflict:'articulo'});if(error){toast('No se ha guardado: '+error.message,true);return}}
-    filas.forEach(f=>TARAS[f.articulo]=v);toast(`Peso de ${fmt(v,0)} g guardado en ${filas.length} artículos`);delete b.dataset.ok;b.textContent='Aplicar';pinta();};
+    filas.forEach(f=>{TARAS[f.articulo]=v;ORIG[f.articulo]='manual'});toast(`Peso de ${fmt(v,0)} g guardado en ${filas.length} artículos`);delete b.dataset.ok;b.textContent='Aplicar';pinta();};
   pinta();box.scrollIntoView({behavior:'smooth'});
 }
 (async()=>{
@@ -262,8 +262,8 @@ function vistaTaras(){
   const [cat,vp]=await Promise.all([
     todo(()=>db.from('catalogo').select('articulo,codigo_icris,marca,familia,subfamilia,calidad,linea,compatibilidad,componente,color,product_group,descripcion,contenido_l,acondicionamiento,litros,pvr,pvr_litro').not('codigo_icris','is',null).order('codigo_icris')),
     todo(()=>db.from('v_precio_codigo').select('codigo,descripcion,marca,subfamilia,pvr_litro,producto').order('codigo'))]);
-  CATALL=cat;const [tr,eg]=await Promise.all([todo(()=>db.from('inv_taras_articulo').select('articulo,tara_g')),db.rpc('es_admin_general')]);
-  tr.forEach(t=>TARAS[t.articulo]=+t.tara_g);esGeneral=!!eg.data;
+  CATALL=cat;const [tr,eg]=await Promise.all([todo(()=>db.from('inv_taras_articulo').select('*')),db.rpc('es_admin_general')]);
+  tr.forEach(t=>{TARAS[t.articulo]=+t.tara_g;if(t.densidad_kg_l!=null)DENSART[t.articulo]=+t.densidad_kg_l;ORIG[t.articulo]=t.origen||''});esGeneral=!!eg.data;
   ENV={};cat.forEach(x=>(ENV[x.codigo_icris]=ENV[x.codigo_icris]||[]).push(x));Object.values(ENV).forEach(a=>a.sort((p,q)=>(p.litros||0)-(q.litros||0)));
   CAT=vp;
   const marcas=[...new Set(CAT.map(c=>c.marca).filter(Boolean))].sort(),subs=[...new Set(CAT.map(c=>c.subfamilia).filter(Boolean))].sort();
