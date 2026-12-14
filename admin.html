@@ -205,6 +205,75 @@ function chipsEditables(id,lista){
   pinta();return ()=>items;
 }
 
+
+/* ---------------- Ubicación (dirección de Google → mapa) ---------------- */
+let _leaflet=null;
+function cargarLeaflet(){if(window.L)return Promise.resolve();if(_leaflet)return _leaflet;
+  _leaflet=new Promise((ok,ko)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';document.head.appendChild(c);
+    const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';s.onload=ok;s.onerror=ko;document.head.appendChild(s);});return _leaflet}
+function leerDireccionGoogle(texto){
+  let t=String(texto||'').trim(),url='';
+  const md=t.match(/^\[([^\]]*)\]\(([^)]*)\)$/);if(md){t=md[1];url=md[2]}
+  const u=t.match(/https?:\/\/\S+/);if(u){url=url||u[0];t=t.replace(u[0],'').trim()}
+  let lat=null,lng=null;const c=(url||texto).match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)||(url||texto).match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+  if(c){lat=+c[1];lng=+c[2]}
+  let partes=t.split(',').map(x=>x.trim()).filter(Boolean);
+  partes=partes.filter(p=>!/^(españa|spain|portugal|reino unido|united kingdom|uk)$/i.test(p));
+  let i=partes.findIndex(p=>/^\d{5}\s+\S/.test(p)||/^\d{4}-\d{3}\s+\S/.test(p));
+  let r={direccion:t,cp:null,poblacion:null,provincia:null,lat,lng};
+  if(i>=0){const m=partes[i].match(/^(\d{5}|\d{4}-\d{3})\s+(.+)$/);
+    r={direccion:partes.slice(0,i).join(', ')||null,cp:m[1],poblacion:m[2],provincia:partes.slice(i+1).join(', ')||m[2],lat,lng}}
+  else if(partes.length>=3){r={direccion:partes.slice(0,-2).join(', '),cp:null,poblacion:partes[partes.length-2],provincia:partes[partes.length-1],lat,lng}}
+  return r;
+}
+async function geolocalizar(q){
+  const url='https://nominatim.openstreetmap.org/search?'+new URLSearchParams({format:'jsonv2',q,limit:'1',countrycodes:'es,pt,gb','accept-language':'es'});
+  const r=await fetch(url,{headers:{'Accept':'application/json'}});if(!r.ok)throw new Error('Servicio de mapas no disponible ('+r.status+')');
+  const d=await r.json();return d&&d[0]?{lat:+d[0].lat,lng:+d[0].lon}:null;
+}
+function bloqueUbicacion(x){return `<fieldset><legend>Ubicación</legend>
+  <label class="f full">Dirección de Google <small>copia la dirección en Google Maps y pégala aquí: se reparte sola en los campos de abajo</small>
+    <input id="u_google" placeholder="C. Elche, 18, 03350 Cox, Alicante"></label>
+  <div class="grid" style="margin-top:10px">
+    <label class="f full">Dirección<input id="f_dir" value="${esc(x.direccion)}"></label>
+    <label class="f">Código postal<input id="f_cp" value="${esc(x.codigo_postal)}"></label>
+    <label class="f">Población<input id="f_pob" value="${esc(x.poblacion)}"></label>
+    <label class="f">Provincia<input id="f_prov" value="${esc(x.provincia)}"></label>
+  </div>
+  <div class="row2" style="margin-top:10px;align-items:center"><button type="button" class="btn sec sm" id="u_loc">Localizar en el mapa</button><span class="note" id="u_est">${x.lat!=null?'Ubicado. Puedes arrastrar la chincheta para afinar.':'Sin ubicar todavía.'}</span></div>
+  <div id="u_mapa" style="height:230px;border-radius:10px;margin-top:10px;border:1px solid #E4E7EC" ${x.lat!=null?'':'hidden'}></div>
+  <input type="hidden" id="f_lat" value="${x.lat??''}"><input type="hidden" id="f_lng" value="${x.lng??''}">
+</fieldset>`}
+function activarUbicacion(x){
+  let mapa=null,marca=null;
+  const poner=async(lat,lng,zoom)=>{$('f_lat').value=lat;$('f_lng').value=lng;$('u_mapa').hidden=false;
+    try{await cargarLeaflet()}catch(_){$('u_est').textContent='Ubicado (no se ha podido cargar el mapa de vista previa).';return}
+    if(!mapa){mapa=L.map('u_mapa',{scrollWheelZoom:false}).setView([lat,lng],zoom||16);
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{attribution:'© OpenStreetMap © CARTO',maxZoom:19}).addTo(mapa);
+      marca=L.marker([lat,lng],{draggable:true}).addTo(mapa);
+      marca.on('dragend',()=>{const p=marca.getLatLng();$('f_lat').value=p.lat.toFixed(6);$('f_lng').value=p.lng.toFixed(6);$('u_est').textContent='Posición ajustada a mano. Recuerda guardar.'});}
+    else{mapa.setView([lat,lng],zoom||16);marca.setLatLng([lat,lng])}
+    setTimeout(()=>mapa.invalidateSize(),50);};
+  const localizar=async()=>{
+    const dir=v('f_dir'),cp=v('f_cp'),pob=v('f_pob'),prov=v('f_prov');
+    if(!dir&&!cp&&!pob){toast('Escribe o pega primero la dirección',true);return}
+    $('u_est').textContent='Buscando en el mapa…';
+    try{
+      let p=await geolocalizar([dir,[cp,pob].filter(Boolean).join(' '),prov].filter(Boolean).join(', '));let aprox=false;
+      if(!p&&(cp||pob)){p=await geolocalizar([[cp,pob].filter(Boolean).join(' '),prov].filter(Boolean).join(', '));aprox=true}
+      if(!p){$('u_est').textContent='No se ha encontrado. Revisa la dirección o pega el enlace de Google Maps.';return}
+      await poner(p.lat.toFixed(6),p.lng.toFixed(6),aprox?13:17);
+      $('u_est').textContent=aprox?'Ubicación aproximada (centro de la población): arrastra la chincheta hasta el taller.':'Ubicado. Si no es exacto, arrastra la chincheta. Recuerda guardar.';
+    }catch(e){$('u_est').textContent=e.message}
+  };
+  $('u_loc').onclick=localizar;
+  $('u_google').addEventListener('input',async()=>{const r=leerDireccionGoogle($('u_google').value);if(!$('u_google').value.trim())return;
+    if(r.direccion)$('f_dir').value=r.direccion;if(r.cp)$('f_cp').value=r.cp;if(r.poblacion)$('f_pob').value=r.poblacion;if(r.provincia)$('f_prov').value=r.provincia;
+    if(r.lat!=null){await poner(r.lat.toFixed(6),r.lng.toFixed(6),17);$('u_est').textContent='Ubicado con las coordenadas del enlace. Recuerda guardar.'}
+    else localizar();});
+  if(x.lat!=null)poner(x.lat,x.lng,16);
+}
+const numOrNull=t=>{if(t==null||t==='')return null;const n=parseFloat(String(t).replace(',','.'));return isNaN(n)?null:n};
 function fichaTaller(t,pre){
   const nuevo=!t; t=t||{tipo:'taller',estado:'activo',nombre:pre?.nombre,distribuidor_id:pre?.distribuidor_id};
   const lect=!esAdmin&&!nuevo;
@@ -228,11 +297,9 @@ function fichaTaller(t,pre){
       <label class="f">Marca<select id="f_marca"><option value="">— (la del distribuidor)</option>${C.marcas.map(m=>opt(m.id,m.nombre,t.marca_id)).join('')}</select></label>
       <label class="f">Grupo de talleres<select id="f_grupo"><option value="">—</option>${C.gtall.map(g=>opt(g.id,g.nombre,t.grupo_talleres_id)).join('')}</select></label>
       <label class="f">Teléfono<input id="f_tel" value="${esc(t.telefono)}"></label>
-      <label class="f full">Dirección<input id="f_dir" value="${esc(t.direccion)}"></label>
-      <label class="f">Población<input id="f_pob" value="${esc(t.poblacion)}"></label>
-      <label class="f">Provincia<input id="f_prov" value="${esc(t.provincia)}"></label>
       <label class="f full">Correo<input id="f_email" type="email" value="${esc(t.email)}"></label>
     </div>
+    ${bloqueUbicacion(t)}
     <fieldset><legend>Plantilla y potencial (método AGP)</legend>
       <div class="grid" style="grid-template-columns:repeat(4,1fr)">
         <label class="f">Chapistas<input id="f_ch" type="number" min="0" step="1" value="${t.num_chapistas??''}"></label>
@@ -250,7 +317,7 @@ function fichaTaller(t,pre){
     ${!esAdmin&&nuevo?'<p class="note">El taller quedará <b>pendiente</b> hasta que lo apruebe un administrador. Podrás seguir su estado en «Mis solicitudes».</p>':''}`,
   {soloLectura:lect,textoGuardar:nuevo&&!esAdmin?'Enviar solicitud':'Guardar',guardar:async()=>{
     const fila={nombre:v('f_nombre'),nick:v('f_nick'),cif:v('f_cif'),tipo:v('f_tipo'),distribuidor_id:v('f_dist'),comercial_id:v('f_com'),zona_id:v('f_zona'),
-      marca_id:v('f_marca')?+v('f_marca'):null,grupo_talleres_id:v('f_grupo'),telefono:v('f_tel'),direccion:v('f_dir'),poblacion:v('f_pob'),provincia:v('f_prov'),email:v('f_email'),
+      marca_id:v('f_marca')?+v('f_marca'):null,grupo_talleres_id:v('f_grupo'),telefono:v('f_tel'),direccion:v('f_dir'),poblacion:v('f_pob'),provincia:v('f_prov'),codigo_postal:v('f_cp'),lat:numOrNull(v('f_lat')),lng:numOrNull(v('f_lng')),email:v('f_email'),
       tarifa_id:v('f_tarifa'),num_chapistas:v('f_ch')!=null?+v('f_ch'):null,num_pintores:v('f_pi')!=null?+v('f_pi'):null,rendimiento_pct:v('f_rend')!=null?+v('f_rend'):null,precio_hora:v('f_ph')!=null?+v('f_ph'):null};
     if(!fila.nombre)throw new Error('El nombre es obligatorio');
     if(!esAdmin&&!fila.distribuidor_id)throw new Error('Elige el distribuidor');
@@ -282,6 +349,7 @@ function fichaTaller(t,pre){
     $('f_tarifa').innerHTML='<option value="">PVR (sin tarifa)</option>'+C.tarifas.filter(x=>x.distribuidor_id===d&&(x.activo||x.id===t.tarifa_id)).map(x=>opt(x.id,(x.codigo?x.codigo+' · ':'')+x.nombre,t.tarifa_id)).join('');$('tecdist').textContent='Del distribuidor (automático): '+tecDist()+'. Marca aquí técnicos adicionales solo para este taller:'};
   $('f_dist').onchange=comerciales;comerciales();
   potencialTaller(t);
+  activarUbicacion(t);
   if(lect)document.querySelectorAll('#dbody input,#dbody select,#dbody button').forEach(e=>e.disabled=true);
 }
 
@@ -364,12 +432,13 @@ function fichaDist(d){
       <label class="f">Correo<input id="f_email" type="email" value="${esc(d.email)}"></label>
       <label class="f">Teléfono<input id="f_tel" value="${esc(d.telefono)}"></label>
     </div>
+    ${bloqueUbicacion(d)}
     <fieldset><legend>Técnicos SW asignados</legend><div class="checks">${usuariosConRol('tecnico').map(u=>`<label><input type="checkbox" class="f_tec" value="${u.id}" ${tecSel.includes(u.id)?'checked':''}>${esc(u.nombre)}</label>`).join('')||'<span class="note">No hay técnicos SW dados de alta.</span>'}</div></fieldset>
     ${esGeneral?`<fieldset><legend>Carpeta de XML (OUT Online)</legend><label class="f">Carpeta de Google Drive <small>pega el enlace de la carpeta (o su ID); compártela con gip-lector como Lector</small>
       <input id="f_carpeta" value="${esc(carpeta?.drive_folder_id)}"></label>${carpeta?`<p class="note" style="margin-top:6px">Última importación: ${carpeta.ultima_ejecucion?new Date(carpeta.ultima_ejecucion).toLocaleString('es-ES'):'—'}${carpeta.ultimo_error?' · ⚠ '+esc(carpeta.ultimo_error.slice(0,140)):''}</p>`:''}${carpetasTaller.length?`<p class="note" style="margin-top:6px">Además, ${carpetasTaller.length} taller(es) con carpeta propia: ${carpetasTaller.map(c=>esc(nom('talleres',c.taller_id))).join(', ')}.</p>`:''}</fieldset>`:''}
     ${!esAdmin&&nuevo?'<p class="note">El alta quedará pendiente hasta que la apruebe el Administrador de país.</p>':''}`,
   {soloLectura:lect,textoGuardar:nuevo&&!esAdmin?'Enviar solicitud':'Guardar',guardar:async()=>{
-    const fila={nombre:v('f_nombre'),nick:v('f_nick'),cif:v('f_cif'),zona_id:v('f_zona'),grupo_distribucion_id:v('f_grupo'),marca_id:v('f_marca')?+v('f_marca'):null,email:v('f_email'),telefono:v('f_tel')};
+    const fila={nombre:v('f_nombre'),nick:v('f_nick'),cif:v('f_cif'),zona_id:v('f_zona'),grupo_distribucion_id:v('f_grupo'),marca_id:v('f_marca')?+v('f_marca'):null,email:v('f_email'),telefono:v('f_tel'),direccion:v('f_dir'),poblacion:v('f_pob'),provincia:v('f_prov'),codigo_postal:v('f_cp'),lat:numOrNull(v('f_lat')),lng:numOrNull(v('f_lng'))};
     if(!fila.nombre)throw new Error('El nombre es obligatorio');
     if(!nickOk(fila.nick))throw new Error('El nick debe tener exactamente 6 letras');
     if(esAdmin)fila.estado=v('f_estado');
@@ -384,6 +453,7 @@ function fichaDist(d){
         const r=carpeta?await db.from('carpetas_xml').update({drive_folder_id:f}).eq('id',carpeta.id)
                        :await db.from('carpetas_xml').insert({distribuidor_id:id,drive_folder_id:f,nombre:'OUT Online · '+fila.nombre});if(r.error)throw r.error}}
   }});
+  activarUbicacion(d);
   if(lect)document.querySelectorAll('#dbody input,#dbody select').forEach(e=>e.disabled=true);
 }
 
