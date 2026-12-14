@@ -249,7 +249,7 @@ function activarUbicacion(x){
   const poner=async(lat,lng,zoom)=>{$('f_lat').value=lat;$('f_lng').value=lng;$('u_mapa').hidden=false;
     try{await cargarLeaflet()}catch(_){$('u_est').textContent='Ubicado (no se ha podido cargar el mapa de vista previa).';return}
     if(!mapa){mapa=L.map('u_mapa',{scrollWheelZoom:false}).setView([lat,lng],zoom||16);
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{attribution:'© OpenStreetMap © CARTO',maxZoom:19}).addTo(mapa);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:19}).addTo(mapa);
       marca=L.marker([lat,lng],{draggable:true}).addTo(mapa);
       marca.on('dragend',()=>{const p=marca.getLatLng();$('f_lat').value=p.lat.toFixed(6);$('f_lng').value=p.lng.toFixed(6);$('u_est').textContent='Posición ajustada a mano. Recuerda guardar.'});}
     else{mapa.setView([lat,lng],zoom||16);marca.setLatLng([lat,lng])}

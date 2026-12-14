@@ -184,7 +184,7 @@ function pintar(){
     L.marker([d.lat,d.lng],{icon:L.divIcon({className:'',html:'<div class="dist-ic" style="width:24px;height:24px">D</div>',iconSize:[24,24],iconAnchor:[12,12]}),zIndexOffset:1000})
      .bindTooltip('Distribuidor · '+esc(d.nombre),{direction:'top',offset:[0,-10]}).addTo(capaDist)});
   // leyenda
-  const ley=document.querySelector('.leyenda');if(ley)ley.innerHTML=`<b>${MET[M.metrica][0]}</b><br>`+[1,.25,.04].map(f=>`<i style="width:${2*(6+24*Math.sqrt(f))}px;height:${2*(6+24*Math.sqrt(f))}px;background:${color(f)}"></i>${MET[M.metrica][1](max*f)}`).join('<br>')+
+  const ley=document.querySelector('.leyenda');if(ley)ley.style.display=ubic.length?'':'none';if(ley&&ubic.length)ley.innerHTML=`<b>${MET[M.metrica][0]}</b><br>`+[1,.25,.04].map(f=>`<i style="width:${2*(6+24*Math.sqrt(f))}px;height:${2*(6+24*Math.sqrt(f))}px;background:${color(f)}"></i>${MET[M.metrica][1](max*f)}`).join('<br>')+
     `<br><i style="width:8px;height:8px;background:#98A2B3"></i>Sin consumo<br><span class="dist-ic" style="display:inline-flex;width:16px;height:16px;font-size:9px;margin-right:6px;vertical-align:middle">D</span>Distribuidor`;
   if(primeraVez){const pts=ubic.map(t=>[t.lat,t.lng]).concat(DIST.filter(d=>d.lat!=null).map(d=>[d.lat,d.lng]));
     if(pts.length)mapa.fitBounds(L.latLngBounds(pts).pad(.15),{maxZoom:12});primeraVez=false;}
@@ -203,7 +203,11 @@ function pintar(){
   $('fdist').innerHTML='<option value="">Todos</option>'+DIST.map(x=>`<option value="${x.id}">${esc(x.nombre)}</option>`).join('');
   $('carga').hidden=true;$('app').hidden=false;
   mapa=L.map('mapa',{preferCanvas:true}).setView([40.2,-3.7],6);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{attribution:'© OpenStreetMap © CARTO',maxZoom:19}).addTo(mapa);
+  const gris=L.layerGroup([
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',{attribution:'Mapa © Esri, HERE, OpenStreetMap',maxZoom:16}),
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}',{maxZoom:16})]).addTo(mapa);
+  const calles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:19});
+  L.control.layers({'Gris claro':gris,'Callejero':calles},null,{position:'topright'}).addTo(mapa);
   capaPuntos=L.featureGroup();capaDist=L.featureGroup().addTo(mapa);
   capaCalor=L.heatLayer([],{radius:38,blur:28,maxZoom:11,minOpacity:.35,gradient:{.2:'#7FB0DE',.5:'#2F6FB0',.75:'#F4A340',1:'#D64545'}});
   const ley=L.control({position:'bottomleft'});ley.onAdd=()=>{const d=L.DomUtil.create('div','leyenda');return d};ley.addTo(mapa);
