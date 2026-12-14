@@ -35,7 +35,7 @@ h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:60
 .btn.sec{background:#fff;color:var(--navy);border:1px solid #D0D5DD}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
 .kpi{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
-.kpi b{display:block;font-family:'Space Grotesk',sans-serif;font-size:26px;font-variant-numeric:tabular-nums}
+.kpi b{display:block;font-family:'Space Grotesk',sans-serif;font-size:26px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
 .kpi span{font-size:13px;color:var(--ink2)}
 .kpi.warn b{color:var(--warn-ink)}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px}
@@ -151,6 +151,10 @@ async function cargar(){
   }catch(e){ $('carga').textContent='No se han podido cargar los datos: '+e.message; }
 }
 
+
+// Reduce el tamaño de la cifra si no cabe en una línea (p. ej. «219.272 €»)
+function ajustarKpis(){document.querySelectorAll('.kpi b').forEach(b=>{b.style.fontSize='';let f=26;while(b.scrollWidth>b.clientWidth&&f>14){f--;b.style.fontSize=f+'px'}})}
+window.addEventListener('resize',()=>ajustarKpis());
 function pintar(){
   // KPIs
   const s=k=>resumen.reduce((a,r)=>a+Number(r[k]||0),0);
@@ -160,6 +164,7 @@ function pintar(){
     [fmt(s('pesadas')),'Pesadas'],[fmt(s('encargos')),'Encargos'],
     [fmt(talleres),'Talleres con consumo'],[fmt(s('avisos')),'Pesadas con aviso','warn']
   ].map(([v,l,c])=>`<div class="kpi ${c||''}"><b>${v}</b><span>${l}</span></div>`).join('');
+  ajustarKpis();
 
   // Gráfico mensual apilado (kg por familia)
   const meses=[...new Set(resumen.map(r=>r.mes.slice(0,7)))].sort();
@@ -168,10 +173,13 @@ function pintar(){
   const datasets=fams.map(([k,n])=>({label:n,backgroundColor:css(k),borderColor:'#fff',borderWidth:{top:2,bottom:0,left:0,right:0},borderRadius:4,borderSkipped:'bottom',
     data:meses.map(m=>resumen.filter(r=>r.mes.startsWith(m)).reduce((a,r)=>a+Number(r['rfu_'+k]||0),0))}));
   if(chart) chart.destroy();
+  const vacio=!meses.length;$('grafico').hidden=vacio;
+  let av=$('grafico').parentNode.querySelector('.vacio');if(!av){av=document.createElement('p');av.className='vacio';av.style.cssText='color:#5B6576;text-align:center;padding-top:120px;margin:0';av.textContent='No hay consumo con estos filtros.';$('grafico').parentNode.appendChild(av)}
+  av.hidden=!vacio;$('leyenda').hidden=vacio;if(vacio){chart=null;}else
   chart=new Chart($('grafico'),{type:'bar',data:{labels:meses.map(mesTxt),datasets},
     options:{maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
       plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${fmt(c.raw,1)} L`,footer:it=>'Total: '+fmt(it.reduce((a,c)=>a+c.raw,0),1)+' L'}}},
-      scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,grid:{color:'#F0F2F5'},border:{display:false},ticks:{callback:v=>fmt(v)+' L'}}}}});
+      scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,grid:{color:'#F0F2F5'},border:{display:false},ticks:{precision:0,callback:v=>fmt(v)+' L'}}}}});
 
   // Tabla por taller
   const m=new Map();
