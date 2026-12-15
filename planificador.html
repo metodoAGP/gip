@@ -162,7 +162,7 @@ function tarjeta(o){
     ${o.bloqueada?`<div class="bl">Bloqueada${o.motivo_bloqueo?': '+esc(o.motivo_bloqueo):''}</div>`:''}
     ${o.listo_entrega?`<div class="bl" style="color:#8A6D00">Listo para entrega</div>`:''}
     ${ECO&&(o.h_chapa!=null||o.h_pintura!=null||o.material_pintura!=null||o.recambios!=null)?`<div class="eco">Ch ${fmt(o.h_chapa)} h · Pi ${fmt(o.h_pintura)} h · Mat ${eur(o.material_pintura)} · Rec ${eur(o.recambios)}</div>`:''}
-    ${p?`<div class="bas">Báscula: ${fmt(p.litros,2)} L${ECO&&p.coste!=null?' · '+fmt(p.coste,0)+' €':''}</div>`:''}
+    ${p||o.litros_previstos?`<div class="bas">Báscula: ${fmt(p?p.litros:0,2)}${o.litros_previstos?' / '+fmt(o.litros_previstos,2)+' L previstos':' L'}${ECO&&p&&p.coste!=null?' · '+fmt(p.coste,0)+' €':''}</div>`:''}
     <div class="t">${o.estado==='entregada'?'Entregada '+hace(o.entregada):NOM[o.estado]+' '+hace(o.estado_desde)}</div></div>`;
 }
 function vTablero(){
@@ -174,7 +174,7 @@ function vTablero(){
       <div class="flex"><input id="fq" placeholder="Buscar matrícula, OR, marca…" style="width:230px" value="${esc(filtro.q)}">
         <select id="fop"><option value="">Todos los operarios</option>${OPS.map(o=>`<option value="${o.operario_id}" ${filtro.op===o.operario_id?'selected':''}>${esc(o.nombre)}</option>`).join('')}</select>
         <label style="flex-direction:row;display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="fent" style="height:auto" ${verEntregadas?'checked':''}> Ver entregadas</label></div>
-      <div class="flex">${GESTOR?'<button class="btn" id="nueva">+ Nueva OT</button>':''}</div></div>
+      <div class="flex">${GESTOR?'<button class="btn sec" id="rapida" title="Tarjeta en blanco, sin pasar por el Generador">OT rápida</button><button class="btn" id="nueva">+ Nueva OT</button>':''}</div></div>
     <div class="leyenda" style="margin-top:10px"><span><i style="background:#12B76A"></i>Alguien trabajando</span><span><i style="background:#2F6FB0"></i>Lista, sin operario trabajando</span><span><i style="background:#F79009"></i>Bloqueada</span><span><i style="background:#98A2B3"></i>En stock</span><span><i style="background:#E8C547"></i>Lista para entrega</span><span><i style="background:var(--err)"></i>Entrega en riesgo</span></div></div>
     <div class="board">${cols.map(([k,t])=>{const lst=vis.filter(o=>o.estado===k).sort((a,b)=>a.orden-b.orden||new Date(a.estado_desde)-new Date(b.estado_desde));
       const sobre=cap[k]!=null&&cap[k]!==''&&lst.length>cap[k];
@@ -182,7 +182,7 @@ function vTablero(){
         <div class="cards">${lst.map(tarjeta).join('')}</div></div>`}).join('')}</div>`;
   $('fq').oninput=()=>{filtro.q=$('fq').value;const c=$('fq').selectionStart;vTablero();$('fq').focus();$('fq').setSelectionRange(c,c)};
   $('fop').onchange=()=>{filtro.op=$('fop').value;vTablero()};$('fent').onchange=()=>{verEntregadas=$('fent').checked;vTablero()};
-  if($('nueva'))$('nueva').onclick=()=>fichaOT(null);
+  if($('nueva'))$('nueva').onclick=()=>{location.href='generador-ot.html?t='+T};if($('rapida'))$('rapida').onclick=()=>fichaOT(null);
   $('vista').querySelectorAll('.ot').forEach(c=>{c.onclick=()=>fichaOT(OTS.find(o=>o.id===c.dataset.id));
     c.ondragstart=e=>{e.dataTransfer.setData('text/plain',c.dataset.id);c.classList.add('dragging')};c.ondragend=()=>c.classList.remove('dragging')});
   $('vista').querySelectorAll('.col').forEach(col=>{
@@ -200,6 +200,26 @@ async function mover(o,estado,orden){
   const {error}=await db.rpc('pl_mover',{p_ot:o.id,p_estado:estado,p_orden:orden});
   if(error){Object.assign(o,prev);vTablero();toast(error.message,true);return}
   if(prev.estado!==estado)toast(`${o.matricula||'OT'} → ${NOM[estado]}`);
+}
+
+/* ---- La OT del Generador dentro de la ficha: previsto frente a real ---- */
+async function pintarGenerador(o){
+  const {data,error}=await db.rpc('pl_ot_generador',{p_ot:o.id});const el=$('o_gen');if(!el)return;
+  if(error||!data){el.textContent='No se ha podido cargar.';return}
+  const g=data.generador&&data.generador.resumen,r=data.real||{};
+  const abrir=GESTOR?`<a class="btn sec sm" href="generador-ot.html?ot=${o.id}" style="text-decoration:none;display:inline-flex;align-items:center;margin-top:8px">${g?'Abrir en el Generador OT':'Completar con el Generador OT'}</a>`:'';
+  if(!g){el.innerHTML=`Esta tarjeta no se creó con el Generador.${r.pesadas?` Báscula: ${r.pesadas} pesadas, ${fmt(r.total,2)} L.`:''}<br>${abrir}`;return}
+  const fam=[['Color','color',0],['Barniz','barniz',1],['Fondo','fondo',2]];
+  const fila=([t,k,j])=>{const pv=+g.co[j]||0,re=+r[k]||0,d=pv?(re-pv)/pv*100:null;
+    return `<tr><td>${t}</td><td class="n">${fmt(pv,2)}</td><td class="n">${r.pesadas?fmt(re,2):'—'}</td><td class="n" style="color:${d==null||!r.pesadas?'inherit':d>10?'var(--err)':d<-10?'#B54708':'var(--ok)'}">${r.pesadas&&d!=null?(d>0?'+':'')+fmt(d,0)+' %':''}</td></tr>`};
+  el.innerHTML=`<div style="font-size:12.5px;color:var(--ink2);margin-bottom:6px">${esc(g.tipo||'')} · ${esc(g.tam||'')} · ${esc(g.calidad||'')} · ${g.piezas} pieza${g.piezas===1?'':'s'}${g.subpiezas?' + '+g.subpiezas+' sub':''}</div>
+    <table style="font-size:13px"><thead><tr><th>Consumo (L)</th><th class="n">Previsto</th><th class="n">Real báscula</th><th class="n">Desvío</th></tr></thead><tbody>
+      ${fam.map(fila).join('')}<tr><td><b>Total</b></td><td class="n"><b>${fmt(g.litros,2)}</b></td><td class="n"><b>${r.pesadas?fmt(+r.color+ +r.barniz+ +r.fondo,2):'—'}</b></td><td></td></tr></tbody></table>
+    <div style="margin-top:6px">${r.pesadas?`${r.pesadas} pesadas con el nº de OR ${esc(o.numero||'')}${+r.otros?' · '+fmt(r.otros,2)+' L de otros productos':''}`:`Sin pesadas todavía: el pintor tiene que teclear el nº de OR <b>${esc(o.numero||'—')}</b> en la báscula.`}</div>
+    <div style="margin-top:6px">Chapa ${fmt(g.h_chapa,1)} h (desmontaje ${fmt(g.ch[0],1)} · reparación ${fmt(g.ch[1],1)} · montaje ${fmt(g.ch[2],1)}) · Pintura ${fmt(g.h_pintura,1)} h (preparación ${fmt(g.pt[0],1)} · cabina ${fmt(g.pt[1],1)})</div>
+    ${(g.danos||[]).length?`<div style="margin-top:6px">Daños: ${g.danos.map(d=>esc(d.pieza)+' ('+d.accion.toLowerCase()+(d.uds>1?' ×'+d.uds:'')+')').join(', ')}</div>`:''}
+    ${(g.recambios||[]).length?`<div style="margin-top:6px">Recambios: ${g.recambios.map(x=>esc((x.ref?x.ref+' ':'')+(x.n||''))+(x.u>1?' ×'+x.u:'')).join(', ')}</div>`:''}
+    ${abrir}`;
 }
 
 /* ---- Ficha de la OT ---- */
@@ -229,6 +249,7 @@ async function fichaOT(o){
     ${p?`<fieldset><legend>Pintura pesada en la báscula (OR ${esc(o.numero)})</legend><div class="hist">${p.pesadas} pesadas · <b>${fmt(p.litros,2)} L RFU</b>${ECO&&p.coste!=null?` · coste a tarifa <b>${fmt(p.coste,2)} €</b>`:''} · última ${new Date(p.ultima).toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}
       ${ECO&&p.coste!=null&&o.material_pintura!=null?`<br>Margen de pintura: <b>${fmt(o.material_pintura-p.coste,2)} €</b> (${o.material_pintura?fmt((1-p.coste/o.material_pintura)*100,0):'—'} % sobre lo facturado)${o.h_pintura?` · ${fmt(p.litros/o.h_pintura,2)} L por hora de pintura`:''}`:''}</div></fieldset>`
       :(!nueva?`<p class="note">Sin pesadas en la báscula con el nº de encargo «${esc(o.numero||'—')}». Comprueba que el pintor teclea el mismo nº de OR.</p>`:'')}
+    ${nueva?'':'<fieldset><legend>Orden de trabajo (Generador OT)</legend><div class="hist" id="o_gen">Cargando…</div></fieldset>'}
     <div class="g2"><label style="flex-direction:row;display:flex;gap:8px;align-items:center;font-size:13.5px"><input type="checkbox" id="o_blq" style="height:auto;width:auto" ${o.bloqueada?'checked':''} ${dis}> Bloqueada</label>
       <label style="flex-direction:row;display:flex;gap:8px;align-items:center;font-size:13.5px"><input type="checkbox" id="o_lis" style="height:auto;width:auto" ${o.listo_entrega?'checked':''} ${dis}> Lista para entrega</label></div>
     <label>Motivo del bloqueo<input id="o_mot" value="${esc(o.motivo_bloqueo)}" placeholder="p. ej. falta recambio, pendiente de perito" ${dis}></label>
@@ -240,6 +261,7 @@ async function fichaOT(o){
     const t=[];if(hc&&re!=null)t.push(`Recambios ${fmt(re/hc,0)} € por hora de chapa (óptimo 50 €)`);if(hp&&mp!=null)t.push(`Material ${fmt(mp/hp,0)} € por hora de pintura (óptimo 28 €)`);
     if(ph&&(hc||hp))t.push(`Mano de obra ${fmt(((hc||0)+(hp||0))*ph,0)} € a ${fmt(ph,0)} €/h`);$('o_ref').textContent=t.join(' · ')};
   ['o_hc','o_hp','o_mp','o_re','o_cr','o_if'].forEach(i=>$(i)&&($(i).oninput=ref));ref();
+  if($('o_gen'))pintarGenerador(o);
   if($('o_hist')){const [m,i]=await Promise.all([db.from('pl_movimientos').select('de,a,momento').eq('ot_id',o.id).order('momento'),db.from('pl_imputaciones').select('operario_id,fase,inicio,fin').eq('ot_id',o.id).order('inicio')]);
     const nomOp=id=>(OPS.find(x=>x.operario_id===id)||{}).nombre||'Operario';
     const ev=(m.data||[]).map(x=>({t:x.momento,txt:x.de?`${NOM[x.de]||x.de} → <b>${NOM[x.a]||x.a}</b>`:`Alta en <b>${NOM[x.a]||x.a}</b>`})).concat((i.data||[]).map(x=>({t:x.inicio,txt:`${esc(nomOp(x.operario_id))} trabaja en ${NOM[x.fase]||x.fase}: ${x.fin?fmt((new Date(x.fin)-new Date(x.inicio))/36e5,2)+' h':'en marcha'}`})))
@@ -276,7 +298,7 @@ function vOrdenes(){
   $('vista').innerHTML=`<div class="card"><div class="flex" style="justify-content:space-between">
       <div class="flex"><input id="fq" placeholder="Buscar matrícula, OR, marca…" style="width:230px" value="${esc(filtro.q)}">
         <label style="flex-direction:row;display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="fent" style="height:auto" ${verEntregadas?'checked':''}> Ver entregadas (30 días)</label></div>
-      ${GESTOR?'<button class="btn" id="nueva">+ Nueva OR</button>':''}</div>
+      ${GESTOR?'<div class="flex"><button class="btn sec" id="rapida" title="Tarjeta en blanco, sin pasar por el Generador">OR rápida</button><button class="btn" id="nueva">+ Nueva OR</button></div>':''}</div>
     <p class="note" style="margin-top:8px">${CIC?'Lista de todas las órdenes; el avance por fases se lleva en el Tablero.':'Cada orden de reparación con sus horas facturadas, material y recambios. Los operarios fichan en ellas el tiempo real. El tablero por fases llega con el nivel 4 · Ciclo.'}</p>
     <div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Nº OR</th><th>Matrícula</th><th>Vehículo</th><th>${CIC?'Fase':'Estado'}</th><th>Operario</th><th>Entrada</th><th>Entrega prevista</th>
       ${ECO?'<th class="n">H. chapa</th><th class="n">H. pintura</th><th class="n">Material €</th><th class="n">Recambios €</th>':''}<th class="n">Báscula (L)</th></tr></thead><tbody>
@@ -287,7 +309,7 @@ function vOrdenes(){
       ${ECO?`<td class="n">${fmt(o.h_chapa)}</td><td class="n">${fmt(o.h_pintura)}</td><td class="n">${o.material_pintura!=null?fmt(o.material_pintura,0):''}</td><td class="n">${o.recambios!=null?fmt(o.recambios,0):''}</td>`:''}
       <td class="n">${p?fmt(p.litros,2):''}</td></tr>`}).join('')||`<tr><td colspan="12" class="empty">No hay órdenes abiertas.${GESTOR?' Crea la primera con «+ Nueva OR».':''}</td></tr>`}</tbody></table></div></div>`;
   $('fq').oninput=()=>{filtro.q=$('fq').value;const c=$('fq').selectionStart;vOrdenes();$('fq').focus();$('fq').setSelectionRange(c,c)};
-  $('fent').onchange=()=>{verEntregadas=$('fent').checked;vOrdenes()};if($('nueva'))$('nueva').onclick=()=>fichaOT(null);
+  $('fent').onchange=()=>{verEntregadas=$('fent').checked;vOrdenes()};if($('nueva'))$('nueva').onclick=()=>{location.href='generador-ot.html?t='+T};if($('rapida'))$('rapida').onclick=()=>fichaOT(null);
   $('vista').querySelectorAll('tr.click').forEach(tr=>tr.onclick=()=>fichaOT(OTS.find(o=>o.id===tr.dataset.id)));
 }
 
@@ -476,6 +498,8 @@ async function elegirTaller(){T=$('taller').value;localStorage.setItem('gipPL_ta
   const pre=new URLSearchParams(location.search).get('t')||localStorage.getItem('gipPL_taller');
   $('taller').innerHTML=L.map(t=>`<option value="${t.id}" ${t.id===pre?'selected':''}>${esc(t.nombre)}</option>`).join('');$('ltaller').hidden=L.length<2;
   $('taller').onchange=elegirTaller;$('carga').hidden=true;$('app').hidden=false;await elegirTaller();
+  const qot=new URLSearchParams(location.search).get('ot');
+  if(qot){const o=OTS.find(x=>x.id===qot);if(o){fichaOT(o);toast('Tarjeta guardada desde el Generador OT')}history.replaceState(null,'','planificador.html?t='+T)}
   setInterval(async()=>{if((tab==='tablero'||tab==='ordenes')&&$('capa').hidden&&!document.hidden){await cargarTablero();if(!document.querySelector('.ot.dragging'))pintar()}},60000);
 })();
 </script>

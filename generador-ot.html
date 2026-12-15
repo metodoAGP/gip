@@ -139,7 +139,7 @@ td input{width:90px;margin-left:auto;display:block;text-align:right;min-height:4
   <section class="tg res">
     <div class="card"><h3>Chapa <span class="tot" id="chT"></span></h3><table><thead><tr><th>Proceso</th><th class="n">%</th><th class="n">Sugerido</th><th class="n">Real</th></tr></thead><tbody id="chB"></tbody></table></div>
     <div class="card"><h3><span>Pintura <span id="pzN" style="color:var(--mute);font-weight:400;font-size:15px"></span></span><span class="tot" id="ptT"></span></h3><table><thead><tr><th>Proceso</th><th class="n">%</th><th class="n">Sugerido</th><th class="n">Real</th></tr></thead><tbody id="ptB"></tbody></table></div>
-    <div class="card"><h3>Consumo sugerido</h3><table><thead><tr><th>Familia</th><th class="n">Sugerido</th><th class="n">Ajustado</th><th class="n">Real</th></tr></thead><tbody id="coB"></tbody></table><p class="note">El consumo real lo rellenará GIP cuando lleguen las pesadas con este ID encargo.</p></div>
+    <div class="card"><h3>Consumo sugerido</h3><table><thead><tr><th>Familia</th><th class="n">Sugerido</th><th class="n">Ajustado</th><th class="n">Real</th></tr></thead><tbody id="coB"></tbody></table><p class="note" id="coNota">El consumo real lo rellenará GIP cuando lleguen las pesadas con este ID encargo.</p></div>
   </section>
 
 <style>
@@ -200,6 +200,8 @@ td input{width:90px;margin-left:auto;display:block;text-align:right;min-height:4
   <div class="acts"><button class="ghost" id="reset">Restaurar valores por defecto</button></div>
 </main>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="gip-config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.6/JsBarcode.all.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script>
@@ -255,6 +257,7 @@ const OT_ST=['','Reparar y pintar','Sustituir y pintar'];
 
 const blank=()=>({marca:'',modelo:'',matricula:'',orn:'',tipo:'4',tam:'M',cal:2,p:{},rec:[],realCh:[null,null,null],realPt:[null,null],adjC:[null,null,null]});
 let S=blank();
+let REALC=null;   // consumo real de la báscula (cuando la OT viene del planificador)
 
 $('cal').innerHTML=QUAL.map((q,i)=>`<option value="${i}">${q}</option>`).join('');
 const syncForm=()=>{['marca','modelo','matricula','orn','tipo','tam'].forEach(k=>$(k).value=S[k]);$('cal').value=S.cal};
@@ -346,7 +349,7 @@ function calc(){
  if(!document.activeElement?.dataset?.k){
   $('chB').innerHTML=['Desmontaje','Reparación chapa','Montaje'].map((t,j)=>row(t,(chT?Math.round((S.realCh[j]??ch[j])/chT*100):A.ch[j])+' %',f1(ch[j])+' h','realCh',j)).join('');
   $('ptB').innerHTML=['Preparación','Cabina'].map((t,j)=>row(t,rows.length?Math.round((S.realPt[j]??pt[j])/(ptT||1)*100)+' %':'—',f1(pt[j])+' h','realPt',j)).join('');
-  $('coB').innerHTML=['Color','Barniz','Fondo'].map((t,j)=>`<tr><td>${t}</td><td class="n">${f2(co[j])} l</td><td class="n"><input inputmode="decimal" data-k="adjC" data-i="${j}" placeholder="${f2(co[j])}" value="${S.adjC[j]==null?'':f2(S.adjC[j])}" aria-label="${t} ajustado"></td><td class="n" style="color:var(--mute)">pendiente</td></tr>`).join('');
+  $('coB').innerHTML=['Color','Barniz','Fondo'].map((t,j)=>`<tr><td>${t}</td><td class="n">${f2(co[j])} l</td><td class="n"><input inputmode="decimal" data-k="adjC" data-i="${j}" placeholder="${f2(co[j])}" value="${S.adjC[j]==null?'':f2(S.adjC[j])}" aria-label="${t} ajustado"></td>${REALC?`<td class="n" style="color:${REALC[j]>(S.adjC[j]??co[j])*1.1?'#FF9AA8':'#9BE3B4'}">${f2(REALC[j])} l</td>`:'<td class="n" style="color:var(--mute)">pendiente</td>'}</tr>`).join('');
  }
  drawPaper();
 }
@@ -456,6 +459,49 @@ $('pr').onclick=()=>window.print();
 }catch(e){}})();
 
 syncForm();drawAj();render();
+
+/* ---------- Conexión con el planificador ----------
+   generador-ot.html?t=<taller>   → crea una tarjeta nueva en el planificador
+   generador-ot.html?ot=<id>      → abre la OT de una tarjeta para editarla */
+(async()=>{
+ const Q=new URLSearchParams(location.search);let T=Q.get('t'),OT=Q.get('ot');
+ if(!(T||OT)||!window.gipDB)return;
+ const db=window.gipDB;const {data:{session}}=await db.auth.getSession();
+ if(!session){location.replace('index.html');return}
+ if(OT){const {data,error}=await db.rpc('pl_ot_generador',{p_ot:OT});
+   if(error||!data){alert('No se ha podido abrir la OT: '+(error?error.message:'no existe o no tienes acceso'));return}
+   T=data.ot.taller_id;
+   if(data.generador&&data.generador.S){S={...blank(),...data.generador.S}}
+   else{S={...blank(),marca:data.ot.marca||'',modelo:data.ot.modelo||'',matricula:data.ot.matricula||'',orn:data.ot.numero||''}}
+   const r=data.real;if(r&&r.pesadas>0){REALC=[+r.color,+r.barniz,+r.fondo];
+     $('coNota').textContent=`Real: ${r.pesadas} pesadas de la báscula con el nº de OR ${S.orn} (${f2(+r.total)} l en total${+r.otros?', '+f2(+r.otros)+' l de otros productos':''}).`}
+   else $('coNota').textContent='Aún no hay pesadas en la báscula con el nº de OR '+(S.orn||'(sin nº)')+'.';
+   syncForm();render();}
+ const {data:inf}=await db.rpc('taller_info',{p_taller:T});
+ const back='planificador.html?t='+T;
+ document.querySelector('header a[href="index.html"]')?.setAttribute('href',back);
+ const bar=document.createElement('div');
+ bar.style.cssText='background:#FFE7EC;color:#5B1023;border-radius:14px;padding:14px 18px;margin:0 0 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap';
+ bar.innerHTML=`<div><b>${OT?'Editando la OT de la tarjeta':'Nueva OT para el planificador'}</b> · ${esc(inf&&inf.nombre||'')}<br><span style="font-size:13px">${OT?'Al guardar se actualizan la tarjeta y sus horas.':'Al terminar, crea la tarjeta: entra en «Stock reparaciones» con las horas, el consumo previsto, las piezas y los recambios.'} Pon el mismo nº de OR que se teclea en la báscula.</span></div>
+   <div style="display:flex;gap:8px"><a href="${back}" style="display:inline-flex;align-items:center;padding:0 14px;min-height:44px;border-radius:10px;border:1px solid #C9184A55;color:#5B1023;text-decoration:none;font-weight:600">Volver sin guardar</a>
+   <button id="plGuardar" type="button" style="background:var(--pink);color:#fff">${OT?'Guardar cambios en la tarjeta':'Crear tarjeta en el planificador'}</button></div>`;
+ document.querySelector('main').prepend(bar);
+ $('nueva').onclick=()=>{location.href='generador-ot.html?t='+T};
+ $('plGuardar').onclick=async()=>{
+   if(!S.matricula.trim()&&!S.orn.trim()){alert('Pon al menos la matrícula o el nº de OR');return}
+   const pick=(r,v)=>r??v;
+   const ch=R.ch.map((v,j)=>pick(S.realCh[j],v)),pt=R.pt.map((v,j)=>pick(S.realPt[j],v)),co=R.co.map((v,j)=>pick(S.adjC[j],v));
+   const sum=a=>a.reduce((x,y)=>x+(+y||0),0);
+   const recs=recList().filter(r=>(r.n||'').trim()||(r.ref||'').trim()).map(r=>({ref:r.ref||'',n:r.n||'',u:r.u}));
+   const resumen={h_chapa:Math.round(sum(ch)*100)/100,h_pintura:Math.round(sum(pt)*100)/100,ch,pt,co,litros:Math.round(sum(co)*1000)/1000,
+     piezas:R.n,subpiezas:R.rows.length-R.n,calidad:QUAL[S.cal],tam:{P:'Pequeña',M:'Mediana',G:'Grande'}[S.tam],tipo:S.tipo==='2'?'Dos puertas':'Cuatro puertas',
+     danos:R.rows.map(r=>({pieza:r.p.n,accion:r.c.s===2?'Sustituir':'Reparar',uds:r.q})),recambios:recs};
+   $('plGuardar').disabled=true;
+   const {data,error}=await db.rpc('pl_ot_guardar_generador',{p_taller:T,p_ot:OT,p_datos:{v:1,S,resumen}});
+   $('plGuardar').disabled=false;
+   if(error){alert('No se ha guardado: '+error.message);return}
+   location.href=back+'&ot='+data;};
+})();
 }
 </script>
 </body>
