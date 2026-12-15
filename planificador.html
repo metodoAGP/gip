@@ -70,6 +70,8 @@ td input.p{width:90px;height:30px;text-align:right}
 .ot .eco{margin-top:5px;padding-top:5px;border-top:1px dashed var(--line);color:#344054;font-size:11.5px;font-variant-numeric:tabular-nums}
 .ot .bas{color:#2F6FB0;font-size:11.5px}
 .ot .t{color:#98A2B3;font-size:11px;margin-top:3px}
+.ot .fz{font-size:11.5px;color:#344054;margin-top:3px;font-variant-numeric:tabular-nums}.ot .fz.over{color:var(--err);font-weight:600}
+.tf td,.tf th{padding:5px 6px}.tf tr.act td{background:#EEF4FF}.tf input{height:30px;width:70px;text-align:right}
 .leyenda{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--ink2)}.leyenda span i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 /* Panel lateral */
 .capa{position:fixed;inset:0;z-index:40}.veil{position:absolute;inset:0;background:rgba(16,24,40,.35)}
@@ -163,6 +165,9 @@ function tarjeta(o){
     ${o.listo_entrega?`<div class="bl" style="color:#8A6D00">Listo para entrega</div>`:''}
     ${ECO&&(o.h_chapa!=null||o.h_pintura!=null||o.material_pintura!=null||o.recambios!=null)?`<div class="eco">Ch ${fmt(o.h_chapa)} h · Pi ${fmt(o.h_pintura)} h · Mat ${eur(o.material_pintura)} · Rec ${eur(o.recambios)}</div>`:''}
     ${p||o.litros_previstos?`<div class="bas">Báscula: ${fmt(p?p.litros:0,2)}${o.litros_previstos?' / '+fmt(o.litros_previstos,2)+' L previstos':' L'}${ECO&&p&&p.coste!=null?' · '+fmt(p.coste,0)+' €':''}</div>`:''}
+    ${(()=>{const pv=o.h_fases&&o.h_fases[o.estado]!=null?+o.h_fases[o.estado]:null,fc=+o.h_fichadas_fase||0;
+      if(o.estado==='entregada'||o.estado==='stock'||(pv==null&&!fc))return '';
+      return `<div class="fz ${pv!=null&&fc>pv?'over':''}">${NOM[o.estado]}: ${fmt(fc,1)} h fichadas${pv!=null?' de '+fmt(pv,1)+' previstas':''}</div>`})()}
     <div class="t">${o.estado==='entregada'?'Entregada '+hace(o.entregada):NOM[o.estado]+' '+hace(o.estado_desde)}</div></div>`;
 }
 function vTablero(){
@@ -200,6 +205,25 @@ async function mover(o,estado,orden){
   const {error}=await db.rpc('pl_mover',{p_ot:o.id,p_estado:estado,p_orden:orden});
   if(error){Object.assign(o,prev);vTablero();toast(error.message,true);return}
   if(prev.estado!==estado)toast(`${o.matricula||'OT'} → ${NOM[estado]}`);
+}
+
+/* ---- Tiempos por fase: previsto, fichado por los operarios y tiempo del coche ---- */
+async function pintarFases(o){
+  const el=$('o_fases');const {data,error}=await db.rpc('pl_ot_fases',{p_ot:o.id});if(!el)return;
+  if(error){el.textContent=error.message;return}
+  const F=(data||[]);const h=v=>v==null?'—':fmt(v,1)+' h';
+  const tot=k=>F.reduce((a,r)=>a+(+r[k]||0),0);
+  const ed=GESTOR;
+  el.innerHTML=`<table class="tf" style="font-size:13px;width:100%"><thead><tr><th>Fase</th><th class="n">Previsto</th><th class="n">Fichado</th>${CIC?'<th class="n">Trabajo efectivo</th><th class="n">Coche en la fase</th><th class="n">Espera</th>':''}</tr></thead><tbody>
+    ${F.map(r=>{const over=r.previsto!=null&&+r.fichado>+r.previsto;return `<tr class="${r.actual?'act':''}"><td>${NOM[r.fase]||r.fase}${r.actual?' <b style="color:#2F6FB0">·&nbsp;ahora</b>':''}</td>
+      <td class="n">${ed&&r.fase!=='stock'?`<input inputmode="decimal" data-f="${r.fase}" value="${r.previsto!=null?fmt(r.previsto,2):''}" placeholder="—">`:h(r.previsto)}</td>
+      <td class="n" style="${over?'color:var(--err);font-weight:600':''}">${+r.fichado?h(r.fichado):'—'}</td>
+      ${CIC?`<td class="n">${h(r.efectivo)}</td><td class="n">${r.en_fase!=null?hrs(r.en_fase):'—'}</td><td class="n">${r.espera!=null?hrs(r.espera):'—'}</td>`:''}</tr>`}).join('')}
+    <tr><td><b>Total</b></td><td class="n"><b>${h(tot('previsto'))}</b></td><td class="n"><b>${h(tot('fichado'))}</b></td>${CIC?`<td class="n"><b>${h(tot('efectivo'))}</b></td><td class="n"><b>${hrs(tot('en_fase'))}</b></td><td class="n"><b>${hrs(tot('espera'))}</b></td>`:''}</tr></tbody></table>
+    <p class="note" style="margin-top:6px">Fichado: horas de los operarios mientras el coche estaba en la fase (dos a la vez suman el doble).${CIC?' Trabajo efectivo: tiempo con alguien trabajando en el coche. Espera: tiempo en la fase sin nadie trabajando.':''}</p>
+    ${ed?'<button class="btn sec sm" id="o_fok" style="margin-top:6px">Guardar horas previstas</button>':''}`;
+  if($('o_fok'))$('o_fok').onclick=async()=>{const v={};el.querySelectorAll('input[data-f]').forEach(i=>{if(i.value.trim())v[i.dataset.f]=i.value.trim()});
+    const {data,error}=await db.rpc('pl_ot_fases_guardar',{p_ot:o.id,p_fases:v});if(error){toast(error.message,true);return}toast(data);await cargarTablero();pintarFases(o)};
 }
 
 /* ---- La OT del Generador dentro de la ficha: previsto frente a real ---- */
@@ -249,6 +273,7 @@ async function fichaOT(o){
     ${p?`<fieldset><legend>Pintura pesada en la báscula (OR ${esc(o.numero)})</legend><div class="hist">${p.pesadas} pesadas · <b>${fmt(p.litros,2)} L RFU</b>${ECO&&p.coste!=null?` · coste a tarifa <b>${fmt(p.coste,2)} €</b>`:''} · última ${new Date(p.ultima).toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}
       ${ECO&&p.coste!=null&&o.material_pintura!=null?`<br>Margen de pintura: <b>${fmt(o.material_pintura-p.coste,2)} €</b> (${o.material_pintura?fmt((1-p.coste/o.material_pintura)*100,0):'—'} % sobre lo facturado)${o.h_pintura?` · ${fmt(p.litros/o.h_pintura,2)} L por hora de pintura`:''}`:''}</div></fieldset>`
       :(!nueva?`<p class="note">Sin pesadas en la báscula con el nº de encargo «${esc(o.numero||'—')}». Comprueba que el pintor teclea el mismo nº de OR.</p>`:'')}
+    ${nueva?'':'<fieldset><legend>Tiempos por fase</legend><div id="o_fases" class="hist">Cargando…</div></fieldset>'}
     ${nueva?'':'<fieldset><legend>Orden de trabajo (Generador OT)</legend><div class="hist" id="o_gen">Cargando…</div></fieldset>'}
     <div class="g2"><label style="flex-direction:row;display:flex;gap:8px;align-items:center;font-size:13.5px"><input type="checkbox" id="o_blq" style="height:auto;width:auto" ${o.bloqueada?'checked':''} ${dis}> Bloqueada</label>
       <label style="flex-direction:row;display:flex;gap:8px;align-items:center;font-size:13.5px"><input type="checkbox" id="o_lis" style="height:auto;width:auto" ${o.listo_entrega?'checked':''} ${dis}> Lista para entrega</label></div>
@@ -262,6 +287,7 @@ async function fichaOT(o){
     if(ph&&(hc||hp))t.push(`Mano de obra ${fmt(((hc||0)+(hp||0))*ph,0)} € a ${fmt(ph,0)} €/h`);$('o_ref').textContent=t.join(' · ')};
   ['o_hc','o_hp','o_mp','o_re','o_cr','o_if'].forEach(i=>$(i)&&($(i).oninput=ref));ref();
   if($('o_gen'))pintarGenerador(o);
+  if($('o_fases'))pintarFases(o);
   if($('o_hist')){const [m,i]=await Promise.all([db.from('pl_movimientos').select('de,a,momento').eq('ot_id',o.id).order('momento'),db.from('pl_imputaciones').select('operario_id,fase,inicio,fin').eq('ot_id',o.id).order('inicio')]);
     const nomOp=id=>(OPS.find(x=>x.operario_id===id)||{}).nombre||'Operario';
     const ev=(m.data||[]).map(x=>({t:x.momento,txt:x.de?`${NOM[x.de]||x.de} → <b>${NOM[x.a]||x.a}</b>`:`Alta en <b>${NOM[x.a]||x.a}</b>`})).concat((i.data||[]).map(x=>({t:x.inicio,txt:`${esc(nomOp(x.operario_id))} trabaja en ${NOM[x.fase]||x.fase}: ${x.fin?fmt((new Date(x.fin)-new Date(x.inicio))/36e5,2)+' h':'en marcha'}`})))
@@ -361,8 +387,9 @@ async function vCiclo(){
   $('vista').querySelectorAll('[data-pr]').forEach(b=>b.onclick=()=>{perC=b.dataset.pr;vCiclo()});
   const {data,error}=await db.rpc('pl_ciclo',{p_taller:T,p_desde:d,p_hasta:h,p_abiertas:true});if(error){$('cres').innerHTML=`<div class="msg">${esc(error.message)}</div>`;return}
   const F=data||[];const ots=new Map();F.forEach(r=>{if(!ots.has(r.ot_id))ots.set(r.ot_id,{...r,t:0,ef:0,mo:0,es:0,fases:[]});const o=ots.get(r.ot_id);o.t+=+r.horas_fase;o.ef+=+r.horas_efectivas;o.mo+=+r.horas_mo;o.es+=+r.horas_espera;o.fases.push(r)});
-  const porF={};F.forEach(r=>{const x=porF[r.fase]=porF[r.fase]||{t:0,ef:0,mo:0,es:0,n:new Set()};x.t+=+r.horas_fase;x.ef+=+r.horas_efectivas;x.mo+=+r.horas_mo;x.es+=+r.horas_espera;x.n.add(r.ot_id)});
+  const porF={};F.forEach(r=>{const x=porF[r.fase]=porF[r.fase]||{t:0,ef:0,mo:0,es:0,pv:0,npv:0,n:new Set()};x.t+=+r.horas_fase;x.ef+=+r.horas_efectivas;x.mo+=+r.horas_mo;x.es+=+r.horas_espera;if(r.horas_previstas!=null){x.pv+=+r.horas_previstas;x.npv++}x.n.add(r.ot_id)});
   const L=[...ots.values()],cer=L.filter(o=>!o.abierta),ab=L.filter(o=>o.abierta);
+  L.forEach(o=>{o.pv=o.fases.reduce((a,r)=>a+(+r.horas_previstas||0),0)});
   const media=a=>a.length?a.reduce((s,o)=>s+o.t,0)/a.length:null;const tot=k=>L.reduce((s,o)=>s+o[k],0);
   const maxE=Math.max(1,...Object.values(porF).map(x=>x.t/x.n.size));
   const orden=ESTADOS.map(([k])=>k).filter(k=>porF[k]);const peor=orden.slice().sort((a,b)=>porF[b].es/porF[b].n.size-porF[a].es/porF[a].n.size)[0];
@@ -374,10 +401,10 @@ async function vCiclo(){
   <div class="card" style="margin-top:14px"><h2>Por fase (media por OR)</h2><p class="note" style="margin-bottom:10px">Verde: trabajo efectivo · ámbar: espera. La fase con más ámbar es donde se para el vehículo.</p>
     ${orden.map(k=>{const x=porF[k],n=x.n.size,t=x.t/n,ef=x.ef/n,es=x.es/n;return `<div class="flex" style="margin:7px 0;flex-wrap:nowrap"><span style="width:160px;font-size:13px;flex:none">${NOM[k]}${k===peor?' <b style="color:#B54708">●</b>':''}</span>
       <span style="display:inline-flex;width:${Math.max(4,t/maxE*460)}px;height:12px;border-radius:4px;overflow:hidden;flex:none"><span style="background:#12B76A;width:${t?ef/t*100:0}%"></span><span style="background:#F79009;flex:1"></span></span>
-      <span style="font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap">${hrs(t)} · efectivo ${hrs(ef)} · espera ${hrs(es)} · MO ${fmt(x.mo/n,1)} h · ${n} OR</span></div>`}).join('')||'<p class="note">Sin movimientos de fase en el periodo.</p>'}</div>
-  <div class="card" style="margin-top:14px"><h2>Por reparación</h2><div class="tablewrap"><table><thead><tr><th>Nº OR</th><th>Vehículo</th><th>Entrada</th><th>Salida</th><th class="n">Ciclo</th><th class="n">Efectivo</th><th class="n">Mano de obra</th><th class="n">Espera</th><th>Fase con más espera</th><th></th></tr></thead><tbody>
+      <span style="font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap">${hrs(t)} · efectivo ${hrs(ef)} · espera ${hrs(es)} · MO ${fmt(x.mo/n,1)} h${x.npv?' (previsto '+fmt(x.pv/x.npv,1)+' h)':''} · ${n} OR</span></div>`}).join('')||'<p class="note">Sin movimientos de fase en el periodo.</p>'}</div>
+  <div class="card" style="margin-top:14px"><h2>Por reparación</h2><div class="tablewrap"><table><thead><tr><th>Nº OR</th><th>Vehículo</th><th>Entrada</th><th>Salida</th><th class="n">Ciclo</th><th class="n">Efectivo</th><th class="n">Previsto</th><th class="n">Fichado</th><th class="n">Espera</th><th>Fase con más espera</th><th></th></tr></thead><tbody>
     ${L.map(o=>{const pf=o.fases.slice().sort((a,b)=>b.horas_espera-a.horas_espera)[0];return `<tr><td><b>${esc(o.numero||'—')}</b><br><small class="muted">${esc(o.matricula||'')}</small></td><td>${esc(o.vehiculo||'')}</td><td>${fhm(o.entrada)}</td><td>${o.abierta?'<span class="chip">Abierta</span>':fhm(o.salida)}</td>
-      <td class="n"><b>${hrs(o.t)}</b></td><td class="n">${hrs(o.ef)}</td><td class="n">${fmt(o.mo,1)} h</td><td class="n">${hrs(o.es)}</td><td>${pf&&+pf.horas_espera>0?esc(NOM[pf.fase]||pf.fase)+' · '+hrs(pf.horas_espera):''}</td>
+      <td class="n"><b>${hrs(o.t)}</b></td><td class="n">${hrs(o.ef)}</td><td class="n">${o.pv?fmt(o.pv,1)+' h':'—'}</td><td class="n" style="${o.pv&&o.mo>o.pv?'color:var(--err);font-weight:600':''}">${fmt(o.mo,1)} h</td><td class="n">${hrs(o.es)}</td><td>${pf&&+pf.horas_espera>0?esc(NOM[pf.fase]||pf.fase)+' · '+hrs(pf.horas_espera):''}</td>
       <td><button class="btn sec sm" data-m="${o.ot_id}">Marcas</button></td></tr>`}).join('')||'<tr><td colspan="10" class="empty">Sin datos.</td></tr>'}</tbody></table></div></div>`;
   $('cres').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>marcasOT(OTS.find(o=>o.id===b.dataset.m)||{id:b.dataset.m,matricula:L.find(x=>x.ot_id===b.dataset.m)?.matricula}));
 }
