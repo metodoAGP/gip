@@ -301,7 +301,7 @@ function fichaTaller(t,pre){
       <p class="note full" id="f_nivel_txt" style="margin:-4px 0 4px"></p>
       <label class="f">Zona <small>si se deja vacía, la del distribuidor</small><select id="f_zona"><option value="">—</option>${C.zonas.map(z=>opt(z.id,zonaTxt(z.id),t.zona_id)).join('')}</select></label>
       <label class="f">Marca<select id="f_marca"><option value="">— (la del distribuidor)</option>${C.marcas.map(m=>opt(m.id,m.nombre,t.marca_id)).join('')}</select></label>
-      <label class="f">Grupo de talleres<select id="f_grupo"><option value="">—</option>${C.gtall.map(g=>opt(g.id,g.nombre,t.grupo_talleres_id)).join('')}</select></label>
+      <label class="f">Grupo de talleres<select id="f_grupo"></select></label>
       <label class="f">Teléfono<input id="f_tel" value="${esc(t.telefono)}"></label>
       <label class="f full">Correo<input id="f_email" type="email" value="${esc(t.email)}"></label>
     </div>
@@ -313,7 +313,7 @@ function fichaTaller(t,pre){
         <label class="f">Rendimiento %<input id="f_rend" type="number" min="0" max="200" step="0.1" value="${t.rendimiento_pct??''}"></label>
         <label class="f">Precio hora €<input id="f_ph" type="number" min="0" step="0.01" value="${t.precio_hora??''}"></label>
       </div><div id="potencial" style="margin-top:10px"></div></fieldset>
-    <fieldset ${!esAdmin&&nuevo?'hidden':''}><legend>Redes (p. ej. Alphascale)</legend><div class="checks">${C.redes.map(r=>`<label><input type="checkbox" class="f_red" value="${r.id}" ${redesSel.includes(r.id)?'checked':''}>${esc(r.nombre)}</label>`).join('')||'<span class="note">No hay redes creadas. Créalas en la pestaña Estructura.</span>'}</div></fieldset>
+    <fieldset ${!esAdmin&&nuevo?'hidden':''}><legend>Redes (p. ej. Alphascale)</legend><div class="checks" id="f_redes"></div></fieldset>
     <fieldset ${!esAdmin&&nuevo?'hidden':''}><legend>Técnicos SW</legend><p class="note" id="tecdist" style="margin-bottom:8px"></p>
       <div class="checks">${tecnicos.map(u=>`<label><input type="checkbox" class="f_tec" value="${u.id}" ${tecSel.includes(u.id)?'checked':''}>${esc(u.nombre)}</label>`).join('')||'<span class="note">No hay técnicos SW dados de alta.</span>'}</div></fieldset>
     ${esGeneral?`<fieldset><legend>Carpeta de XML propia del taller</legend><label class="f">ID de la carpeta de Google Drive <small>solo si el taller tiene su propia carpeta OUT Online (compártela con gip-lector como Lector). Todas sus pesadas irán a este taller y a su distribuidor.</small>
@@ -354,7 +354,19 @@ function fichaTaller(t,pre){
   const comerciales=()=>{const d=v('f_dist');const us=usuariosConRol('comercial',a=>!d||a.distribuidor_id===d);
     $('f_com').innerHTML='<option value="">—</option>'+us.map(u=>opt(u.id,u.nombre,t.comercial_id)).join('');
     $('f_tarifa').innerHTML='<option value="">PVR (sin tarifa)</option>'+C.tarifas.filter(x=>x.distribuidor_id===d&&(x.activo||x.id===t.tarifa_id)).map(x=>opt(x.id,(x.codigo?x.codigo+' · ':'')+x.nombre,t.tarifa_id)).join('');$('tecdist').textContent='Del distribuidor (automático): '+tecDist()+'. Marca aquí técnicos adicionales solo para este taller:'};
-  $('f_dist').onchange=comerciales;comerciales();
+  // Grupos y redes: solo los asociados al distribuidor del taller (se asocian en Estructura)
+  const gruposRedes=(cambio)=>{const d=v('f_dist');
+    const unido=(g)=>C.gtd.some(x=>x.grupo_id===g&&x.distribuidor_id===d);
+    let gsel=cambio?$('f_grupo').value:t.grupo_talleres_id||'';if(cambio&&gsel&&!unido(gsel))gsel='';
+    const gs=C.gtall.filter(g=>(!cambio&&g.id===gsel)||unido(g.id));
+    $('f_grupo').innerHTML='<option value="">—</option>'+gs.map(g=>opt(g.id,g.nombre,gsel)).join('');
+    const unidaR=(r)=>C.rdist.some(x=>x.red_id===r&&x.distribuidor_id===d);
+    const rsel=cambio?[...document.querySelectorAll('.f_red:checked')].map(x=>x.value).filter(unidaR):redesSel;
+    const rs=C.redes.filter(r=>(!cambio&&rsel.includes(r.id))||unidaR(r.id));
+    $('f_redes').innerHTML=rs.map(r=>`<label><input type="checkbox" class="f_red" value="${r.id}" ${rsel.includes(r.id)?'checked':''}>${esc(r.nombre)}</label>`).join('')
+      ||`<span class="note">${d?'Este distribuidor no tiene redes asociadas. Asócialas en la pestaña Estructura.':'Elige primero el distribuidor.'}</span>`;
+    if(!gs.length)$('f_grupo').title='Este distribuidor no tiene grupos de talleres asociados: asócialos en la pestaña Estructura';};
+  $('f_dist').onchange=()=>{comerciales();gruposRedes(true)};comerciales();gruposRedes(false);
   const NIVTXT={1:'Consumo: consumos por reparación, producto y periodo; venta por consumo.',2:'Stock: lo anterior + existencias, recepciones, devoluciones, ajustes, recuentos y avisos.',3:'Rentabilidad: lo anterior + órdenes de reparación, fichaje y margen por reparación.',4:'Ciclo: lo anterior + tablero de fases, tiempos de ciclo y esperas.'};
   const nivTxt=()=>{const n=+$('f_nivel').value,o=t.nivel_gestion||1;$('f_nivel_txt').textContent=NIVTXT[n]+(t.id&&n<o?' Al bajar de nivel no se borra nada: el histórico vuelve si se sube de nuevo.':'')};
   $('f_nivel').onchange=nivTxt;nivTxt();
