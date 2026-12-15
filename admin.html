@@ -75,7 +75,11 @@ legend{font-size:13px;font-weight:600;padding:0 6px}
 .msg{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:16px;font-size:15px}
 .mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
 .mini h3{margin:0 0 10px;font-size:15px}
-.mini .it{display:flex;gap:6px;margin-bottom:6px}
+.mini .it{display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap}
+.c_dist{flex-basis:100%;font-size:12.5px;color:#475467;margin:-2px 0 6px}.c_dist summary{cursor:pointer;list-style:none;padding:2px 0}.c_dist summary::-webkit-details-marker{display:none}
+.c_dist summary b{color:var(--navy);font-weight:600}.c_dist summary .sin{color:#B54708}
+.c_dist .ld{display:grid;grid-template-columns:1fr;gap:4px;max-height:200px;overflow:auto;border:1px solid #EAECF0;border-radius:8px;padding:8px;margin-top:4px;background:#fff}
+.mini .it .c_dist .ld label{display:flex;gap:8px;align-items:center;justify-content:flex-start;font-size:13px;color:#101828;font-weight:400}.mini .it .c_dist .ld input{flex:none;height:16px;width:16px;padding:0}
 .mini .it input,.mini .it select{flex:1;height:34px;border:1px solid #D0D5DD;border-radius:8px;padding:0 8px;font:13px Inter,sans-serif}
 .perm select{height:30px;border:1px solid #D0D5DD;border-radius:6px;font:12px Inter,sans-serif}
 .perm select.l0{color:#98A2B3}.perm select.l3{font-weight:600;color:var(--navy)}
@@ -118,11 +122,11 @@ $('salir').onclick=async()=>{await db.auth.signOut();location.replace('index.htm
 
 async function cargarTodo(){
   const q=(t,s='*',o)=>{let x=db.from(t).select(s);if(o)x=x.order(o);return Promise.resolve(x).then(r=>{if(r.error)throw r.error;return r.data})};
-  const [paises,zonas,marcas,dists,gdist,gtall,redes,usuarios,asig,talleres,dtec,ttec,tredes,equiv,carpetas,tarifas]=await Promise.all([
+  const [paises,zonas,marcas,dists,gdist,gtall,redes,usuarios,asig,talleres,dtec,ttec,tredes,equiv,carpetas,tarifas,gtd,rdist]=await Promise.all([
     q('paises','*','id'),q('zonas','*','nombre'),q('marcas','*','id'),q('distribuidores','*','nombre'),q('grupos_distribucion','*','nombre'),
     q('grupos_talleres','*','nombre'),q('redes','*','nombre'),q('usuarios','*','nombre'),q('asignaciones','*'),q('talleres','*','nombre'),
-    q('distribuidor_tecnicos'),q('taller_tecnicos'),q('taller_redes'),q('equivalencias','*','nombre_xml').catch(()=>[]),q('carpetas_xml').catch(()=>[]),q('tarifas_neto','*','codigo').catch(()=>[])]);
-  C={paises,zonas,marcas,dists,gdist,gtall,redes,usuarios,asig,talleres,dtec,ttec,tredes,equiv,carpetas,tarifas};
+    q('distribuidor_tecnicos'),q('taller_tecnicos'),q('taller_redes'),q('equivalencias','*','nombre_xml').catch(()=>[]),q('carpetas_xml').catch(()=>[]),q('tarifas_neto','*','codigo').catch(()=>[]),q('grupo_talleres_distribuidores').catch(()=>[]),q('red_distribuidores').catch(()=>[])]);
+  C={paises,zonas,marcas,dists,gdist,gtall,redes,usuarios,asig,talleres,dtec,ttec,tredes,equiv,carpetas,tarifas,gtd,rdist};
   try{const r=await db.rpc('parametros_referencia');C.ref=r.data||{}}catch(_){C.ref={}}
   C.byId=(arr,id)=>C[arr].find(x=>x.id===id);
 }
@@ -540,11 +544,18 @@ function fichaUsuario(u){
 
 /* ---------------- Estructura ---------------- */
 function vEstructura(){
-  const bloque=(id,titulo,tabla,lista,campos)=>`<div class="card"><h3>${titulo}</h3><div id="${id}">${lista.map(x=>`<div class="it" data-id="${x.id}">${campos(x)}<button class="btn sec sm g">Guardar</button></div>`).join('')}
-    <div class="it nuevo">${campos({})}<button class="btn sm g">Añadir</button></div></div></div>`;
+  // Distribuidores de cada grupo o red: solo ellos lo ven (y los administradores)
+  const distDe=(tabla,x)=>!x.id&&tabla!=='zonas'?[]:tabla==='grupos_distribucion'?C.dists.filter(d=>d.grupo_distribucion_id===x.id).map(d=>d.id)
+    :tabla==='grupos_talleres'?C.gtd.filter(g=>g.grupo_id===x.id).map(g=>g.distribuidor_id)
+    :tabla==='redes'?C.rdist.filter(r=>r.red_id===x.id).map(r=>r.distribuidor_id):null;
+  const selDist=(tabla,x)=>{const sel=distDe(tabla,x);if(sel===null)return '';const noms=C.dists.filter(d=>sel.includes(d.id)).map(d=>esc(d.nombre));
+    return `<details class="c_dist"><summary>${noms.length?`Distribuidores: <b>${noms.join(', ')}</b>`:`<span class="sin">Sin distribuidor${x.id?': solo lo ven los administradores':''}</span>`} ▾</summary>
+      <div class="ld">${C.dists.map(d=>`<label><input type="checkbox" value="${d.id}" ${sel.includes(d.id)?'checked':''}> ${esc(d.nombre)}</label>`).join('')||'<span class="muted">No hay distribuidores</span>'}</div></details>`};
+  const bloque=(id,titulo,tabla,lista,campos)=>`<div class="card"><h3>${titulo}</h3><div id="${id}">${lista.map(x=>`<div class="it" data-id="${x.id}">${campos(x)}<button class="btn sec sm g">Guardar</button>${selDist(tabla,x)}</div>`).join('')}
+    <div class="it nuevo">${campos({})}<button class="btn sm g">Añadir</button>${selDist(tabla,{})}</div></div></div>`;
   const pais=x=>`<select class="c_pais" style="max-width:120px">${C.paises.map(p=>opt(p.id,p.nombre,x.pais_id??1)).join('')}</select>`;
   const nombre=(x,ph)=>`<input class="c_nombre" placeholder="${ph}" value="${esc(x.nombre)}">`;
-  $('vista').innerHTML=`<p class="note" style="margin-bottom:12px">${esAdmin?'Edita el nombre y pulsa Guardar, o añade nuevos al final de cada lista.':'Solo lectura con tu perfil.'}</p><div class="mini">
+  $('vista').innerHTML=`<p class="note" style="margin-bottom:12px">${esAdmin?'Edita el nombre y pulsa Guardar, o añade nuevos al final de cada lista. Cada grupo y cada red solo lo ven los distribuidores marcados (y los administradores); al poner un taller en un grupo o red, su distribuidor se marca solo.':'Solo lectura con tu perfil.'}</p><div class="mini">
     ${bloque('e_zonas','Zonas','zonas',C.zonas,x=>pais(x)+nombre(x,'Nueva zona'))}
     ${bloque('e_gdist','Grupos de distribución','grupos_distribucion',C.gdist,x=>nombre(x,'Nuevo grupo de distribución')+pais(x))}
     ${bloque('e_gtall','Grupos de talleres','grupos_talleres',C.gtall,x=>nombre(x,'Nuevo grupo de talleres')+pais(x))}
@@ -567,8 +578,18 @@ function vEstructura(){
       b.onclick=async()=>{const fila={nombre:it.querySelector('.c_nombre').value.trim(),pais_id:+it.querySelector('.c_pais').value};
         if(it.querySelector('.c_entidad'))fila.entidad=it.querySelector('.c_entidad').value.trim()||null;
         if(!fila.nombre){toast('Escribe un nombre',true);return}
-        const r=it.dataset.id?await db.from(tabla).update(fila).eq('id',it.dataset.id):await db.from(tabla).insert(fila);
-        if(r.error)return fallo(r.error);toast('Guardado');await cargarTodo();vEstructura();};});
+        let gid=it.dataset.id,r;
+        if(gid)r=await db.from(tabla).update(fila).eq('id',gid);else{gid=crypto.randomUUID();r=await db.from(tabla).insert({...fila,id:gid})}
+        if(r.error)return fallo(r.error);
+        const cd=it.querySelector('.c_dist');
+        if(cd){const antes=distDe(tabla,{id:gid}),desp=[...cd.querySelectorAll('input:checked')].map(i=>i.value);
+          try{if(tabla==='grupos_talleres')await sincronizar('grupo_talleres_distribuidores','grupo_id',gid,'distribuidor_id',antes,desp);
+            else if(tabla==='redes')await sincronizar('red_distribuidores','red_id',gid,'distribuidor_id',antes,desp);
+            else if(tabla==='grupos_distribucion'){
+              for(const d of antes.filter(x=>!desp.includes(x))){const q=await db.from('distribuidores').update({grupo_distribucion_id:null}).eq('id',d);if(q.error)throw q.error}
+              for(const d of desp.filter(x=>!antes.includes(x))){const q=await db.from('distribuidores').update({grupo_distribucion_id:gid}).eq('id',d);if(q.error)throw q.error}}
+          }catch(e){return fallo(e)}}
+        toast('Guardado');await cargarTodo();vEstructura();};});
   }
 }
 
