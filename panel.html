@@ -101,9 +101,9 @@ const DESC={
   informes:'Informes de fidelidad', planes_accion:'Planes de acción con talleres',
   generador_ot:'Órdenes de trabajo de chapa y pintura', altas:'Altas de talleres y distribuidores',
   asignaciones:'Quién lleva cada taller y distribuidor', usuarios:'Personas y perfiles',
-  parametros:'Parámetros estructurales de GIP', articulos:'Ficha de cada referencia y su movimiento', mapa:'Dónde están los talleres y las zonas de más consumo', inventario:'Stock en depósito, albaranes, recuentos y avisos de faltas'
+  parametros:'Parámetros estructurales de GIP', articulos:'Ficha de cada referencia y su movimiento', mapa:'Dónde están los talleres y las zonas de más consumo', inventario:'Stock en depósito, albaranes, recuentos y avisos de faltas', planificador:'Tablero de OT, reloj de fichaje y KPI del taller'
 };
-const LISTO={generador_ot:'generador-ot.html',consumos:'consumos.html',tarifas:'tarifas.html',articulos:'articulos.html',mapa:'mapa.html',inventario:'inventario.html',liquidaciones:'liquidaciones.html',altas:'admin.html#talleres',asignaciones:'admin.html#distribuidores',usuarios:'admin.html#usuarios',parametros:'admin.html#permisos'};
+const LISTO={generador_ot:'generador-ot.html',consumos:'consumos.html',tarifas:'tarifas.html',articulos:'articulos.html',mapa:'mapa.html',inventario:'inventario.html',liquidaciones:'liquidaciones.html',planificador:'planificador.html',altas:'admin.html#talleres',asignaciones:'admin.html#distribuidores',usuarios:'admin.html#usuarios',parametros:'admin.html#permisos'};
 $('salir').onclick=async()=>{await db.auth.signOut();location.replace('index.html')};
 async function contar(t,filtro){let q=db.from(t).select('*',{count:'exact',head:true});if(filtro)q=filtro(q);const{count}=await q;return count??0}
 

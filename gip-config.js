@@ -7,5 +7,5 @@ window.GIP_ROLES = {
   gestor_zona: 'Gestor de zona SW', tecnico: 'Técnico SW',
   grupo_distribucion: 'Grupo de distribución', distribuidor: 'Distribuidor',
   comercial: 'Comercial distribución', grupo_talleres: 'Grupo de talleres',
-  taller: 'Taller', pintor: 'Pintor', gestor_red: 'Gestor de red'
+  taller: 'Taller', pintor: 'Pintor', operario: 'Operario de taller (chapa o pintura)', gestor_red: 'Gestor de red'
 };

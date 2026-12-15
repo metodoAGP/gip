@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GIP · Planificador del taller</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+:root{--bg:#F6F7F9;--line:#E4E7EC;--ink:#101828;--ink2:#5B6576;--navy:#0B2545;--ok:#05603A;--okbg:#E7F6EC;--warn:#8A5300;--warnbg:#FFF4E0;--err:#9B1C1C}
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:var(--navy);color:#fff;padding:14px 28px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none}
+.brand b{font-family:'Space Grotesk',sans-serif;font-size:24px}.brand span{font-size:12px;color:#C9D6E3;display:block}
+.who{display:flex;align-items:center;gap:14px;font-size:14px}.who small{display:block;color:#9FB3C8;font-size:12px}
+.hbtn{background:transparent;border:1px solid #3B5878;color:#fff;border-radius:8px;padding:8px 14px;font:500 14px Inter,sans-serif;cursor:pointer;text-decoration:none}
+main{max-width:1680px;margin:0 auto;padding:26px 24px 60px;display:flex;flex-direction:column;gap:18px}
+h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:600}
+.sub{margin:4px 0 0;color:var(--ink2);font-size:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}
+.card h2{margin:0 0 4px;font-size:16px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.bar label,label.f{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:500;color:#344054}
+input,select,textarea{height:38px;border:1px solid #D0D5DD;border-radius:8px;padding:0 10px;font:14px Inter,sans-serif;background:#fff;color:var(--ink)}
+textarea{height:110px;padding:8px 10px;font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.btn{height:38px;border:0;border-radius:8px;background:var(--navy);color:#fff;font:600 14px Inter,sans-serif;padding:0 16px;cursor:pointer;white-space:nowrap}
+.btn.sec{background:#fff;color:var(--navy);border:1px solid #D0D5DD}.btn.sm{height:30px;padding:0 10px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.tablewrap{overflow:auto;max-height:560px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{position:sticky;top:0;background:#F9FAFB;text-align:left;font-weight:600;color:#344054;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:1}
+td{padding:6px 10px;border-bottom:1px solid #F0F2F5;vertical-align:middle}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.click{cursor:pointer}tr.click:hover td{background:#F5F8FC}
+td input.p{width:90px;height:30px;text-align:right}
+.muted{color:var(--ink2)}.note{font-size:12px;color:var(--ink2);margin:0}
+.chip{display:inline-block;font-size:11px;font-weight:600;border-radius:6px;padding:2px 8px;background:#E6EDF5;color:var(--navy)}
+.dto{font-size:11px;color:var(--ok)}.dto.neg{color:var(--err)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;font-size:14px;z-index:30;max-width:90%}
+.toast.err{background:var(--err)}
+.msg{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:16px;font-size:15px}
+.empty{color:var(--ink2);text-align:center;padding:20px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;font:500 14px Inter,sans-serif;color:var(--ink2);cursor:pointer}
+.tabs button.on{color:var(--navy);border-bottom-color:var(--navy);font-weight:600}
+.flex{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+/* Tablero */
+.board{display:flex;gap:10px;overflow-x:auto;padding-bottom:10px;align-items:flex-start}
+.col{flex:0 0 232px;background:#EEF1F5;border-radius:12px;display:flex;flex-direction:column;max-height:calc(100vh - 250px);min-height:200px}
+.col.drop{outline:2px dashed #2F6FB0;outline-offset:-2px}
+.colh{padding:10px 12px 8px;display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.colh b{font-size:13px}.colh .n{font-size:12px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.colh.sobre{background:#FDECEC;border-radius:12px 12px 0 0}.colh.sobre .n{color:var(--err);font-weight:700}
+.cards{padding:0 8px 10px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;min-height:60px}
+.ot{background:#fff;border:1px solid var(--line);border-left:4px solid #2F6FB0;border-radius:10px;padding:9px 10px;font-size:12.5px;cursor:pointer;line-height:1.35}
+.ot:hover{box-shadow:0 2px 8px rgba(16,24,40,.08)}
+.ot.trabajando{border-left-color:#12B76A;background:#F3FBF6}.ot.bloq{border-left-color:#F79009;background:#FFF8EC}
+.ot.stock{border-left-color:#98A2B3;background:#F9FAFB}.ot.listo{border-left-color:#E8C547;background:#FFFBEA}
+.ot.dragging{opacity:.4}
+.ot .r1{display:flex;justify-content:space-between;gap:6px;align-items:flex-start}
+.ot .mat{font-weight:700;font-size:13.5px;letter-spacing:.02em}
+.ent{font-size:10.5px;font-weight:600;border-radius:5px;padding:1px 6px;background:#F2F4F7;color:#344054;white-space:nowrap}
+.ent.riesgo{background:#FDECEC;color:var(--err)}
+.ot .sub{color:var(--ink2)}.ot .op{margin-top:4px}.ot .op i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#98A2B3;margin-right:5px;vertical-align:middle}
+.ot.trabajando .op i{background:#12B76A}.ot .bl{color:#B54708;margin-top:3px}
+.ot .eco{margin-top:5px;padding-top:5px;border-top:1px dashed var(--line);color:#344054;font-size:11.5px;font-variant-numeric:tabular-nums}
+.ot .bas{color:#2F6FB0;font-size:11.5px}
+.ot .t{color:#98A2B3;font-size:11px;margin-top:3px}
+.leyenda{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--ink2)}.leyenda span i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+/* Panel lateral */
+.capa{position:fixed;inset:0;z-index:40}.veil{position:absolute;inset:0;background:rgba(16,24,40,.35)}
+.drawer{position:absolute;top:0;right:0;bottom:0;width:min(560px,100%);background:#fff;display:flex;flex-direction:column;box-shadow:-8px 0 24px rgba(16,24,40,.12)}
+.dh{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px}.dh h2{margin:0;font-size:17px}
+.db{padding:16px 20px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:14px}.df{padding:12px 20px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.db label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:500;color:#344054}.db input,.db select,.db textarea{width:100%}
+.db textarea{font-family:Inter,sans-serif;font-size:14px;height:64px}
+fieldset{border:1px solid var(--line);border-radius:10px;padding:10px 12px}legend{font-size:12px;font-weight:600;color:var(--ink2);padding:0 4px}
+.hist{font-size:12.5px;color:#344054;line-height:1.7}
+/* Dashboard */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px}.kpi b{display:block;font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:600;white-space:nowrap}
+.kpi span{font-size:12px;color:var(--ink2)}.kpi small{display:block;font-size:11.5px;margin-top:4px}
+.kpi small.ok{color:var(--ok)}.kpi small.mal{color:var(--err)}.kpi small.med{color:var(--warn)}
+.sect{font-size:13px;font-weight:600;color:var(--ink2);text-transform:uppercase;letter-spacing:.04em;margin:10px 0 0}
+.barra{height:8px;border-radius:4px;background:#2F6FB0;display:inline-block;vertical-align:middle}
+.consejo{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #F0F2F5;font-size:13.5px}.consejo b{color:var(--navy)}
+@media(max-width:700px){.g4{grid-template-columns:1fr 1fr}.col{flex-basis:80vw}}
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="panel.html"><img src="favicon.svg" width="40" height="40" alt=""><div><b>GIP</b><span>Gestión Integral Pintura</span></div></a>
+  <div class="who"><div id="yo"></div><a class="hbtn" href="panel.html">Mi panel</a><button class="hbtn" id="salir">Salir</button></div>
+</header>
+<main>
+  <div class="flex" style="justify-content:space-between"><div><h1>Planificador del taller</h1><p class="sub">Cada OT es una tarjeta: muévela de columna según avanza la reparación.</p></div>
+    <div class="flex"><label class="f" id="ltaller" hidden>Taller<select id="taller" style="min-width:240px"></select></label><a class="btn sec" id="bfichaje" href="fichaje.html" hidden style="display:inline-flex;align-items:center;text-decoration:none">Reloj de fichaje</a></div></div>
+  <p id="carga" class="muted">Cargando…</p>
+  <div class="msg" id="sinpermiso" hidden>Tu perfil no tiene acceso al Planificador.</div>
+  <div id="app" hidden style="display:flex;flex-direction:column;gap:16px">
+    <nav class="tabs" id="tabs"></nav>
+    <div id="vista" style="display:flex;flex-direction:column;gap:14px"></div>
+  </div>
+</main>
+<div class="capa" id="capa" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="gip-config.js"></script>
+<script>
+const $=id=>document.getElementById(id), db=window.gipDB;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(n,d=1)=>n==null||n===''||isNaN(n)?'':Number(n).toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d});
+const eur=n=>n==null?'—':fmt(n,0)+' €';
+const num=t=>{if(t==null||String(t).trim()==='')return null;const x=parseFloat(String(t).trim().replace(/\s/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.'));return isNaN(x)?null:x};
+const hoyISO=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const fcorta=d=>d?new Date(d+'T12:00').toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit'}):'';
+function toast(t,err){const d=document.createElement('div');d.className='toast'+(err?' err':'');d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),err?7000:2500)}
+$('salir').onclick=async()=>{await db.auth.signOut();location.replace('index.html')};
+
+const ESTADOS=[['stock','Stock reparaciones'],['desmontaje','Desmontaje'],['chapa','Chapa'],['prep_pintura','Preparación pintura'],['cabina','Cabina'],['montaje','Montaje'],['calidad','Control de calidad'],['acabado','Acabado']];
+const NOM=Object.fromEntries(ESTADOS.concat([['entregada','Entregada']]));
+const SECC={chapa:'Chapa',pintura:'Pintura',ambas:'Chapa y pintura'};
+let T=null,GESTOR=false,NIVEL=0,OTS=[],PINT={},OPS=[],CFG={},tab='tablero',filtro={q:'',op:''},verEntregadas=false;
+
+function hace(ts){if(!ts)return '';const h=(Date.now()-new Date(ts))/36e5;return h<1?'hace '+Math.max(1,Math.round(h*60))+' min':h<24?'hace '+Math.round(h)+' h':'hace '+Math.round(h/24)+' d'}
+function riesgo(o){if(!o.fecha_entrega||o.listo_entrega||o.estado==='entregada')return false;const dias=(new Date(o.fecha_entrega+'T23:59')-Date.now())/864e5;return dias<(CFG.dias_riesgo??1)}
+
+async function cargarTablero(){
+  const [t,p]=await Promise.all([db.rpc('pl_tablero',{p_taller:T}),db.rpc('pl_pintura',{p_taller:T})]);
+  if(t.error){toast(t.error.message,true);return}OTS=t.data||[];PINT={};(p.data||[]).forEach(x=>PINT[x.ot_id]=x);
+}
+async function cargarConfig(){
+  const [c,o]=await Promise.all([db.from('pl_config').select('*').eq('taller_id',T).maybeSingle(),db.rpc('pl_estado_operarios',{p_taller:T})]);
+  CFG=c.data||{};OPS=o.data||[];
+  $('bfichaje').hidden=!(CFG.fichaje_activo||!GESTOR&&OPS.some(x=>x.soy_yo));$('bfichaje').href='fichaje.html?t='+T;
+}
+function pintarTabs(){const TT=[['tablero','Tablero']].concat(GESTOR?[['dashboard','Dashboard'],['ajustes','Operarios y ajustes']]:[]);
+  $('tabs').innerHTML=TT.map(([k,t])=>`<button data-k="${k}" class="${k===tab?'on':''}">${t}</button>`).join('');
+  $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{tab=b.dataset.k;pintar()});}
+function pintar(){pintarTabs();({tablero:vTablero,dashboard:vDashboard,ajustes:vAjustes}[tab])()}
+
+/* ================= TABLERO ================= */
+function tarjeta(o){
+  const p=PINT[o.id],cls=o.trabajando?'trabajando':o.bloqueada?'bloq':o.listo_entrega?'listo':o.estado==='stock'?'stock':'';
+  const mueve=GESTOR||o.mio;
+  const op=o.trabajando?`${esc(o.trabajando)}, en marcha`:o.operario?esc(o.operario):'sin asignar';
+  return `<div class="ot ${cls}" data-id="${o.id}" draggable="${mueve}">
+    <div class="r1"><span class="mat">${esc(o.matricula||'Sin matrícula')}</span>${o.fecha_entrega?`<span class="ent ${riesgo(o)?'riesgo':''}">Entrega ${fcorta(o.fecha_entrega)}</span>`:''}</div>
+    <div class="sub">${esc([o.marca,o.modelo].filter(Boolean).join(' '))}${o.numero?` · OR ${esc(o.numero)}`:''}</div>
+    <div class="op"><i></i>${op}</div>
+    ${o.bloqueada?`<div class="bl">Bloqueada${o.motivo_bloqueo?': '+esc(o.motivo_bloqueo):''}</div>`:''}
+    ${o.listo_entrega?`<div class="bl" style="color:#8A6D00">Listo para entrega</div>`:''}
+    ${GESTOR&&(o.h_chapa!=null||o.h_pintura!=null||o.material_pintura!=null||o.recambios!=null)?`<div class="eco">Ch ${fmt(o.h_chapa)} h · Pi ${fmt(o.h_pintura)} h · Mat ${eur(o.material_pintura)} · Rec ${eur(o.recambios)}</div>`:''}
+    ${p?`<div class="bas">Báscula: ${fmt(p.litros,2)} L${GESTOR?' · '+fmt(p.coste,0)+' €':''}</div>`:''}
+    <div class="t">${o.estado==='entregada'?'Entregada '+hace(o.entregada):NOM[o.estado]+' '+hace(o.estado_desde)}</div></div>`;
+}
+function vTablero(){
+  const q=filtro.q.toLowerCase().trim();
+  const vis=OTS.filter(o=>(!q||[o.matricula,o.numero,o.marca,o.modelo,o.cliente].join(' ').toLowerCase().includes(q))&&(!filtro.op||o.operario_id===filtro.op));
+  const cols=ESTADOS.concat(verEntregadas?[['entregada','Entregadas (30 días)']]:[]);
+  const cap={cabina:CFG.cabinas,chapa:CFG.puestos_chapa};
+  $('vista').innerHTML=`<div class="card"><div class="flex" style="justify-content:space-between">
+      <div class="flex"><input id="fq" placeholder="Buscar matrícula, OR, marca…" style="width:230px" value="${esc(filtro.q)}">
+        <select id="fop"><option value="">Todos los operarios</option>${OPS.map(o=>`<option value="${o.operario_id}" ${filtro.op===o.operario_id?'selected':''}>${esc(o.nombre)}</option>`).join('')}</select>
+        <label style="flex-direction:row;display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="fent" style="height:auto" ${verEntregadas?'checked':''}> Ver entregadas</label></div>
+      <div class="flex">${GESTOR?'<button class="btn" id="nueva">+ Nueva OT</button>':''}</div></div>
+    <div class="leyenda" style="margin-top:10px"><span><i style="background:#12B76A"></i>Alguien trabajando</span><span><i style="background:#2F6FB0"></i>Lista, sin operario trabajando</span><span><i style="background:#F79009"></i>Bloqueada</span><span><i style="background:#98A2B3"></i>En stock</span><span><i style="background:#E8C547"></i>Lista para entrega</span><span><i style="background:var(--err)"></i>Entrega en riesgo</span></div></div>
+    <div class="board">${cols.map(([k,t])=>{const lst=vis.filter(o=>o.estado===k).sort((a,b)=>a.orden-b.orden||new Date(a.estado_desde)-new Date(b.estado_desde));
+      const sobre=cap[k]!=null&&cap[k]!==''&&lst.length>cap[k];
+      return `<div class="col" data-e="${k}"><div class="colh ${sobre?'sobre':''}" title="${sobre?'Más coches que '+(k==='cabina'?'cabinas':'puestos de chapa')+' ('+cap[k]+'): posible cuello de botella':''}"><b>${t}</b><span class="n">${lst.length}${cap[k]?' / '+cap[k]:''}</span></div>
+        <div class="cards">${lst.map(tarjeta).join('')}</div></div>`}).join('')}</div>`;
+  $('fq').oninput=()=>{filtro.q=$('fq').value;const c=$('fq').selectionStart;vTablero();$('fq').focus();$('fq').setSelectionRange(c,c)};
+  $('fop').onchange=()=>{filtro.op=$('fop').value;vTablero()};$('fent').onchange=()=>{verEntregadas=$('fent').checked;vTablero()};
+  if($('nueva'))$('nueva').onclick=()=>fichaOT(null);
+  $('vista').querySelectorAll('.ot').forEach(c=>{c.onclick=()=>fichaOT(OTS.find(o=>o.id===c.dataset.id));
+    c.ondragstart=e=>{e.dataTransfer.setData('text/plain',c.dataset.id);c.classList.add('dragging')};c.ondragend=()=>c.classList.remove('dragging')});
+  $('vista').querySelectorAll('.col').forEach(col=>{
+    col.ondragover=e=>{e.preventDefault();col.classList.add('drop')};col.ondragleave=()=>col.classList.remove('drop');
+    col.ondrop=async e=>{e.preventDefault();col.classList.remove('drop');const id=e.dataTransfer.getData('text/plain');const o=OTS.find(x=>x.id===id);if(!o)return;
+      // posición: debajo de la tarjeta sobre la que se suelta
+      const cards=[...col.querySelectorAll('.ot')].filter(x=>x.dataset.id!==id);let orden=Date.now()/1000;
+      const sob=cards.find(x=>{const r=x.getBoundingClientRect();return e.clientY<r.top+r.height/2});
+      if(sob){const a=OTS.find(x=>x.id===sob.dataset.id);const i=cards.indexOf(sob);const prev=i>0?OTS.find(x=>x.id===cards[i-1].dataset.id):null;orden=prev?(Number(prev.orden)+Number(a.orden))/2:Number(a.orden)-1}
+      await mover(o,col.dataset.e,orden)}});
+}
+async function mover(o,estado,orden){
+  if(estado==='entregada'&&!GESTOR){toast('Solo el gestor entrega las OT',true);return}
+  const prev={estado:o.estado,orden:o.orden};o.estado=estado;o.orden=orden;o.estado_desde=prev.estado!==estado?new Date().toISOString():o.estado_desde;vTablero();
+  const {error}=await db.rpc('pl_mover',{p_ot:o.id,p_estado:estado,p_orden:orden});
+  if(error){Object.assign(o,prev);vTablero();toast(error.message,true);return}
+  if(prev.estado!==estado)toast(`${o.matricula||'OT'} → ${NOM[estado]}`);
+}
+
+/* ---- Ficha de la OT ---- */
+function abrir(titulo,html,pie){$('capa').hidden=false;$('capa').innerHTML=`<div class="veil" id="veil"></div><aside class="drawer"><div class="dh"><h2>${titulo}</h2><button class="btn sec sm" id="cerrar">Cerrar</button></div><div class="db" id="dbody">${html}</div><div class="df">${pie||''}</div></aside>`;
+  $('cerrar').onclick=cerrar;$('veil').onclick=cerrar}
+function cerrar(){$('capa').hidden=true;$('capa').innerHTML=''}
+async function fichaOT(o){
+  const nueva=!o;o=o||{estado:'stock',fecha_entrada:hoyISO()};const ed=GESTOR;const p=PINT[o.id];
+  const dis=ed?'':'disabled';
+  const opsel=`<option value="">— sin asignar —</option>`+OPS.map(x=>`<option value="${x.operario_id}" ${o.operario_id===x.operario_id?'selected':''}>${esc(x.nombre)} · ${SECC[x.seccion]}</option>`).join('');
+  abrir(nueva?'Nueva OT':esc(o.matricula||'OT')+(o.numero?` <span class="muted" style="font-weight:400">· OR ${esc(o.numero)}</span>`:''),`
+    <div class="g2"><label>Nº de OR <small class="muted">el mismo que se teclea en la báscula</small><input id="o_num" value="${esc(o.numero)}" ${dis}></label><label>Matrícula<input id="o_mat" value="${esc(o.matricula)}" ${dis} style="text-transform:uppercase"></label>
+      <label>Marca<input id="o_mar" value="${esc(o.marca)}" ${dis}></label><label>Modelo<input id="o_mod" value="${esc(o.modelo)}" ${dis}></label>
+      ${ed?`<label>Cliente / compañía<input id="o_cli" value="${esc(o.cliente)}"></label>`:''}
+      <label>Estado<select id="o_est" ${GESTOR||o.mio?'':'disabled'}>${ESTADOS.concat(GESTOR?[['entregada','Entregada']]:[]).map(([k,t])=>`<option value="${k}" ${o.estado===k?'selected':''}>${t}</option>`).join('')}</select></label>
+      <label>Operario asignado<select id="o_op" ${dis}>${opsel}</select></label>
+      <label>Fecha de entrada<input type="date" id="o_fen" value="${o.fecha_entrada||''}" ${dis}></label><label>Fecha de entrega<input type="date" id="o_fsa" value="${o.fecha_entrega||''}" ${dis}></label></div>
+    ${ed?`<fieldset><legend>Facturación de la OT</legend><div class="g4">
+      <label>Horas chapa<input id="o_hc" inputmode="decimal" value="${o.h_chapa!=null?fmt(o.h_chapa,2):''}"></label><label>Horas pintura<input id="o_hp" inputmode="decimal" value="${o.h_pintura!=null?fmt(o.h_pintura,2):''}"></label>
+      <label>Material pintura €<input id="o_mp" inputmode="decimal" value="${o.material_pintura!=null?fmt(o.material_pintura,2):''}"></label><label>Recambios €<input id="o_re" inputmode="decimal" value="${o.recambios!=null?fmt(o.recambios,2):''}"></label></div>
+      <p class="note" style="margin-top:8px" id="o_ref"></p></fieldset>`:''}
+    ${p?`<fieldset><legend>Pintura pesada en la báscula (OR ${esc(o.numero)})</legend><div class="hist">${p.pesadas} pesadas · <b>${fmt(p.litros,2)} L RFU</b>${ed?` · coste a tarifa <b>${fmt(p.coste,2)} €</b>`:''} · última ${new Date(p.ultima).toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}
+      ${ed&&o.material_pintura!=null?`<br>Margen de pintura: <b>${fmt(o.material_pintura-p.coste,2)} €</b> (${o.material_pintura?fmt((1-p.coste/o.material_pintura)*100,0):'—'} % sobre lo facturado)${o.h_pintura?` · ${fmt(p.litros/o.h_pintura,2)} L por hora de pintura`:''}`:''}</div></fieldset>`
+      :(!nueva?`<p class="note">Sin pesadas en la báscula con el nº de encargo «${esc(o.numero||'—')}». Comprueba que el pintor teclea el mismo nº de OR.</p>`:'')}
+    <div class="g2"><label style="flex-direction:row;display:flex;gap:8px;align-items:center;font-size:13.5px"><input type="checkbox" id="o_blq" style="height:auto;width:auto" ${o.bloqueada?'checked':''} ${dis}> Bloqueada</label>
+      <label style="flex-direction:row;display:flex;gap:8px;align-items:center;font-size:13.5px"><input type="checkbox" id="o_lis" style="height:auto;width:auto" ${o.listo_entrega?'checked':''} ${dis}> Lista para entrega</label></div>
+    <label>Motivo del bloqueo<input id="o_mot" value="${esc(o.motivo_bloqueo)}" placeholder="p. ej. falta recambio, pendiente de perito" ${dis}></label>
+    <label>Notas<textarea id="o_not" ${dis}>${esc(o.notas)}</textarea></label>
+    ${!nueva&&GESTOR?'<fieldset><legend>Historial</legend><div class="hist" id="o_hist">Cargando…</div></fieldset>':''}`,
+    `<div class="flex">${!nueva&&GESTOR?'<button class="btn sec sm" id="o_del">Borrar OT</button>':''}${!nueva&&GESTOR&&o.estado!=='entregada'?'<button class="btn sec sm" id="o_ent">Entregar</button>':''}</div>
+     <div class="flex">${GESTOR||o.mio?'<button class="btn" id="o_ok">Guardar</button>':'<span class="note">Solo puedes mover tus OT</span>'}</div>`);
+  const ref=()=>{if(!$('o_ref'))return;const hc=num($('o_hc').value),hp=num($('o_hp').value),mp=num($('o_mp').value),re=num($('o_re').value),ph=CFG.precio_hora;
+    const t=[];if(hc&&re!=null)t.push(`Recambios ${fmt(re/hc,0)} € por hora de chapa (óptimo 50 €)`);if(hp&&mp!=null)t.push(`Material ${fmt(mp/hp,0)} € por hora de pintura (óptimo 28 €)`);
+    if(ph&&(hc||hp))t.push(`Mano de obra ${fmt(((hc||0)+(hp||0))*ph,0)} € a ${fmt(ph,0)} €/h`);$('o_ref').textContent=t.join(' · ')};
+  ['o_hc','o_hp','o_mp','o_re'].forEach(i=>$(i)&&($(i).oninput=ref));ref();
+  if($('o_hist')){const [m,i]=await Promise.all([db.from('pl_movimientos').select('de,a,momento').eq('ot_id',o.id).order('momento'),db.from('pl_imputaciones').select('operario_id,fase,inicio,fin').eq('ot_id',o.id).order('inicio')]);
+    const nomOp=id=>(OPS.find(x=>x.operario_id===id)||{}).nombre||'Operario';
+    const ev=(m.data||[]).map(x=>({t:x.momento,txt:x.de?`${NOM[x.de]||x.de} → <b>${NOM[x.a]||x.a}</b>`:`Alta en <b>${NOM[x.a]||x.a}</b>`})).concat((i.data||[]).map(x=>({t:x.inicio,txt:`${esc(nomOp(x.operario_id))} trabaja en ${NOM[x.fase]||x.fase}: ${x.fin?fmt((new Date(x.fin)-new Date(x.inicio))/36e5,2)+' h':'en marcha'}`})))
+      .sort((a,b)=>new Date(a.t)-new Date(b.t));
+    $('o_hist').innerHTML=ev.map(e=>`${new Date(e.t).toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})} · ${e.txt}`).join('<br>')||'Sin movimientos'}
+  if($('o_ok'))$('o_ok').onclick=async()=>{
+    if(!GESTOR){const e=$('o_est').value;if(e!==o.estado)await mover(o,e,Date.now()/1000);cerrar();return}
+    const f={numero:$('o_num').value.trim()||null,matricula:$('o_mat').value.trim().toUpperCase()||null,marca:$('o_mar').value.trim()||null,modelo:$('o_mod').value.trim()||null,cliente:$('o_cli').value.trim()||null,
+      estado:$('o_est').value,operario_id:$('o_op').value||null,fecha_entrada:$('o_fen').value||null,fecha_entrega:$('o_fsa').value||null,
+      h_chapa:num($('o_hc').value),h_pintura:num($('o_hp').value),material_pintura:num($('o_mp').value),recambios:num($('o_re').value),
+      bloqueada:$('o_blq').checked,motivo_bloqueo:$('o_mot').value.trim()||null,listo_entrega:$('o_lis').checked,notas:$('o_not').value.trim()||null};
+    if(!f.matricula&&!f.numero){toast('Pon al menos la matrícula o el nº de OR',true);return}
+    $('o_ok').disabled=true;
+    const r=nueva?await db.from('pl_ots').insert({...f,id:crypto.randomUUID(),taller_id:T,orden:Date.now()/1000}):await db.from('pl_ots').update(f).eq('id',o.id);
+    $('o_ok').disabled=false;if(r.error){toast('No se ha guardado: '+r.error.message,true);return}
+    toast(nueva?'OT creada':'Guardado');cerrar();await cargarTablero();vTablero();};
+  if($('o_ent'))$('o_ent').onclick=async()=>{await mover(o,'entregada',Date.now()/1000);cerrar()};
+  if($('o_del'))$('o_del').onclick=async()=>{const b=$('o_del');if(!b.dataset.ok){b.dataset.ok=1;b.textContent='¿Seguro? Pulsa otra vez';return}
+    const {error}=await db.from('pl_ots').delete().eq('id',o.id);if(error){toast(error.message,true);return}toast('OT borrada');cerrar();await cargarTablero();vTablero()};
+}
+
+/* ================= DASHBOARD ================= */
+let per='mes';
+function rango(){const d=new Date(),y=d.getFullYear(),m=d.getMonth(),iso=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
+  if(per==='mes')return [iso(new Date(y,m,1)),iso(d)];if(per==='ant')return [iso(new Date(y,m-1,1)),iso(new Date(y,m,0))];
+  if(per==='tri')return [iso(new Date(y,m-2,1)),iso(d)];if(per==='ano')return [iso(new Date(y,0,1)),iso(d)];return [$('kd')?.value||iso(new Date(y,m,1)),$('kh')?.value||iso(d)]}
+function sem(v,opt,tol=.1,mayorMejor=true){if(v==null||!isFinite(v))return '';const r=v/opt;const ok=mayorMejor?r>=1-tol:r<=1+tol,med=mayorMejor?r>=1-2*tol:r<=1+2*tol;return ok?'ok':med?'med':'mal'}
+async function vDashboard(){
+  const [d,h]=rango();
+  $('vista').innerHTML=`<div class="card"><div class="flex"><span class="seg" style="display:inline-flex;background:#F2F4F7;border-radius:10px;padding:3px;gap:2px" id="per">
+    ${[['mes','Este mes'],['ant','Mes anterior'],['tri','Últimos 3 meses'],['ano','Este año'],['lib','Fechas']].map(([k,t])=>`<button class="btn sm ${per===k?'':'sec'}" data-p="${k}">${t}</button>`).join('')}</span>
+    <span id="lib" ${per==='lib'?'':'hidden'}><input type="date" id="kd" value="${d}"> – <input type="date" id="kh" value="${h}"> <button class="btn sec sm" id="kap">Aplicar</button></span>
+    <span class="note">${new Date(d+'T12:00').toLocaleDateString('es-ES')} – ${new Date(h+'T12:00').toLocaleDateString('es-ES')} · OT entregadas en el periodo</span></div></div><div id="kres"><p class="muted">Calculando…</p></div>`;
+  $('per').querySelectorAll('button').forEach(b=>b.onclick=()=>{per=b.dataset.p;vDashboard()});if($('kap'))$('kap').onclick=vDashboard;
+  const {data:k,error}=await db.rpc('pl_kpis',{p_taller:T,p_desde:d,p_hasta:h});if(error){$('kres').innerHTML=`<div class="msg">${esc(error.message)}</div>`;return}
+  const hc=+k.h_chapa,hp=+k.h_pintura,hf=hc+hp,ph=+k.precio_hora||null,mo=ph?hf*ph:null,rec=+k.recambios,mat=+k.material,tot=(mo||0)+rec+mat;
+  const pct=(a,b)=>b?a/b:null,P=x=>x==null?'—':fmt(x*100,0)+' %';
+  const rend=k.fichaje?pct(hf,+k.comprado):null,prod=k.fichaje?pct(+k.invertido,+k.presencia):null,efi=k.fichaje?pct(hf,+k.invertido):null,abs=k.fichaje&&+k.comprado?Math.max(0,1-(+k.presencia)/(+k.comprado)):null;
+  const kpi=(v,l,nota,cls)=>`<div class="kpi"><b>${v}</b><span>${l}</span>${nota?`<small class="${cls||''}">${nota}</small>`:''}</div>`;
+  const rh=hc?rec/hc:null,mh=hp?mat/hp:null,hr=+k.ots?hf/+k.ots:null;
+  const margen=+k.ots_con_bascula?(+k.material_con_bascula)-(+k.coste_pintura):null;
+  const fases=ESTADOS.filter(([e])=>k.fases[e]!=null),maxf=Math.max(1,...fases.map(([e])=>+k.fases[e]));
+  const consejos=[];
+  if(rend!=null&&rend<.85)consejos.push(['Rendimiento',`Estás al ${P(rend)} (recomendable 85 %). Revisa qué columnas acumulan coches y cuánto tiempo se paran: ahí se pierden horas.`]);
+  if(efi!=null&&efi<.9)consejos.push(['Eficiencia',`Se factura menos de lo que se trabaja (${P(efi)}). Compara las horas tasadas con las imputadas por OT y revisa los retrabajos.`]);
+  if(prod!=null&&prod<.85)consejos.push(['Productividad',`Solo el ${P(prod)} de la presencia se imputa a OT. Asegúrate de que todos fichan las OT y revisa esperas por recambio o cabina.`]);
+  if(rh!=null&&rh<45)consejos.push(['Recambios',`${fmt(rh,0)} € por hora de chapa (óptimo 50 €). Revisa si se sustituye lo suficiente o si hay recambio que no se factura.`]);
+  if(mh!=null&&mh<25)consejos.push(['Material de pintura',`${fmt(mh,0)} € por hora de pintura (óptimo 28 €). Comprueba que el material de cada OT se factura según baremo.`]);
+  if(margen!=null&&margen<0)consejos.push(['Margen de pintura',`El material facturado no cubre el coste real de la báscula (${fmt(margen,0)} €). Revisa las OT con más litros.`]);
+  if(+k.a_tiempo<.8)consejos.push(['Plazos',`Solo el ${P(+k.a_tiempo)} de las OT se entregó en fecha. Usa la etiqueta de entrega para priorizar.`]);
+  const cuello=fases.sort((a,b)=>k.fases[b[0]]-k.fases[a[0]])[0];if(cuello&&+k.fases[cuello[0]]>24)consejos.push(['Cuello de botella',`Donde más tiempo pasan los coches es en ${cuello[1]} (${fmt(+k.fases[cuello[0]]/24,1)} días de media).`]);
+  $('kres').innerHTML=`<div class="sect">Facturación</div><div class="kpis">
+    ${kpi(fmt(+k.ots,0),'OT entregadas')}${kpi(fmt(hf,1)+' h','Horas facturadas',`Chapa ${fmt(hc,1)} h · Pintura ${fmt(hp,1)} h`)}${kpi(mo!=null?eur(mo):'—','Mano de obra',ph?`a ${fmt(ph,0)} €/h`:'Pon el precio hora en Ajustes')}
+    ${kpi(eur(rec),'Recambios')}${kpi(eur(mat),'Material de pintura')}${kpi(eur(tot),'Total facturado')}</div>
+  <div class="sect">Método AGP: valores frente al óptimo</div><div class="kpis">
+    ${kpi(rh!=null?fmt(rh,0)+' €':'—','Recambios por hora de chapa','Óptimo 50 €',sem(rh,50))}${kpi(mh!=null?fmt(mh,0)+' €':'—','Material por hora de pintura','Óptimo 28 €',sem(mh,28))}
+    ${kpi(hr!=null?fmt(hr,1)+' h':'—','Horas por reparación','Óptimo 10 h (5,5 + 4,5)',sem(hr,10,.15))}
+    ${kpi(tot?`${fmt((mo||0)/tot*100,0)} / ${fmt(rec/tot*100,0)} / ${fmt(mat/tot*100,0)}`:'—','Peso MO / Recambios / Material (%)','Óptimo 40 / 45 / 15')}</div>
+  <div class="sect">Mano de obra ${k.fichaje?'':'<span style="text-transform:none;font-weight:400">· activa el reloj de fichaje en Ajustes para medirla</span>'}</div><div class="kpis">
+    ${kpi(fmt(+k.comprado,0)+' h','Tiempo comprado',`${k.operarios} operarios × ${k.dias_laborables} días × ${fmt(+k.horas_jornada,0)} h`)}
+    ${k.fichaje?kpi(fmt(+k.presencia,0)+' h','Tiempo de presencia')+kpi(fmt(+k.invertido,0)+' h','Tiempo invertido en OT',`Chapa ${fmt(+k.invertido_chapa,0)} h · Pintura ${fmt(+k.invertido_pintura,0)} h`):''}
+    ${kpi(P(rend),'Rendimiento','Facturado / comprado · recomendable 85 %',sem(rend,.85))}
+    ${k.fichaje?kpi(P(abs),'Absentismo','Ausencia / comprado',abs==null?'':abs<=.05?'ok':abs<=.1?'med':'mal')+kpi(P(prod),'Productividad','Invertido / presencia',sem(prod,.9))+kpi(P(efi),'Eficiencia','Facturado / invertido',sem(efi,1)):''}</div>
+  <div class="sect">Pintura según la báscula</div><div class="kpis">
+    ${kpi(fmt(+k.litros,1)+' L','Litros RFU pesados',`${k.ots_con_bascula} de ${k.ots} OT con pesadas`)}${kpi(eur(+k.coste_pintura),'Coste real de la pintura','A la tarifa del taller')}
+    ${kpi(margen!=null?eur(margen):'—','Margen de pintura',margen!=null&&+k.material_con_bascula?fmt(margen/(+k.material_con_bascula)*100,0)+' % sobre lo facturado':'',margen==null?'':margen>0?'ok':'mal')}
+    ${kpi(hp&&+k.litros?fmt(+k.litros/hp,2)+' L':'—','Litros por hora de pintura')}</div>
+  <div class="sect">Plazos y flujo</div><div class="kpis">${kpi(k.ciclo_dias!=null?fmt(+k.ciclo_dias,1)+' días':'—','Ciclo medio','De la entrada a la entrega')}${kpi(k.a_tiempo!=null?P(+k.a_tiempo):'—','Entregadas en fecha','',k.a_tiempo==null?'':+k.a_tiempo>=.9?'ok':+k.a_tiempo>=.75?'med':'mal')}
+    ${kpi(fmt(Object.values(k.en_curso).reduce((a,b)=>a+b,0),0),'OT en curso ahora',ESTADOS.filter(([e])=>k.en_curso[e]).map(([e,t])=>`${t} ${k.en_curso[e]}`).join(' · '))}</div>
+  <div class="card"><h2>Tiempo medio en cada estado</h2><p class="note" style="margin-bottom:10px">Horas que pasan de media las OT entregadas en cada columna: la más larga es tu cuello de botella.</p>
+    ${ESTADOS.filter(([e])=>k.fases[e]!=null).map(([e,t])=>`<div class="flex" style="margin:6px 0"><span style="width:160px;font-size:13px">${t}</span><span class="barra" style="width:${Math.max(3,+k.fases[e]/maxf*420)}px"></span><span style="font-size:13px;font-variant-numeric:tabular-nums">${+k.fases[e]>=24?fmt(+k.fases[e]/24,1)+' días':fmt(+k.fases[e],1)+' h'}</span></div>`).join('')||'<p class="note">Aún no hay OT entregadas en el periodo.</p>'}</div>
+  <div class="card"><h2>Consejos para mejorar</h2>${consejos.map(([a,b])=>`<div class="consejo"><b>${a}</b><span>${b}</span></div>`).join('')||'<p class="note">Todos los indicadores disponibles están en valores buenos para el periodo.</p>'}</div>`;
+}
+
+/* ================= OPERARIOS Y AJUSTES ================= */
+async function vAjustes(){
+  const [ops,us]=await Promise.all([db.from('pl_operarios').select('*').eq('taller_id',T).order('nombre'),db.rpc('pl_usuarios_taller',{p_taller:T})]);
+  const O=ops.data||[],U=us.data||[];
+  $('vista').innerHTML=`<div class="card"><div class="flex" style="justify-content:space-between"><div><h2>Operarios</h2><p class="note">Chapistas y pintores. El PIN de 4 cifras sirve para fichar en la tablet del taller; si además tienen usuario de GIP (perfil «Operario de taller»), vincúlalo para que fichen desde su móvil.</p></div><button class="btn" id="nop">+ Operario</button></div>
+    <div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Nombre</th><th>Sección</th><th>PIN</th><th>Usuario para el móvil</th><th>Activo</th><th></th></tr></thead><tbody>
+    ${O.map(o=>`<tr data-id="${o.id}"><td><input class="o_n" value="${esc(o.nombre)}" style="width:170px"></td>
+      <td><select class="o_s">${Object.entries(SECC).map(([k,t])=>`<option value="${k}" ${o.seccion===k?'selected':''}>${t}</option>`).join('')}</select></td>
+      <td>${o.pin_hash?'<span class="chip">puesto</span>':'<span class="muted">sin PIN</span>'} <button class="btn sec sm o_pin">${o.pin_hash?'Cambiar':'Poner'}</button></td>
+      <td><select class="o_u"><option value="">—</option>${U.map(u=>`<option value="${u.id}" ${o.usuario_id===u.id?'selected':''}>${esc(u.nombre)}</option>`).join('')}</select></td>
+      <td><input type="checkbox" class="o_a" style="height:auto" ${o.activo?'checked':''}></td><td><button class="btn sec sm o_g">Guardar</button></td></tr>`).join('')||'<tr><td colspan="6" class="empty">Añade a tus chapistas y pintores.</td></tr>'}
+    </tbody></table></div></div>
+    <div class="card"><h2>Ajustes del taller</h2><p class="note" style="margin-bottom:10px">El nº de cabinas y de puestos de chapa marca el límite de cada columna: si hay más coches, la columna se pone en rojo (posible cuello de botella).</p>
+      <div class="bar"><label style="flex-direction:row;align-items:center;gap:6px;height:38px"><input type="checkbox" id="c_fi" style="height:auto" ${CFG.fichaje_activo?'checked':''}> Usar el reloj de fichaje</label>
+      <label>Cabinas de pintura<input id="c_ca" inputmode="numeric" value="${CFG.cabinas??''}" style="width:90px"></label>
+      <label>Puestos de chapa<input id="c_pu" inputmode="numeric" value="${CFG.puestos_chapa??''}" style="width:90px"></label>
+      <label>Horas de jornada<input id="c_hj" inputmode="decimal" value="${fmt(CFG.horas_jornada??8,1)}" style="width:90px"></label>
+      <label>Precio hora €<input id="c_ph" inputmode="decimal" value="${CFG.precio_hora!=null?fmt(CFG.precio_hora,2):''}" style="width:100px"></label>
+      <label>Días de margen de entrega<input id="c_dr" inputmode="numeric" value="${CFG.dias_riesgo??1}" style="width:90px"></label>
+      <button class="btn" id="c_ok">Guardar ajustes</button></div>
+      <p class="note" style="margin-top:10px">El reloj de fichaje es una herramienta de gestión para medir productividad y eficiencia; no sustituye al registro de jornada legal.</p></div>`;
+  $('nop').onclick=async()=>{const {error}=await db.from('pl_operarios').insert({id:crypto.randomUUID(),taller_id:T,nombre:'Nuevo operario',seccion:'chapa'});if(error){toast(error.message,true);return}vAjustes()};
+  $('vista').querySelectorAll('tr[data-id]').forEach(tr=>{const id=tr.dataset.id;
+    tr.querySelector('.o_g').onclick=async()=>{const {error}=await db.from('pl_operarios').update({nombre:tr.querySelector('.o_n').value.trim()||'Operario',seccion:tr.querySelector('.o_s').value,usuario_id:tr.querySelector('.o_u').value||null,activo:tr.querySelector('.o_a').checked}).eq('id',id);
+      if(error){toast(error.message,true);return}toast('Operario guardado');await cargarConfig()};
+    tr.querySelector('.o_pin').onclick=async()=>{const p=prompt('PIN de 4 cifras para '+tr.querySelector('.o_n').value);if(p==null)return;const {error}=await db.rpc('pl_poner_pin',{p_op:id,p_pin:p.trim()});if(error){toast(error.message,true);return}toast('PIN guardado');vAjustes()};});
+  $('c_ok').onclick=async()=>{const f={taller_id:T,fichaje_activo:$('c_fi').checked,cabinas:num($('c_ca').value),puestos_chapa:num($('c_pu').value),horas_jornada:num($('c_hj').value)??8,precio_hora:num($('c_ph').value),dias_riesgo:num($('c_dr').value)??1};
+    const {error}=await db.from('pl_config').upsert(f,{onConflict:'taller_id'});if(error){toast(error.message,true);return}toast('Ajustes guardados');await cargarConfig()};
+}
+
+/* ================= INICIO ================= */
+async function elegirTaller(){T=$('taller').value;localStorage.setItem('gipPL_taller',T);
+  const [{data:g},{data:n}]=await Promise.all([db.rpc('pl_gestor',{t:T}),db.rpc('mi_nivel',{m:'planificador'})]);GESTOR=!!g;NIVEL=n||0;
+  if(!GESTOR&&tab!=='tablero')tab='tablero';
+  await Promise.all([cargarTablero(),cargarConfig()]);pintar()}
+(async()=>{
+  const {data:{session}}=await db.auth.getSession();if(!session){location.replace('index.html');return}
+  const {data:yo}=await db.from('usuarios').select('nombre,email').eq('auth_id',session.user.id).maybeSingle();
+  $('yo').innerHTML=yo?`${esc(yo.nombre)}<small>${esc(yo.email||'')}</small>`:esc(session.user.email);
+  const {data:n}=await db.rpc('mi_nivel',{m:'planificador'});if(!n){$('carga').hidden=true;$('sinpermiso').hidden=false;return}
+  const {data:ts}=await db.from('talleres').select('id,nombre').eq('estado','activo').order('nombre');const L=ts||[];
+  if(!L.length){$('carga').textContent='No tienes ningún taller asignado.';return}
+  const pre=new URLSearchParams(location.search).get('t')||localStorage.getItem('gipPL_taller');
+  $('taller').innerHTML=L.map(t=>`<option value="${t.id}" ${t.id===pre?'selected':''}>${esc(t.nombre)}</option>`).join('');$('ltaller').hidden=L.length<2;
+  $('taller').onchange=elegirTaller;$('carga').hidden=true;$('app').hidden=false;await elegirTaller();
+  setInterval(async()=>{if(tab==='tablero'&&$('capa').hidden&&!document.hidden){await cargarTablero();if(!document.querySelector('.ot.dragging'))vTablero()}},60000);
+})();
+</script>
+</body>
+</html>
