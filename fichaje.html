@@ -92,15 +92,15 @@ function toast(t,err){const d=document.createElement('div');d.className='toast'+
 $('salir').onclick=async()=>{await db.auth.signOut();location.replace('index.html')};
 const NOM={stock:'Stock reparaciones',desmontaje:'Desmontaje',chapa:'Chapa',prep_pintura:'Preparación pintura',cabina:'Cabina',montaje:'Montaje',calidad:'Control de calidad',acabado:'Acabado'};
 const FASES={chapa:['desmontaje','chapa','montaje','calidad','acabado'],pintura:['prep_pintura','cabina'],ambas:['desmontaje','chapa','prep_pintura','cabina','montaje','calidad','acabado']};
-let T=null,GESTOR=false,OPS=[],OTS=[],cierre=null;
+let T=null,GESTOR=false,OPS=[],OTS=[],cierre=null,CICLO=true;
 const hm=ts=>ts?new Date(ts).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}):'';
 setInterval(()=>{const d=new Date();$('hora').textContent=d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});$('fecha').textContent=d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})},1000);
 
 async function cargar(){const [o,t]=await Promise.all([db.rpc('pl_estado_operarios',{p_taller:T}),db.rpc('pl_tablero',{p_taller:T})]);OPS=o.data||[];OTS=(t.data||[]).filter(x=>x.estado!=='entregada')}
 const estado=o=>o.ot_id?`<span class="est trab"><i></i>Trabajando</span>`:o.dentro?`<span class="est dentro"><i></i>Dentro desde ${hm(o.desde)}</span>`:`<span class="est"><i></i>Fuera</span>`;
-function listaOTs(o){const f=FASES[o.seccion]||FASES.ambas;const l=OTS.filter(x=>f.includes(x.estado)).sort((a,b)=>(b.operario_id===o.operario_id)-(a.operario_id===o.operario_id)||f.indexOf(a.estado)-f.indexOf(b.estado));
-  return l.length?l.map(x=>`<button data-ot="${x.id}"><span><b>${esc(x.matricula||'Sin matrícula')}</b> <span class="e">${esc([x.marca,x.modelo].filter(Boolean).join(' '))}${x.numero?' · OR '+esc(x.numero):''}</span><br><span class="e">${NOM[x.estado]}${x.operario?' · '+esc(x.operario):''}${x.bloqueada?' · bloqueada':''}</span></span><span class="e">${x.id===o.ot_id?'en marcha':'Empezar'}</span></button>`).join('')
-    :'<p class="note">No hay OT en las columnas de tu sección ('+f.map(e=>NOM[e]).join(', ')+').</p>'}
+function listaOTs(o){const f=CICLO?(FASES[o.seccion]||FASES.ambas):Object.keys(NOM);const l=OTS.filter(x=>f.includes(x.estado)).sort((a,b)=>(b.operario_id===o.operario_id)-(a.operario_id===o.operario_id)||f.indexOf(a.estado)-f.indexOf(b.estado));
+  return l.length?l.map(x=>`<button data-ot="${x.id}"><span><b>${esc(x.matricula||'Sin matrícula')}</b> <span class="e">${esc([x.marca,x.modelo].filter(Boolean).join(' '))}${x.numero?' · OR '+esc(x.numero):''}</span><br><span class="e">${CICLO?NOM[x.estado]:'Abierta'}${x.operario?' · '+esc(x.operario):''}${x.bloqueada?' · bloqueada':''}</span></span><span class="e">${x.id===o.ot_id?'en marcha':'Empezar'}</span></button>`).join('')
+    :(CICLO?'<p class="note">No hay OT en las columnas de tu sección ('+f.map(e=>NOM[e]).join(', ')+').</p>':'<p class="note">No hay órdenes de reparación abiertas.</p>')}
 
 /* ---------- Tablet del taller (sesión del gestor, PIN del operario) ---------- */
 function vTablet(){
@@ -146,11 +146,13 @@ function pintar(){GESTOR?vTablet():vYo()}
   const {data:{session}}=await db.auth.getSession();if(!session){location.replace('index.html');return}
   const {data:yo}=await db.from('usuarios').select('nombre,email').eq('auth_id',session.user.id).maybeSingle();
   $('yo').innerHTML=yo?`${esc(yo.nombre)}<small>${esc(yo.email||'')}</small>`:esc(session.user.email);
-  const {data:ts}=await db.from('talleres').select('id,nombre').eq('estado','activo').order('nombre');const L=ts||[];
+  const {data:ts}=await db.rpc('mis_talleres_nivel');const L0=ts||[];const L=L0.filter(t=>t.nivel>=3).length?L0.filter(t=>t.nivel>=3):L0;
   T=new URLSearchParams(location.search).get('t')||localStorage.getItem('gipPL_taller');if(!L.some(t=>t.id===T))T=L[0]&&L[0].id;
   if(!T){$('carga').hidden=true;$('aviso').hidden=false;$('aviso').textContent='No tienes ningún taller asignado.';return}
   $('nomtaller').textContent=(L.find(t=>t.id===T)||{}).nombre||'';$('volver').href='planificador.html?t='+T;
-  const [{data:g},{data:c}]=await Promise.all([db.rpc('pl_gestor',{t:T}),db.from('pl_config').select('fichaje_activo').eq('taller_id',T).maybeSingle()]);GESTOR=!!g;
+  const [{data:g},{data:c},{data:inf}]=await Promise.all([db.rpc('pl_gestor',{t:T}),db.from('pl_config').select('fichaje_activo').eq('taller_id',T).maybeSingle(),db.rpc('taller_info',{p_taller:T})]);GESTOR=!!g;
+  CICLO=((inf&&inf.modulos)||{}).ciclo>0;
+  if(!(((inf&&inf.modulos)||{}).planificador>0)){$('carga').hidden=true;$('aviso').hidden=false;$('aviso').textContent='El reloj de fichaje se activa con el nivel 3 · Rentabilidad.';return}
   await cargar();$('carga').hidden=true;
   if(GESTOR&&!(c&&c.fichaje_activo)){$('aviso').hidden=false;$('aviso').textContent='El reloj de fichaje no está activado para este taller. Actívalo en Planificador → Operarios y ajustes.'}
   $('app').hidden=false;pintar();

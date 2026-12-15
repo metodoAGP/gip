@@ -53,7 +53,7 @@ td input.p{width:90px;height:30px;text-align:right}
 .kpi.alerta b{color:var(--err)}.kpi.aviso b{color:var(--warn)}
 .est{display:inline-block;font-size:11px;font-weight:600;border-radius:6px;padding:2px 8px;white-space:nowrap}
 .est.ok{background:var(--okbg);color:var(--ok)}.est.reponer{background:var(--warnbg);color:var(--warn)}.est.agotado,.est.negativo,.est.sin_deposito{background:#FDECEC;color:var(--err)}
-.est.deposito{background:#E6EDF5;color:var(--navy)}.est.reposicion{background:#F2F4F7;color:#344054}
+.est.deposito{background:#E6EDF5;color:var(--navy)}.est.reposicion{background:#F2F4F7;color:#344054}.est.devolucion{background:#FDECEC;color:var(--err)}.est.ajuste{background:#FFF8EC;color:#B54708}.est.pedido{background:#EEF4FF;color:#3538CD}
 .nuevo{display:inline-block;font-size:10px;font-weight:700;background:var(--err);color:#fff;border-radius:5px;padding:1px 6px;margin-left:6px}
 .grupo{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:12px}
 .rc{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:10px}
@@ -80,7 +80,7 @@ main{max-width:1400px}
   <div class="who"><div id="yo"></div><a class="hbtn" href="panel.html">Mi panel</a><button class="hbtn" id="salir">Salir</button></div>
 </header>
 <main>
-  <div><h1>Inventario en talleres</h1><p class="sub">Pintura en depósito en cada taller: entra con los albaranes de entrega, sale con cada pesada de la báscula. GIP avisa de las faltas según el criterio de reposición.</p></div>
+  <div><h1>Inventario en talleres</h1><p class="sub">Stock de pintura en cada taller: entra con las existencias iniciales y las recepciones, sale con cada consumo, devolución o ajuste. GIP avisa de las faltas según el criterio de reposición.</p></div>
   <p id="carga" class="muted">Cargando…</p>
   <div class="msg" id="sinpermiso" hidden>Tu perfil no tiene acceso al Inventario.</div>
   <div id="app" hidden style="display:flex;flex-direction:column;gap:18px">
@@ -104,15 +104,16 @@ const hoy=()=>new Date().toISOString().slice(0,10);
 function toast(t,err){const d=document.createElement('div');d.className='toast'+(err?' err':'');d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),err?7000:3000)}
 $('salir').onclick=async()=>{await db.auth.signOut();location.replace('index.html')};
 async function todo(q){let out=[],i=0;while(true){const {data,error}=await q().range(i,i+999);if(error)throw error;out=out.concat(data);if(data.length<1000)break;i+=1000}return out}
+const TIPO={deposito:'Existencias iniciales',reposicion:'Recepción',devolucion:'Devolución',ajuste:'Ajuste',pedido:'Pedido pendiente'};
 const ESTADO={ok:'OK',reponer:'Reponer',agotado:'Agotado',negativo:'Falta albarán',sin_deposito:'Fuera del depósito',sin_movimiento:'Sin movimiento'};
 const FALTA=['reponer','agotado','negativo','sin_deposito'];
 const est=e=>`<span class="est ${e}">${ESTADO[e]||e}</span>`;
 
-let nivel=0,GEST=[],DISTS=[],TALL=[],CAT=[],ENV={},EQ=[],RES=[],CONS=new Set(),tab='avisos',AVHOY=[],TARAS={},DENSART={},esGeneral=false;
+let nivel=0,EDIT=new Set(),PREV=[],GEST=[],DISTS=[],TALL=[],CAT=[],ENV={},EQ=[],RES=[],CONS=new Set(),tab='avisos',AVHOY=[],TARAS={},DENSART={},esGeneral=false;
 const taraDe=art=>{const t=TARAS[art.articulo];return t!=null?+t:null};
 const nomT=id=>(TALL.find(t=>t.id===id)||{}).nombre||'';
 const nomD=id=>(DISTS.find(d=>d.id===id)||{}).nombre||'';
-const editable=tid=>{const t=TALL.find(x=>x.id===tid);return nivel>=2&&t&&GEST.includes(t.distribuidor_id)};
+const editable=tid=>EDIT.has(tid);
 const tallFiltrados=()=>{const d=$('fdist').value,q=$('fq').value.toLowerCase().trim();return TALL.filter(t=>(!d||t.distribuidor_id===d)&&(!q||t.nombre.toLowerCase().includes(q)))};
 
 // Sugerencia de envases para una cantidad en litros
@@ -124,7 +125,7 @@ function envases(cod,litros){const e=(ENV[cod]||[]).filter(x=>x.litros>0).sort((
 function pintarTabs(){
   const faltas=RES.filter(r=>tallFiltrados().some(t=>t.id===r.taller_id)).reduce((a,r)=>a+Number(r.reponer)+Number(r.agotadas),0);
   const ids=new Set(tallFiltrados().map(t=>t.id)),av=AVHOY.filter(a=>ids.has(a.taller_id)).length;
-  const T=[['avisos','Avisos del día'+(av?` <span class="n">${av}</span>`:'')],['stock','Stock y faltas'+(faltas?` <span class="n">${faltas}</span>`:'')],['albaranes','Albaranes'],['recuentos','Recuentos'],['criterio','Criterio de reposición']];
+  const T=[['avisos','Avisos del día'+(av?` <span class="n">${av}</span>`:'')],['stock','Stock y faltas'+(faltas?` <span class="n">${faltas}</span>`:'')],['albaranes','Entradas y salidas'],['recuentos','Recuentos'],['criterio','Criterio de reposición']];
   $('tabs').innerHTML=T.map(([k,t])=>`<button data-k="${k}" class="${k===tab?'on':''}">${t}</button>`).join('');
   $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{tab=b.dataset.k;pintar()});
 }
@@ -186,17 +187,17 @@ function vStock(){
 }
 async function detalleTaller(tid){
   const box=$('detalle');box.innerHTML='<div class="card"><p class="muted">Calculando stock…</p></div>';box.scrollIntoView({behavior:'smooth'});
-  const {data,error}=await db.rpc('inv_stock',{p_taller:tid});if(error){box.innerHTML=`<div class="card msg">${esc(error.message)}</div>`;return}
+  const [{data,error},pv]=await Promise.all([db.rpc('inv_stock',{p_taller:tid}),db.rpc('inv_previsto',{p_taller:tid})]);PREV={};(pv.data||[]).forEach(p=>PREV[p.codigo]=p);if(error){box.innerHTML=`<div class="card msg">${esc(error.message)}</div>`;return}
   const ed=editable(tid);let solo=false;const st=data||[];
   const crit=st[0]?`Criterio: avisar con menos de <b>${st[0].dias_aviso} días</b> de cobertura y reponer hasta cubrir <b>${st[0].dias_objetivo} días</b>, salvo las referencias con mínimo y máximo propios.`:'';
   const pinta=()=>{const rows=st.filter(r=>!solo||FALTA.includes(r.estado));
-    box.innerHTML=`<div class="card"><div class="flex" style="justify-content:space-between"><div><h2>${esc(nomT(tid))}</h2><p class="note">Stock = ${st.some(r=>+r.stock_inicial)?'último recuento':'depósito'} − consumo + reposiciones, contado desde ${fdate(st[0]?.desde)}. ${crit}</p></div>
+    box.innerHTML=`<div class="card"><div class="flex" style="justify-content:space-between"><div><h2>${esc(nomT(tid))}</h2><p class="note">Stock = ${st.some(r=>+r.stock_inicial)?'último recuento':'existencias iniciales'} + recepciones − devoluciones ± ajustes − consumos, contado desde ${fdate(st[0]?.desde)}. ${crit}</p></div>
       <div class="flex"><label style="flex-direction:row;display:flex;gap:6px;font-size:13px;align-items:center"><input type="checkbox" id="solo" style="height:auto" ${solo?'checked':''}> Solo faltas</label>
       <button class="btn sec sm" id="csv">Descargar pedido sugerido</button>${ed?'<button class="btn sec sm" id="nalb">Nuevo albarán</button><button class="btn sec sm" id="nrec">Hacer recuento</button>':''}</div></div>
-      <div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Código</th><th>Estado</th><th>Descripción</th><th class="n">Recuento</th><th class="n">Depósito</th><th class="n">Reposiciones</th><th class="n">Consumo</th><th class="n">Stock (L)</th>
+      <div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Código</th><th>Estado</th><th>Descripción</th><th class="n">Recuento</th><th class="n">Depósito</th><th class="n">Reposiciones</th><th class="n">Consumo</th><th class="n">Stock (L)</th><th class="n">Previsto (pedido)</th>
         <th class="n">Consumo L/día</th><th class="n">Cobertura (días)</th><th class="n">Mín. (L)</th><th class="n">Máx. (L)</th><th class="n">A reponer (L)</th><th>Sugerencia</th></tr></thead><tbody>
       ${rows.map(r=>`<tr><td><b>${esc(r.codigo)}</b></td><td>${est(r.estado)}</td><td>${esc(r.descripcion||'')}</td><td class="n">${+r.stock_inicial?fmt(r.stock_inicial,2):''}</td><td class="n">${fmt(r.deposito,2)}</td><td class="n">${fmt(r.entregado,2)}</td><td class="n">${fmt(r.pesado,2)}</td>
-        <td class="n"><b>${fmt(r.teorico,2)}</b></td><td class="n">${fmt(r.consumo_dia,3)}</td><td class="n">${r.cobertura_dias!=null?fmt(r.cobertura_dias,0):'—'}</td>
+        <td class="n"><b>${fmt(r.teorico,2)}</b></td><td class="n">${PREV[r.codigo]?`<span title="Pedido pendiente desde ${fdate(PREV[r.codigo].fecha_prevista)}">+${fmt(PREV[r.codigo].litros,2)}</span>`:''}</td><td class="n">${fmt(r.consumo_dia,3)}</td><td class="n">${r.cobertura_dias!=null?fmt(r.cobertura_dias,0):'—'}</td>
         <td class="n"><input class="mm" data-c="${esc(r.codigo)}" data-k="minimo_l" value="${r.minimo!=null?fmt(r.minimo,1):''}" ${ed?'':'disabled'}></td>
         <td class="n"><input class="mm" data-c="${esc(r.codigo)}" data-k="maximo_l" value="${r.maximo!=null?fmt(r.maximo,1):''}" ${ed?'':'disabled'}></td>
         <td class="n">${FALTA.includes(r.estado)?fmt(r.a_reponer,2):''}</td><td>${FALTA.includes(r.estado)?envases(r.codigo,+r.a_reponer):''}</td></tr>`).join('')||'<tr><td colspan="14" class="empty">Sin referencias.</td></tr>'}
@@ -218,38 +219,41 @@ async function detalleTaller(tid){
 /* ================= ALBARANES ================= */
 async function vAlbaranes(){
   const ids=tallFiltrados().map(t=>t.id);
-  $('vista').innerHTML=`<div class="card"><div class="flex" style="justify-content:space-between"><div><h2>Albaranes de entrega</h2><p class="note">Lo que el distribuidor deja en depósito en cada taller.</p></div>
-    <div class="flex">${nivel>=2&&GEST.length?'<button class="btn" id="nuevo">+ Nuevo albarán</button><button class="btn sec" id="imp">Importar de Excel</button><button class="btn sec" id="plant">⬇ Plantilla Excel</button>':''}</div></div>
+  $('vista').innerHTML=`<div class="card"><div class="flex" style="justify-content:space-between"><div><h2>Entradas y salidas de material</h2><p class="note">Existencias iniciales, recepciones, devoluciones, ajustes y pedidos pendientes. El stock sube cuando el material se recibe; un pedido pendiente solo se muestra como previsto.</p></div>
+    <div class="flex">${EDIT.size?'<button class="btn" id="nuevo">+ Nuevo movimiento</button><button class="btn sec" id="imp">Importar de Excel</button><button class="btn sec" id="plant">⬇ Plantilla Excel</button>':''}</div></div>
     <div id="form"></div><div class="tablewrap" style="margin-top:12px"><table id="talb"><tr><td class="empty">Cargando…</td></tr></table></div></div>`;
   if($('nuevo'))$('nuevo').onclick=()=>formAlbaran(null);if($('imp'))$('imp').onclick=formImportar;if($('plant'))$('plant').onclick=plantillaExcel;
-  const alb=ids.length?await todo(()=>db.from('inv_entregas').select('id,taller_id,tipo,numero,fecha,notas,inv_entrega_lineas(litros)').in('taller_id',ids).order('fecha',{ascending:false})):[];
+  const alb=ids.length?await todo(()=>db.from('inv_entregas').select('id,taller_id,tipo,estado,motivo,numero,fecha,notas,inv_entrega_lineas(litros)').in('taller_id',ids).order('fecha',{ascending:false})):[];
   $('talb').innerHTML='<thead><tr><th>Fecha</th><th>Tipo</th><th>Nº albarán</th><th>Taller</th><th class="n">Líneas</th><th class="n">Litros</th><th></th></tr></thead><tbody>'+
-    (alb.map(a=>`<tr class="click" data-id="${a.id}"><td>${fdate(a.fecha)}</td><td><span class="est ${a.tipo}">${a.tipo==='deposito'?'Depósito':'Reposición'}</span></td><td><b>${esc(a.numero||'—')}</b></td><td>${esc(nomT(a.taller_id))}</td><td class="n">${a.inv_entrega_lineas.length}</td><td class="n">${fmt(a.inv_entrega_lineas.reduce((s,l)=>s+Number(l.litros),0),2)}</td><td>${editable(a.taller_id)?`<button class="btn sec sm" data-del="${a.id}">Borrar</button>`:''}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">No hay albaranes. Empieza por el depósito de cada taller.</td></tr>')+'</tbody>';
-  $('talb').querySelectorAll('tr.click').forEach(r=>r.onclick=async e=>{if(e.target.dataset.del)return;const {data}=await db.from('inv_entrega_lineas').select('*').eq('entrega_id',r.dataset.id);
-    const a=alb.find(x=>x.id===r.dataset.id);$('form').innerHTML=`<div class="card" style="background:#F9FAFB;margin-top:12px"><h2>${a.tipo==='deposito'?'Depósito':'Albarán'} ${esc(a.numero||'')} · ${esc(nomT(a.taller_id))} · ${fdate(a.fecha)}</h2><table><thead><tr><th>Artículo</th><th>Código</th><th class="n">Envases</th><th class="n">Litros</th></tr></thead><tbody>${(data||[]).map(l=>`<tr><td>${esc(l.articulo||'')}</td><td>${esc(l.codigo_icris)}</td><td class="n">${fmt(l.envases,0)}</td><td class="n">${fmt(l.litros,2)}</td></tr>`).join('')}</tbody></table></div>`;});
+    (alb.map(a=>`<tr class="click" data-id="${a.id}"><td>${fdate(a.fecha)}</td><td><span class="est ${a.tipo}">${TIPO[a.tipo]||a.tipo}</span>${a.motivo?`<br><small class="muted">${esc(a.motivo)}</small>`:''}</td><td><b>${esc(a.numero||'—')}</b></td><td>${esc(nomT(a.taller_id))}</td><td class="n">${a.inv_entrega_lineas.length}</td><td class="n">${fmt(a.inv_entrega_lineas.reduce((s,l)=>s+Number(l.litros),0),2)}</td><td>${editable(a.taller_id)&&a.estado==='pendiente'?`<button class="btn sm" data-rec="${a.id}">Recibido</button> `:''}${editable(a.taller_id)?`<button class="btn sec sm" data-del="${a.id}">Borrar</button>`:''}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">No hay albaranes. Empieza por el depósito de cada taller.</td></tr>')+'</tbody>';
+  $('talb').querySelectorAll('[data-rec]').forEach(b=>b.onclick=async()=>{const {data,error}=await db.rpc('inv_recibir',{p_entrega:b.dataset.rec});if(error){toast(error.message,true);return}toast(data);await cargarResumen();vAlbaranes()});
+  $('talb').querySelectorAll('tr.click').forEach(r=>r.onclick=async e=>{if(e.target.dataset.del||e.target.dataset.rec)return;const {data}=await db.from('inv_entrega_lineas').select('*').eq('entrega_id',r.dataset.id);
+    const a=alb.find(x=>x.id===r.dataset.id);$('form').innerHTML=`<div class="card" style="background:#F9FAFB;margin-top:12px"><h2>${TIPO[a.tipo]||'Albarán'} ${esc(a.numero||'')} · ${esc(nomT(a.taller_id))} · ${fdate(a.fecha)}</h2><table><thead><tr><th>Artículo</th><th>Código</th><th class="n">Envases</th><th class="n">Litros</th></tr></thead><tbody>${(data||[]).map(l=>`<tr><td>${esc(l.articulo||'')}</td><td>${esc(l.codigo_icris)}</td><td class="n">${fmt(l.envases,0)}</td><td class="n">${fmt(l.litros,2)}</td></tr>`).join('')}</tbody></table></div>`;});
   $('talb').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!confirmar(b,'¿Seguro? Pulsa otra vez para borrar'))return;const {error}=await db.from('inv_entregas').delete().eq('id',b.dataset.del);if(error){toast(error.message,true);return}toast('Albarán borrado');await cargarResumen();vAlbaranes()});
 }
 function confirmar(b,txt){if(b.dataset.ok)return true;b.dataset.ok=1;b.textContent=txt;setTimeout(()=>{delete b.dataset.ok;b.textContent='Borrar'},4000);return false}
 const opcTalleres=sel=>tallFiltrados().filter(t=>editable(t.id)).map(t=>`<option value="${t.id}" ${t.id===sel?'selected':''}>${esc(t.nombre)}</option>`).join('');
 function formAlbaran(tid,tipoIni){
   const f=$('form');if(!f)return;
-  f.innerHTML=`<div class="card" style="background:#F9FAFB;margin-top:12px"><h2>Nuevo albarán</h2>
+  f.innerHTML=`<div class="card" style="background:#F9FAFB;margin-top:12px"><h2>Nuevo movimiento de material</h2>
     <div class="bar" style="margin:8px 0 12px"><label>Taller<select id="a_t" style="min-width:240px">${opcTalleres(tid)}</select></label>
-      <label>Tipo<select id="a_tipo"><option value="deposito">Depósito (al empezar con el taller)</option><option value="reposicion">Reposición</option></select></label><label>Nº albarán<input id="a_n"></label><label>Fecha<input type="date" id="a_f" value="${hoy()}"></label></div>
+      <label>Tipo<select id="a_tipo"><option value="deposito">Existencias iniciales / depósito</option><option value="reposicion">Recepción de material</option><option value="devolucion">Devolución al proveedor</option><option value="ajuste">Ajuste (rotura, caducado, error)</option><option value="pedido">Pedido pendiente de recibir</option></select></label><label>Nº albarán / pedido<input id="a_n"></label><label id="a_ml" hidden>Motivo del ajuste<input id="a_m" placeholder="p. ej. bote roto"></label><label>Fecha<input type="date" id="a_f" value="${hoy()}"></label></div>
     <datalist id="dl_art">${CAT.map(c=>`<option value="${esc(c.articulo)}">${esc(c.descripcion)}</option>`).join('')}</datalist>
     <table class="lineas"><thead><tr><th>Artículo (envase)</th><th>Descripción</th><th class="n">Envases</th><th class="n">Litros</th><th></th></tr></thead><tbody id="a_l"></tbody></table>
-    <div class="flex" style="margin-top:10px;justify-content:space-between"><button class="btn sec sm" id="a_mas">+ Línea</button><div class="flex"><span class="note" id="a_tot"></span><button class="btn sec" id="a_x">Cancelar</button><button class="btn" id="a_ok">Guardar albarán</button></div></div></div>`;
+    <div class="flex" style="margin-top:10px;justify-content:space-between"><button class="btn sec sm" id="a_mas">+ Línea</button><div class="flex"><span class="note" id="a_tot"></span><button class="btn sec" id="a_x">Cancelar</button><button class="btn" id="a_ok">Guardar</button></div></div></div>`;
   const add=()=>{const tr=document.createElement('tr');tr.innerHTML=`<td><input list="dl_art" class="art" placeholder="p. ej. 8-774/5" style="width:160px"></td><td class="d muted"></td><td class="n"><input class="env" inputmode="decimal" style="width:80px;text-align:right"></td><td class="n l"></td><td><button class="btn sec sm">×</button></td>`;
     $('a_l').appendChild(tr);tr.querySelector('button').onclick=()=>{tr.remove();tot()};tr.querySelectorAll('input').forEach(i=>i.oninput=()=>{const c=CAT.find(x=>x.articulo===tr.querySelector('.art').value.trim());
       tr.querySelector('.d').textContent=c?c.descripcion:'';const n=num(tr.querySelector('.env').value);tr.querySelector('.l').textContent=c&&n?fmt(n*c.litros,2):'';tot()});};
   const tot=()=>{let t=0;$('a_l').querySelectorAll('tr').forEach(tr=>{const c=CAT.find(x=>x.articulo===tr.querySelector('.art').value.trim());const n=num(tr.querySelector('.env').value);if(c&&n)t+=n*c.litros});$('a_tot').textContent=`Total: ${fmt(t,2)} L`};
   const tipoDef=()=>{$('a_tipo').value=tipoIni&&$('a_t').value===tid?tipoIni:(RES.some(r=>r.taller_id===$('a_t').value&&r.fecha_deposito)?'reposicion':'deposito')};
-  tipoDef();$('a_t').onchange=tipoDef;
+  const tipoUI=()=>{$('a_ml').hidden=$('a_tipo').value!=='ajuste';document.querySelectorAll('#a_l .env').forEach(i=>i.placeholder=$('a_tipo').value==='ajuste'?'-1 resta':'');$('a_tipo').title=$('a_tipo').value==='ajuste'?'Envases en negativo para restar (p. ej. -1)':''};
+  tipoDef();tipoUI();$('a_t').onchange=()=>{tipoDef();tipoUI()};$('a_tipo').onchange=tipoUI;
   for(let i=0;i<3;i++)add();$('a_mas').onclick=add;$('a_x').onclick=()=>f.innerHTML='';
-  $('a_ok').onclick=async()=>{const lineas=[];let mal=0;$('a_l').querySelectorAll('tr').forEach(tr=>{const a=tr.querySelector('.art').value.trim(),n=num(tr.querySelector('.env').value);if(!a&&!n)return;const c=CAT.find(x=>x.articulo===a);if(!c||!n){mal++;return}lineas.push({articulo:c.articulo,codigo_icris:c.codigo_icris,envases:n,litros:+(n*c.litros).toFixed(4)})});
+  $('a_ok').onclick=async()=>{const lineas=[];let mal=0;$('a_l').querySelectorAll('tr').forEach(tr=>{const a=tr.querySelector('.art').value.trim(),n=num(tr.querySelector('.env').value);if(!a&&!n)return;const c=CAT.find(x=>x.articulo===a);if(!c||!n||(n<0&&$('a_tipo').value!=='ajuste')){mal++;return}lineas.push({articulo:c.articulo,codigo_icris:c.codigo_icris,envases:n,litros:+(n*c.litros).toFixed(4)})});
     if(mal){toast('Revisa las líneas: el artículo debe estar en el portafolio y los envases ser un número',true);return}if(!lineas.length){toast('Añade al menos una línea',true);return}if(!$('a_t').value){toast('Elige el taller',true);return}
-    $('a_ok').disabled=true;const ok=await guardarAlbaran({taller_id:$('a_t').value,tipo:$('a_tipo').value,numero:$('a_n').value.trim()||null,fecha:$('a_f').value||hoy()},lineas);$('a_ok').disabled=false;
-    if(ok){toast('Albarán guardado');f.innerHTML='';await cargarResumen();vAlbaranes()}};
+    if($('a_tipo').value==='ajuste'&&!$('a_m').value.trim()){toast('Indica el motivo del ajuste',true);return}
+    $('a_ok').disabled=true;const ok=await guardarAlbaran({taller_id:$('a_t').value,tipo:$('a_tipo').value,motivo:$('a_tipo').value==='ajuste'?$('a_m').value.trim():null,numero:$('a_n').value.trim()||null,fecha:$('a_f').value||hoy()},lineas);$('a_ok').disabled=false;
+    if(ok){toast($('a_tipo').value==='pedido'?'Pedido guardado: contará en el stock cuando lo marques como recibido':'Movimiento guardado');f.innerHTML='';await cargarResumen();vAlbaranes()}};
 }
 async function guardarAlbaran(cab,lineas){const id=crypto.randomUUID();
   let r=await db.from('inv_entregas').insert({...cab,id});if(r.error){toast('No se ha guardado: '+r.error.message,true);return false}
@@ -359,7 +363,7 @@ function formImportar(){
 async function vRecuentos(){
   const ids=tallFiltrados().map(t=>t.id);
   $('vista').innerHTML=`<div class="card"><div class="flex" style="justify-content:space-between"><div><h2>Recuentos físicos</h2><p class="note">Se cuenta lo que hay en el taller y GIP lo compara con el stock teórico: la diferencia es la merma (pintura gastada sin pasar por la báscula). Se considera hecho al cierre del día.</p></div>
-    ${nivel>=2&&GEST.length?'<button class="btn" id="nuevo">+ Nuevo recuento</button>':''}</div><div id="form"></div>
+    ${EDIT.size?'<button class="btn" id="nuevo">+ Nuevo recuento</button>':''}</div><div id="form"></div>
     <div class="tablewrap" style="margin-top:12px"><table id="trec"><tr><td class="empty">Cargando…</td></tr></table></div></div>`;
   if($('nuevo'))$('nuevo').onclick=()=>formRecuento(null);
   const rec=ids.length?await todo(()=>db.from('inv_recuentos').select('id,taller_id,fecha,notas,inv_recuento_lineas(*)').in('taller_id',ids).order('fecha',{ascending:false})):[];
@@ -472,7 +476,11 @@ async function vCriterio(){
   const [g,ds,ts,eq,cat]=await Promise.all([db.rpc('mis_distribuidores_gestion'),db.from('distribuidores').select('id,nombre').order('nombre'),
     todo(()=>db.from('talleres').select('id,nombre,distribuidor_id,codigo_gip,nick,estado').order('nombre')),db.from('equivalencias').select('nombre_xml,taller_id'),
     todo(()=>db.from('catalogo').select('articulo,codigo_icris,descripcion,litros,pvr_litro,marca').not('codigo_icris','is',null).order('articulo'))]);
-  GEST=(g.data||[]).map(x=>typeof x==='string'?x:Object.values(x)[0]);DISTS=ds.data||[];TALL=ts.filter(t=>t.estado!=='rechazado');EQ=eq.data||[];
+  GEST=(g.data||[]).map(x=>typeof x==='string'?x:Object.values(x)[0]);DISTS=ds.data||[];EQ=eq.data||[];
+  const [ia,ig]=await Promise.all([db.rpc('talleres_con',{m:'inventario',n:1}),db.rpc('talleres_inv_gestion')]);
+  const ACT=new Set((ia.data||[]).map(x=>typeof x==='string'?x:Object.values(x)[0]));EDIT=new Set((ig.data||[]).map(x=>typeof x==='string'?x:Object.values(x)[0]));
+  TALL=ts.filter(t=>t.estado!=='rechazado'&&ACT.has(t.id));
+  DISTS=DISTS.filter(d=>TALL.some(t=>t.distribuidor_id===d.id));
   CAT=cat.filter(c=>c.litros>0);ENV={};CAT.forEach(c=>(ENV[c.codigo_icris]=ENV[c.codigo_icris]||[]).push(c));
   $('fdist').innerHTML=(DISTS.length>1?'<option value="">Todos</option>':'')+DISTS.map(d=>`<option value="${d.id}">${esc(d.nombre)}</option>`).join('');
   $('fdist').onchange=pintar;$('fq').oninput=pintar;

@@ -109,7 +109,7 @@ const ROLES=GIP_ROLES;
 const AMBITO={admin_general:null,admin_pais:'pais',gestor_zona:'zona',tecnico:'zona',grupo_distribucion:'grupo_distribucion',distribuidor:'distribuidor',comercial:'distribuidor',grupo_talleres:'grupo_talleres',taller:'taller',pintor:'taller',operario:'taller',gestor_red:'red'};
 const AMB_TXT={pais:'País',zona:'Zona',grupo_distribucion:'Grupo de distribución',distribuidor:'Distribuidor',grupo_talleres:'Grupo de talleres',taller:'Taller',red:'Red'};
 const TIPO_CLI={taller:'Taller',venta_color:'Venta de color'};
-let C={}, YO=null, MIS=[], esGeneral=false, esAdmin=false, puedeAlta=false, puedeAltaDist=false, tab='talleres';
+let C={}, YO=null, MIS=[], PNIV=false, esGeneral=false, esAdmin=false, puedeAlta=false, puedeAltaDist=false, tab='talleres';
 
 function idCarpeta(t){if(!t)return t;const m=String(t).match(/folders\/([\w-]+)/)||String(t).match(/[?&]id=([\w-]+)/);return (m?m[1]:String(t)).trim()}
 function toast(t,err){const d=document.createElement('div');d.className='toast'+(err?' err':'');d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),err?6000:3000)}
@@ -293,6 +293,8 @@ function fichaTaller(t,pre){
       <label class="f">Distribuidor<select id="f_dist"><option value="">—</option>${C.dists.map(d=>opt(d.id,d.nombre,t.distribuidor_id||(nuevo&&C.dists.length===1?C.dists[0].id:''))).join('')}</select></label>
       <label class="f">Comercial de la distribución<select id="f_com"></select></label>
       <label class="f">Tarifa de precios <small>sin tarifa: se valora a PVR</small><select id="f_tarifa"></select></label>
+      <label class="f">Nivel de gestión <small>${PNIV?'qué módulos tiene el taller':'lo cambia el administrador'}</small><select id="f_nivel" ${PNIV?'':'disabled'}>${[[1,'1 · Consumo'],[2,'2 · Stock'],[3,'3 · Rentabilidad'],[4,'4 · Ciclo']].map(([n,l])=>`<option value="${n}" ${(t.nivel_gestion||1)===n?'selected':''}>${l}</option>`).join('')}</select></label>
+      <p class="note full" id="f_nivel_txt" style="margin:-4px 0 4px"></p>
       <label class="f">Zona <small>si se deja vacía, la del distribuidor</small><select id="f_zona"><option value="">—</option>${C.zonas.map(z=>opt(z.id,zonaTxt(z.id),t.zona_id)).join('')}</select></label>
       <label class="f">Marca<select id="f_marca"><option value="">— (la del distribuidor)</option>${C.marcas.map(m=>opt(m.id,m.nombre,t.marca_id)).join('')}</select></label>
       <label class="f">Grupo de talleres<select id="f_grupo"><option value="">—</option>${C.gtall.map(g=>opt(g.id,g.nombre,t.grupo_talleres_id)).join('')}</select></label>
@@ -319,6 +321,7 @@ function fichaTaller(t,pre){
     const fila={nombre:v('f_nombre'),nick:v('f_nick'),cif:v('f_cif'),tipo:v('f_tipo'),distribuidor_id:v('f_dist'),comercial_id:v('f_com'),zona_id:v('f_zona'),
       marca_id:v('f_marca')?+v('f_marca'):null,grupo_talleres_id:v('f_grupo'),telefono:v('f_tel'),direccion:v('f_dir'),poblacion:v('f_pob'),provincia:v('f_prov'),codigo_postal:v('f_cp'),lat:numOrNull(v('f_lat')),lng:numOrNull(v('f_lng')),email:v('f_email'),
       tarifa_id:v('f_tarifa'),num_chapistas:v('f_ch')!=null?+v('f_ch'):null,num_pintores:v('f_pi')!=null?+v('f_pi'):null,rendimiento_pct:v('f_rend')!=null?+v('f_rend'):null,precio_hora:v('f_ph')!=null?+v('f_ph'):null};
+    if(PNIV)fila.nivel_gestion=+$('f_nivel').value;
     if(!fila.nombre)throw new Error('El nombre es obligatorio');
     if(!esAdmin&&!fila.distribuidor_id)throw new Error('Elige el distribuidor');
     if(!nickOk(fila.nick))throw new Error('El nick debe tener exactamente 6 letras');
@@ -348,6 +351,9 @@ function fichaTaller(t,pre){
     $('f_com').innerHTML='<option value="">—</option>'+us.map(u=>opt(u.id,u.nombre,t.comercial_id)).join('');
     $('f_tarifa').innerHTML='<option value="">PVR (sin tarifa)</option>'+C.tarifas.filter(x=>x.distribuidor_id===d&&(x.activo||x.id===t.tarifa_id)).map(x=>opt(x.id,(x.codigo?x.codigo+' · ':'')+x.nombre,t.tarifa_id)).join('');$('tecdist').textContent='Del distribuidor (automático): '+tecDist()+'. Marca aquí técnicos adicionales solo para este taller:'};
   $('f_dist').onchange=comerciales;comerciales();
+  const NIVTXT={1:'Consumo: consumos por reparación, producto y periodo; venta por consumo.',2:'Stock: lo anterior + existencias, recepciones, devoluciones, ajustes, recuentos y avisos.',3:'Rentabilidad: lo anterior + órdenes de reparación, fichaje y margen por reparación.',4:'Ciclo: lo anterior + tablero de fases, tiempos de ciclo y esperas.'};
+  const nivTxt=()=>{const n=+$('f_nivel').value,o=t.nivel_gestion||1;$('f_nivel_txt').textContent=NIVTXT[n]+(t.id&&n<o?' Al bajar de nivel no se borra nada: el histórico vuelve si se sube de nuevo.':'')};
+  $('f_nivel').onchange=nivTxt;nivTxt();
   potencialTaller(t);
   activarUbicacion(t);
   if(lect)document.querySelectorAll('#dbody input,#dbody select,#dbody button').forEach(e=>e.disabled=true);
@@ -615,6 +621,7 @@ async function vPermisos(){
   if(!yo){$('carga').hidden=true;$('sinpermiso').hidden=false;return}
   const {data:a}=await db.from('asignaciones').select('rol').eq('usuario_id',yo.id).eq('activo',true);
   MIS=(a||[]).map(x=>x.rol); esGeneral=MIS.includes('admin_general'); esAdmin=esGeneral||MIS.includes('admin_pais');
+  PNIV=((await db.rpc('mi_nivel',{m:'niveles'})).data||0)>=2;
   const {data:nAltas}=await db.rpc('mi_nivel',{m:'altas'});
   puedeAlta=esAdmin||nAltas>=2;
   puedeAltaDist=esAdmin||(MIS.includes('gestor_zona')&&nAltas>=2);

@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GIP · Consumos por reparación</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+:root{--bg:#F6F7F9;--line:#E4E7EC;--ink:#101828;--ink2:#5B6576;--navy:#0B2545;--ok:#05603A;--okbg:#E7F6EC;--warn:#8A5300;--warnbg:#FFF4E0;--err:#9B1C1C}
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:var(--navy);color:#fff;padding:14px 28px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none}
+.brand b{font-family:'Space Grotesk',sans-serif;font-size:24px}.brand span{font-size:12px;color:#C9D6E3;display:block}
+.who{display:flex;align-items:center;gap:14px;font-size:14px}.who small{display:block;color:#9FB3C8;font-size:12px}
+.hbtn{background:transparent;border:1px solid #3B5878;color:#fff;border-radius:8px;padding:8px 14px;font:500 14px Inter,sans-serif;cursor:pointer;text-decoration:none}
+main{max-width:1240px;margin:0 auto;padding:26px 24px 60px;display:flex;flex-direction:column;gap:18px}
+h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:600}
+.sub{margin:4px 0 0;color:var(--ink2);font-size:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}
+.card h2{margin:0 0 4px;font-size:16px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.bar label,label.f{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:500;color:#344054}
+input,select,textarea{height:38px;border:1px solid #D0D5DD;border-radius:8px;padding:0 10px;font:14px Inter,sans-serif;background:#fff;color:var(--ink)}
+textarea{height:110px;padding:8px 10px;font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.btn{height:38px;border:0;border-radius:8px;background:var(--navy);color:#fff;font:600 14px Inter,sans-serif;padding:0 16px;cursor:pointer;white-space:nowrap}
+.btn.sec{background:#fff;color:var(--navy);border:1px solid #D0D5DD}.btn.sm{height:30px;padding:0 10px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.tablewrap{overflow:auto;max-height:560px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{position:sticky;top:0;background:#F9FAFB;text-align:left;font-weight:600;color:#344054;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:1}
+td{padding:6px 10px;border-bottom:1px solid #F0F2F5;vertical-align:middle}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.click{cursor:pointer}tr.click:hover td{background:#F5F8FC}
+td input.p{width:90px;height:30px;text-align:right}
+.muted{color:var(--ink2)}.note{font-size:12px;color:var(--ink2);margin:0}
+.chip{display:inline-block;font-size:11px;font-weight:600;border-radius:6px;padding:2px 8px;background:#E6EDF5;color:var(--navy)}
+.dto{font-size:11px;color:var(--ok)}.dto.neg{color:var(--err)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;font-size:14px;z-index:30;max-width:90%}
+.toast.err{background:var(--err)}
+.msg{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:16px;font-size:15px}
+.empty{color:var(--ink2);text-align:center;padding:20px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;font:500 14px Inter,sans-serif;color:var(--ink2);cursor:pointer}
+.tabs button.on{color:var(--navy);border-bottom-color:var(--navy);font-weight:600}
+.flex{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px}.kpi b{display:block;font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:600;white-space:nowrap}.kpi span{font-size:12px;color:var(--ink2)}
+.chip{display:inline-block;font-size:11.5px;font-weight:600;border-radius:6px;padding:2px 8px;background:#F2F4F7;color:#344054}
+.chip.pendiente{background:#FFF8EC;color:#B54708}.chip.liquidado{background:#EEF4FF;color:#3538CD}.chip.facturado{background:var(--okbg);color:var(--ok)}
+.chip.manual{background:#F4EBFF;color:#6941C6}.chip.anulado{background:#FDECEC;color:var(--err)}
+tr.anulada td{color:#98A2B3;text-decoration:line-through}tr.anulada td.nl{text-decoration:none}
+tr.sub td{background:#F9FAFB;font-size:12.5px}
+.reg{background:#F9FAFB;border:1px solid var(--line);border-radius:12px;padding:14px}
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="panel.html"><img src="favicon.svg" width="40" height="40" alt=""><div><b>GIP</b><span>Gestión Integral Pintura</span></div></a>
+  <div class="who"><div id="yo"></div><a class="hbtn" href="panel.html">Mi panel</a><button class="hbtn" id="salir">Salir</button></div>
+</header>
+<main>
+  <div class="flex" style="justify-content:space-between"><div><h1>Consumos por reparación</h1><p class="sub" id="sub">Lo que se usa en cada orden de reparación, por producto y periodo.</p></div>
+    <label class="f" id="ltaller" hidden>Taller<select id="taller" style="min-width:240px"></select></label></div>
+  <p id="carga" class="muted">Cargando…</p>
+  <div class="msg" id="sinpermiso" hidden>Tu perfil no tiene acceso a los consumos.</div>
+  <div id="app" hidden style="display:flex;flex-direction:column;gap:16px">
+    <div class="card"><div class="bar">
+      <label>Desde<input type="date" id="desde"></label><label>Hasta<input type="date" id="hasta"></label>
+      <label>Nº de OR<input id="fjob" placeholder="todas" style="width:130px"></label><label>Producto<input id="fcod" placeholder="código o nombre" style="width:170px"></label>
+      <label style="flex-direction:row;align-items:center;gap:6px;height:38px"><input type="checkbox" id="fanul" style="height:auto"> Ver anulados</label>
+      <button class="btn" id="aplicar">Ver</button><button class="btn sec" id="csv">Descargar</button><button class="btn" id="nuevo" hidden>+ Registrar consumo</button></div>
+      <div id="form"></div></div>
+    <div class="kpis" id="kpis"></div>
+    <nav class="tabs" id="tabs"></nav>
+    <div class="card" id="vista"></div>
+  </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="gip-config.js"></script>
+<script>
+const $=id=>document.getElementById(id), db=window.gipDB;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(n,d=2)=>n==null||isNaN(n)?'':Number(n).toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d});
+const num=t=>{if(t==null||String(t).trim()==='')return null;const x=parseFloat(String(t).trim().replace(',','.'));return isNaN(x)?null:x};
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const fh=t=>new Date(t).toLocaleString('es-ES',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});
+function toast(t,err){const d=document.createElement('div');d.className='toast'+(err?' err':'');d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),err?7000:2800)}
+$('salir').onclick=async()=>{await db.auth.signOut();location.replace('index.html')};
+const LIQ={pendiente:'Pendiente de liquidar',liquidado:'Liquidado',facturado:'Facturado'};
+let T=null,INFO={},L=[],tab='ot',abierto=null;
+
+async function cargar(){
+  $('vista').innerHTML='<p class="muted">Cargando…</p>';
+  const {data,error}=await db.rpc('consumos_lista',{p_taller:T,p_desde:$('desde').value,p_hasta:$('hasta').value,p_job:$('fjob').value.trim()||null,p_codigo:$('fcod').value.trim()||null,p_anuladas:$('fanul').checked});
+  if(error){$('vista').innerHTML=`<div class="msg">${esc(error.message)}</div>`;return}
+  L=data||[];kpis();pintar();
+}
+function kpis(){const v=L.filter(r=>!r.anulada);const lit=v.reduce((s,r)=>s+ +r.litros,0);
+  const ors=new Set(v.map(r=>r.job_id||'—')).size, cons=new Set(v.map(r=>r.pesada_id)).size;
+  const fam={};v.forEach(r=>fam[r.familia]=(fam[r.familia]||0)+ +r.litros);
+  const k=[[fmt(lit,2)+' L','Litros consumidos'],[cons.toLocaleString('es-ES'),'Consumos (mezclas)'],[ors.toLocaleString('es-ES'),'Órdenes de reparación'],
+    [Object.entries(fam).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([f,l])=>`${esc(f)} ${fmt(l,1)}`).join(' · ')||'—','Principales familias (L)']];
+  if(INFO.venta_consumo){const p=v.filter(r=>r.estado_liq==='pendiente').reduce((s,r)=>s+ +r.litros,0),f=v.filter(r=>r.estado_liq==='facturado').reduce((s,r)=>s+ +r.litros,0);
+    k.push([fmt(p,1)+' L','Pendiente de liquidar'],[fmt(f,1)+' L','Ya facturado'])}
+  $('kpis').innerHTML=k.map(([b,s])=>`<div class="kpi"><b style="${b.length>18?'font-size:15px;white-space:normal':''}">${b}</b><span>${s}</span></div>`).join('');
+}
+function pintarTabs(){$('tabs').innerHTML=[['ot','Por reparación'],['prod','Por producto'],['det','Detalle']].map(([k,t])=>`<button class="${k===tab?'on':''}" data-k="${k}">${t}</button>`).join('');
+  $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{tab=b.dataset.k;pintar()})}
+function pintar(){pintarTabs();({ot:vOT,prod:vProd,det:vDet}[tab])()}
+function grupo(key){const g=new Map();L.filter(r=>!r.anulada).forEach(r=>{const k=key(r);if(!g.has(k))g.set(k,[]);g.get(k).push(r)});return g}
+function vOT(){const g=grupo(r=>r.job_id||'');const filas=[...g.entries()].map(([k,rs])=>({k,rs,lit:rs.reduce((s,r)=>s+ +r.litros,0),ult:rs.reduce((m,r)=>r.fecha>m?r.fecha:m,''),
+    fam:rs.reduce((o,r)=>(o[r.familia]=(o[r.familia]||0)+ +r.litros,o),{}),est:[...new Set(rs.map(r=>r.estado_liq).filter(Boolean))]})).sort((a,b)=>b.ult.localeCompare(a.ult));
+  $('vista').innerHTML=`<div class="tablewrap"><table><thead><tr><th>Nº de OR</th><th>Último consumo</th><th class="n">Mezclas</th><th>Familias (L)</th><th class="n">Litros</th>${INFO.venta_consumo?'<th>Facturación</th>':''}</tr></thead><tbody>
+    ${filas.map(f=>`<tr class="click" data-k="${esc(f.k)}"><td><b>${f.k?esc(f.k):'<span class="muted">Sin nº de OR</span>'}</b></td><td>${fh(f.ult)}</td><td class="n">${new Set(f.rs.map(r=>r.pesada_id)).size}</td>
+      <td>${Object.entries(f.fam).sort((a,b)=>b[1]-a[1]).map(([x,l])=>`${esc(x)} ${fmt(l,2)}`).join(' · ')}</td><td class="n"><b>${fmt(f.lit,3)}</b></td>
+      ${INFO.venta_consumo?`<td>${f.est.map(e=>`<span class="chip ${e}">${LIQ[e]}</span>`).join(' ')}</td>`:''}</tr>
+      ${abierto===f.k?f.rs.map(r=>`<tr class="sub"><td></td><td>${fh(r.fecha)}</td><td>${esc(r.codigo)}</td><td>${esc(r.nombre||'')} <span class="muted">· ${esc(r.familia)} · ${esc(r.operador||'')}</span></td><td class="n">${fmt(r.litros,3)}</td>${INFO.venta_consumo?'<td></td>':''}</tr>`).join(''):''}`).join('')
+      ||`<tr><td colspan="6" class="empty">Sin consumos en el periodo.</td></tr>`}</tbody></table></div>`;
+  $('vista').querySelectorAll('tr.click').forEach(tr=>tr.onclick=()=>{abierto=abierto===tr.dataset.k?null:tr.dataset.k;vOT()});
+}
+function vProd(){const g=grupo(r=>r.codigo);const filas=[...g.entries()].map(([k,rs])=>({k,n:rs[0].nombre,f:rs[0].familia,lit:rs.reduce((s,r)=>s+ +r.litros,0),ors:new Set(rs.map(r=>r.job_id)).size,c:new Set(rs.map(r=>r.pesada_id)).size})).sort((a,b)=>b.lit-a.lit);
+  $('vista').innerHTML=`<div class="tablewrap"><table><thead><tr><th>Código</th><th>Producto</th><th>Familia</th><th class="n">Mezclas</th><th class="n">OR</th><th class="n">Litros</th></tr></thead><tbody>
+    ${filas.map(f=>`<tr><td><b>${esc(f.k)}</b></td><td>${esc(f.n||'')}</td><td>${esc(f.f)}</td><td class="n">${f.c}</td><td class="n">${f.ors}</td><td class="n"><b>${fmt(f.lit,3)}</b></td></tr>`).join('')||'<tr><td colspan="6" class="empty">Sin consumos.</td></tr>'}</tbody></table></div>`}
+function vDet(){
+  $('vista').innerHTML=`<p class="note" style="margin-bottom:8px">${INFO.solo_mio?'Ves los consumos que tienes asignados: los que registras, los de tu usuario de báscula y los de tus OR.':'Anular un consumo (la mezcla completa) lo quita del consumo, del stock y de la liquidación, y guarda quién y por qué. Un consumo ya liquidado o facturado no se puede anular.'}</p>
+    <div class="tablewrap"><table><thead><tr><th>Fecha</th><th>Nº de OR</th><th>Código</th><th>Producto</th><th>Familia</th><th class="n">Litros</th><th>Origen</th>${INFO.venta_consumo?'<th>Facturación</th>':''}<th></th></tr></thead><tbody>
+    ${(()=>{const vistos=new Set();return L.slice(0,1500).map(r=>{const primera=!vistos.has(r.pesada_id);vistos.add(r.pesada_id);return {...r,primera}})})().map(r=>`<tr class="${r.anulada?'anulada':''}"><td>${fh(r.fecha)}</td><td>${esc(r.job_id||'—')}</td><td><b>${esc(r.codigo)}</b></td><td>${esc(r.nombre||'')}</td><td>${esc(r.familia)}</td><td class="n">${fmt(r.litros,3)}</td>
+      <td class="nl">${r.origen==='manual'?'<span class="chip manual">Manual</span>':'Báscula'} <span class="muted">${esc(r.operador||'')}</span>${r.anulada?`<br><span class="chip anulado">Anulado: ${esc(r.motivo||'')}</span>`:''}</td>
+      ${INFO.venta_consumo?`<td class="nl">${r.estado_liq?`<span class="chip ${r.estado_liq}">${LIQ[r.estado_liq]}</span>`:''}</td>`:''}
+      <td class="nl" style="white-space:nowrap">${!r.primera?'':r.puedo_anular?`<button class="btn sec sm" data-cor="${r.pesada_id}">Corregir</button> <button class="btn sec sm" data-an="${r.pesada_id}" title="Anula la mezcla completa">Anular</button>`:''}${r.anulada&&!INFO.solo_mio&&(INFO.modulos||{}).consumos>=2?`<button class="btn sec sm" data-res="${r.pesada_id}">Restaurar</button>`:''}</td></tr>`).join('')
+      ||'<tr><td colspan="9" class="empty">Sin consumos.</td></tr>'}</tbody></table></div>${L.length>1500?'<p class="note">Se muestran los 1.500 más recientes; filtra por OR o producto para ver el resto.</p>':''}`;
+  $('vista').querySelectorAll('[data-an]').forEach(b=>b.onclick=async()=>{const m=prompt('Motivo de la anulación');if(!m)return;const {data,error}=await db.rpc('consumo_anular',{p_pesada:+b.dataset.an,p_motivo:m});if(error){toast(error.message,true);return}toast(data);cargar()});
+  $('vista').querySelectorAll('[data-res]').forEach(b=>b.onclick=async()=>{const {data,error}=await db.rpc('consumo_restaurar',{p_pesada:+b.dataset.res});if(error){toast(error.message,true);return}toast(data);cargar()});
+  $('vista').querySelectorAll('[data-cor]').forEach(b=>b.onclick=()=>{const r=L.find(x=>x.pesada_id==b.dataset.cor);formRegistro(r)});
+}
+function formRegistro(cor){
+  const ahora=new Date();ahora.setMinutes(ahora.getMinutes()-ahora.getTimezoneOffset());
+  $('form').innerHTML=`<div class="reg" style="margin-top:12px"><h2 style="margin:0 0 4px">${cor?'Corregir consumo':'Registrar consumo'}</h2>
+    <p class="note" style="margin-bottom:10px">${cor?`Se anula el consumo original (${esc(cor.codigo)} · ${fmt(cor.litros,3)} L) y se registra este en su lugar. Las dos cosas quedan en el historial.`:'Para lo que no pasa por la báscula. Lo que se pesa en la báscula se importa solo.'}</p>
+    <div class="bar"><label>Nº de OR<input id="r_job" value="${esc(cor?cor.job_id||'':$('fjob').value)}" style="width:130px"></label>
+      <label>Fecha y hora<input type="datetime-local" id="r_f" value="${cor?new Date(new Date(cor.fecha).getTime()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16):ahora.toISOString().slice(0,16)}"></label>
+      <label>Referencia<input id="r_cod" list="r_dl" value="${esc(cor?cor.codigo:'')}" placeholder="código o nombre" style="width:220px"><datalist id="r_dl"></datalist></label>
+      <label>Cantidad (L)<input id="r_l" inputmode="decimal" value="${cor?fmt(cor.litros,3):''}" style="width:100px"></label>
+      ${cor?'<label>Motivo<input id="r_m" placeholder="p. ej. cantidad mal pesada" style="width:200px"></label>':''}
+      <button class="btn" id="r_ok">${cor?'Guardar corrección':'Registrar'}</button><button class="btn sec" id="r_x">Cancelar</button></div>
+    <p class="note" id="r_inf" style="margin-top:6px"></p></div>`;
+  let tmr;$('r_cod').oninput=()=>{clearTimeout(tmr);tmr=setTimeout(async()=>{const q=$('r_cod').value.trim();if(q.length<2)return;
+    const {data}=await db.rpc('consumo_referencias',{p_taller:T,p_q:q});$('r_dl').innerHTML=(data||[]).map(r=>`<option value="${esc(r.codigo)}">${esc(r.descripcion||'')} · ${esc(r.familia)}</option>`).join('');
+    const x=(data||[]).find(r=>r.codigo===q);$('r_inf').textContent=x?`${x.descripcion||''} · familia ${x.familia}`:''},250)};
+  $('r_x').onclick=()=>$('form').innerHTML='';
+  $('r_ok').onclick=async()=>{const l=num($('r_l').value);if(!l||l<=0){toast('Pon la cantidad en litros',true);return}if(!$('r_cod').value.trim()){toast('Falta la referencia',true);return}
+    if(cor&&!$('r_m').value.trim()){toast('Indica el motivo de la corrección',true);return}
+    $('r_ok').disabled=true;
+    const {error}=await db.rpc('consumo_registrar',{p_taller:T,p_job:$('r_job').value.trim()||null,p_fecha:new Date($('r_f').value).toISOString(),p_codigo:$('r_cod').value.trim(),p_litros:l,p_corrige:cor?cor.pesada_id:null,p_motivo:cor?$('r_m').value.trim():null});
+    $('r_ok').disabled=false;if(error){toast(error.message,true);return}
+    toast(cor?'Consumo corregido':'Consumo registrado');$('form').innerHTML='';cargar()};
+}
+async function elegir(){T=$('taller').value;localStorage.setItem('gipRC_taller',T);
+  const {data}=await db.rpc('taller_info',{p_taller:T});INFO=data||{};
+  if(!(INFO.modulos||{}).consumos){$('vista').innerHTML='<div class="msg">No tienes acceso a los consumos de este taller.</div>';return}
+  $('nuevo').hidden=!((INFO.modulos||{}).consumos>=2);
+  $('sub').textContent=INFO.solo_mio?'Tus consumos: los que registras, los de tu usuario de báscula y los de las OR que tienes asignadas.':'Lo que se usa en cada orden de reparación, por producto y periodo.';
+  await cargar()}
+(async()=>{
+  const {data:{session}}=await db.auth.getSession();if(!session){location.replace('index.html');return}
+  const {data:yo}=await db.from('usuarios').select('nombre,email').eq('auth_id',session.user.id).maybeSingle();
+  $('yo').innerHTML=yo?`${esc(yo.nombre)}<small>${esc(yo.email||'')}</small>`:esc(session.user.email);
+  const {data:n}=await db.rpc('mi_nivel',{m:'consumos'});if(!n){$('carga').hidden=true;$('sinpermiso').hidden=false;return}
+  const {data:ts}=await db.rpc('mis_talleres_nivel');const Ls=ts||[];if(!Ls.length){$('carga').textContent='No tienes ningún taller asignado.';return}
+  const pre=new URLSearchParams(location.search).get('t')||localStorage.getItem('gipRC_taller');
+  $('taller').innerHTML=Ls.map(t=>`<option value="${t.id}" ${t.id===pre?'selected':''}>${esc(t.nombre)}</option>`).join('');$('ltaller').hidden=Ls.length<2;
+  const d=new Date();$('hasta').value=iso(d);d.setDate(1);d.setMonth(d.getMonth()-1);$('desde').value=iso(d);
+  $('taller').onchange=elegir;$('aplicar').onclick=cargar;$('fanul').onchange=cargar;$('nuevo').onclick=()=>formRegistro(null);
+  $('csv').onclick=()=>{const cab=['Fecha','Nº OR','Código','Producto','Familia','Litros','Origen','Operador','Anulado','Motivo','Facturación'];
+    const rows=L.map(r=>[fh(r.fecha),r.job_id||'',r.codigo,r.nombre||'',r.familia,String(r.litros).replace('.',','),r.origen,r.operador||'',r.anulada?'Sí':'',r.motivo||'',r.estado_liq?LIQ[r.estado_liq]:'']);
+    const csv='﻿'+[cab,...rows].map(r=>r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(';')).join('\r\n');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='Consumos por reparacion.csv';a.click()};
+  $('carga').hidden=true;$('app').hidden=false;await elegir();
+})();
+</script>
+</body>
+</html>
