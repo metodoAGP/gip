@@ -357,7 +357,7 @@ body{margin:0}
   function dayKey(c){var d=dowOf(c);return d>=1&&d<=5?String(d):'we'}
   var KEY='agp-planificador-demo-v1';
   var TABORD=[2,1,0,4,3,5];
-  var tab=2, f={q:'',as:'',ins:'',pri:'',due:'',tc:''}, toastT;
+  var tab=1, f={q:'',as:'',ins:'',pri:'',due:'',tc:''}, toastT;
   var today=new Date(); today.setHours(0,0,0,0);
 
   function iso(off){var d=new Date(today);d.setDate(d.getDate()+off);var m=d.getMonth()+1,dd=d.getDate();return d.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(dd<10?'0':'')+dd}
