@@ -129,7 +129,7 @@ $('salir').onclick=async()=>{await db.auth.signOut();location.replace('index.htm
 const ESTADOS=[['stock','Stock reparaciones'],['desmontaje','Desmontaje'],['chapa','Chapa'],['prep_pintura','Preparación pintura'],['cabina','Cabina'],['montaje','Montaje'],['calidad','Control de calidad'],['acabado','Acabado']];
 const NOM=Object.fromEntries(ESTADOS.concat([['entregada','Entregada']]));
 const SECC={chapa:'Chapa',pintura:'Pintura',ambas:'Chapa y pintura'};
-let T=null,GESTOR=false,NIVEL=0,INFO={},M={},ECO=false,ECO2=false,CIC=false,CIC2=false,OTS=[],PINT={},OPS=[],CFG={},tab='tablero',filtro={q:'',op:''},verEntregadas=false;
+let FOTOS={},T=null,GESTOR=false,NIVEL=0,INFO={},M={},ECO=false,ECO2=false,CIC=false,CIC2=false,OTS=[],PINT={},OPS=[],CFG={},tab='tablero',filtro={q:'',op:''},verEntregadas=false;
 
 const dtl=t=>{const d=new Date(t);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)};
 const fhm=t=>t?new Date(t).toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
@@ -138,7 +138,7 @@ function hace(ts){if(!ts)return '';const h=(Date.now()-new Date(ts))/36e5;return
 function riesgo(o){if(!o.fecha_entrega||o.listo_entrega||o.estado==='entregada')return false;const dias=(new Date(o.fecha_entrega+'T23:59')-Date.now())/864e5;return dias<(CFG.dias_riesgo??1)}
 
 async function cargarTablero(){
-  const [t,p]=await Promise.all([db.rpc('pl_tablero',{p_taller:T}),db.rpc('pl_pintura',{p_taller:T})]);
+  const [t,p,fc]=await Promise.all([db.rpc('pl_tablero',{p_taller:T}),db.rpc('pl_pintura',{p_taller:T}),db.rpc('pl_fotos_cuenta',{p_taller:T})]);FOTOS=(fc&&fc.data)||{};
   if(t.error){toast(t.error.message,true);return}OTS=t.data||[];PINT={};(p.data||[]).forEach(x=>PINT[x.ot_id]=x);
 }
 async function cargarConfig(){
@@ -168,6 +168,7 @@ function tarjeta(o){
     ${(()=>{const pv=o.h_fases&&o.h_fases[o.estado]!=null?+o.h_fases[o.estado]:null,fc=+o.h_fichadas_fase||0;
       if(o.estado==='entregada'||o.estado==='stock'||(pv==null&&!fc))return '';
       return `<div class="fz ${pv!=null&&fc>pv?'over':''}">${NOM[o.estado]}: ${fmt(fc,1)} h fichadas${pv!=null?' de '+fmt(pv,1)+' previstas':''}</div>`})()}
+    ${FOTOS[o.id]?`<div class="t" style="color:#344054">📷 ${FOTOS[o.id]} foto${FOTOS[o.id]>1?'s':''}</div>`:''}
     <div class="t">${o.estado==='entregada'?'Entregada '+hace(o.entregada):NOM[o.estado]+' '+hace(o.estado_desde)}</div></div>`;
 }
 function vTablero(){
@@ -205,6 +206,24 @@ async function mover(o,estado,orden){
   const {error}=await db.rpc('pl_mover',{p_ot:o.id,p_estado:estado,p_orden:orden});
   if(error){Object.assign(o,prev);vTablero();toast(error.message,true);return}
   if(prev.estado!==estado)toast(`${o.matricula||'OT'} → ${NOM[estado]}`);
+}
+
+/* ---- Fotos del coche (las hacen los operarios desde el móvil) ---- */
+async function pintarFotos(o){
+  const el=$('o_fotos');const {data,error}=await db.rpc('pl_fotos_ot',{p_ot:o.id});if(!el)return;
+  if(error){el.textContent=error.message;return}
+  const F=data||[];
+  el.innerHTML=`${F.length?`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px">${F.map(f=>`<figure style="margin:0;position:relative"><a href="data:image/jpeg;base64,${f.b64}" target="_blank" rel="noopener"><img src="data:image/jpeg;base64,${f.b64}" alt="" style="width:100%;height:90px;object-fit:cover;border-radius:8px;border:1px solid var(--line)"></a>
+      <figcaption style="font-size:11px;color:var(--ink2)">${fhm(f.creado)}${f.operario?' · '+esc(f.operario):''}</figcaption>${GESTOR?`<button class="btn sec sm" data-fdel="${f.id}" style="position:absolute;top:4px;right:4px;padding:0 6px;height:24px">×</button>`:''}</figure>`).join('')}</div>`
+    :'<span>Sin fotos. Los operarios las hacen desde su móvil, en «Mis fichajes».</span>'}
+    <label class="btn sec sm" style="display:inline-flex;align-items:center;margin-top:8px;cursor:pointer">Añadir foto<input type="file" accept="image/*" id="o_fup" hidden></label>`;
+  el.querySelectorAll('[data-fdel]').forEach(b=>b.onclick=async()=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent='¿Borrar?';return}
+    const {error}=await db.rpc('pl_foto_borrar',{p_id:b.dataset.fdel});if(error){toast(error.message,true);return}toast('Foto borrada');pintarFotos(o);await cargarTablero()});
+  $('o_fup').onchange=async e=>{const f=e.target.files[0];if(!f)return;toast('Subiendo foto…');
+    const b64=await new Promise(ok=>{const img=new Image(),u=URL.createObjectURL(f);img.onload=()=>{const k=Math.min(1,1280/Math.max(img.width,img.height)),c=document.createElement('canvas');
+      c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.72).split(',')[1])};img.onerror=()=>ok(null);img.src=u});
+    if(!b64){toast('No se ha podido leer la foto',true);return}
+    const {error}=await db.rpc('pl_foto_subir',{p_ot:o.id,p_jpeg_b64:b64});if(error){toast(error.message,true);return}toast('Foto añadida');pintarFotos(o);await cargarTablero()};
 }
 
 /* ---- Tiempos por fase: previsto, fichado por los operarios y tiempo del coche ---- */
@@ -273,6 +292,7 @@ async function fichaOT(o){
     ${p?`<fieldset><legend>Pintura pesada en la báscula (OR ${esc(o.numero)})</legend><div class="hist">${p.pesadas} pesadas · <b>${fmt(p.litros,2)} L RFU</b>${ECO&&p.coste!=null?` · coste a tarifa <b>${fmt(p.coste,2)} €</b>`:''} · última ${new Date(p.ultima).toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}
       ${ECO&&p.coste!=null&&o.material_pintura!=null?`<br>Margen de pintura: <b>${fmt(o.material_pintura-p.coste,2)} €</b> (${o.material_pintura?fmt((1-p.coste/o.material_pintura)*100,0):'—'} % sobre lo facturado)${o.h_pintura?` · ${fmt(p.litros/o.h_pintura,2)} L por hora de pintura`:''}`:''}</div></fieldset>`
       :(!nueva?`<p class="note">Sin pesadas en la báscula con el nº de encargo «${esc(o.numero||'—')}». Comprueba que el pintor teclea el mismo nº de OR.</p>`:'')}
+    ${nueva?'':'<fieldset><legend>Fotos</legend><div id="o_fotos" class="hist">Cargando…</div></fieldset>'}
     ${nueva?'':'<fieldset><legend>Tiempos por fase</legend><div id="o_fases" class="hist">Cargando…</div></fieldset>'}
     ${nueva?'':'<fieldset><legend>Orden de trabajo (Generador OT)</legend><div class="hist" id="o_gen">Cargando…</div></fieldset>'}
     <div class="g2"><label style="flex-direction:row;display:flex;gap:8px;align-items:center;font-size:13.5px"><input type="checkbox" id="o_blq" style="height:auto;width:auto" ${o.bloqueada?'checked':''} ${dis}> Bloqueada</label>
@@ -288,6 +308,7 @@ async function fichaOT(o){
   ['o_hc','o_hp','o_mp','o_re','o_cr','o_if'].forEach(i=>$(i)&&($(i).oninput=ref));ref();
   if($('o_gen'))pintarGenerador(o);
   if($('o_fases'))pintarFases(o);
+  if($('o_fotos'))pintarFotos(o);
   if($('o_hist')){const [m,i]=await Promise.all([db.from('pl_movimientos').select('de,a,momento').eq('ot_id',o.id).order('momento'),db.from('pl_imputaciones').select('operario_id,fase,inicio,fin').eq('ot_id',o.id).order('inicio')]);
     const nomOp=id=>(OPS.find(x=>x.operario_id===id)||{}).nombre||'Operario';
     const ev=(m.data||[]).map(x=>({t:x.momento,txt:x.de?`${NOM[x.de]||x.de} → <b>${NOM[x.a]||x.a}</b>`:`Alta en <b>${NOM[x.a]||x.a}</b>`})).concat((i.data||[]).map(x=>({t:x.inicio,txt:`${esc(nomOp(x.operario_id))} trabaja en ${NOM[x.fase]||x.fase}: ${x.fin?fmt((new Date(x.fin)-new Date(x.inicio))/36e5,2)+' h':'en marcha'}`})))
@@ -480,7 +501,7 @@ async function vDashboard(){
 async function vAjustes(){
   const [ops,us]=await Promise.all([db.from('pl_operarios').select('*').eq('taller_id',T).order('nombre'),db.rpc('pl_usuarios_taller',{p_taller:T})]);
   const O=ops.data||[],U=us.data||[];
-  $('vista').innerHTML=`<div class="card"><div class="flex" style="justify-content:space-between"><div><h2>Operarios</h2><p class="note">Chapistas y pintores. El PIN de 4 cifras sirve para fichar en la tablet del taller; si además tienen usuario de GIP (perfil «Operario de taller»), vincúlalo para que fichen desde su móvil.</p></div><button class="btn" id="nop">+ Operario</button></div>
+  $('vista').innerHTML=`<div class="card"><div class="flex" style="justify-content:space-between"><div><h2>Operarios</h2><p class="note">Chapistas y pintores. La jornada, los días de trabajo, el PIN y el <b>enlace personal para el móvil</b> se gestionan en el <a href="fichaje.html?t=${T}">Reloj de fichaje › Equipo</a>.</p></div><button class="btn" id="nop">+ Operario</button></div>
     <div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Nombre</th><th>Sección</th><th>Usuario en la báscula</th><th>PIN</th><th>Usuario para el móvil</th><th>Activo</th><th></th></tr></thead><tbody>
     ${O.map(o=>`<tr data-id="${o.id}"><td><input class="o_n" value="${esc(o.nombre)}" style="width:170px"></td>
       <td><select class="o_s">${Object.entries(SECC).map(([k,t])=>`<option value="${k}" ${o.seccion===k?'selected':''}>${t}</option>`).join('')}</select></td>
