@@ -145,16 +145,19 @@ function pintarPot(v){
   const MP=mesesPeriodo(PER),meq=Object.values(MP).reduce((a,b)=>a+b,0);
   const conP=v.filter(r=>+r.pintores>0),pint=conP.reduce((s,r)=>s+ +r.pintores,0),sinP=v.length-conP.length;
   const real={c:0,b:0,f:0};conP.forEach(r=>(r.serie||[]).forEach(x=>{if(MP[String(x.mes).slice(0,7)]!=null){real.c+=+x.c||0;real.b+=+x.b||0;real.f+=+x.f||0}}));
-  const ref={c:+REF.litros_color_pintor_mes||0,b:+REF.litros_barniz_pintor_mes||0,f:+REF.litros_fondo_pintor_mes||0};
-  const P=[['c','Color','#1F6FB2'],['b','Barniz','#0E9384'],['f','Fondo','#DC6803']].map(([k,t,c])=>{const pot=pint*ref[k]*meq,idx=pot>0?real[k]/pot*100:null;return {k,t,c,pot,real:real[k],idx}});
+  const lh={c:+(REF.litros_color_hora??0.06),b:+(REF.litros_barniz_hora??0.12),f:+(REF.litros_fondo_hora??0.04)};
+  const hMes=(+REF.horas_anuales_operario||1760)/12,horas=pint*hMes*meq;
+  const P=[['c','Color','#1F6FB2'],['b','Barniz','#0E9384'],['f','Fondo','#DC6803']].map(([k,t,c])=>{const pot=horas*lh[k],idx=pot>0?real[k]/pot*100:null;return {k,t,c,pot,real:real[k],idx}});
   const compras=v.reduce((s,r)=>s+(r.serie||[]).filter(x=>MP[String(x.mes).slice(0,7)]!=null).reduce((a,x)=>a+(+x.importe||0),0),0);
-  $('pot').innerHTML=`<div class="pinth" style="margin-top:10px"><span class="muted">Potencial de</span><b>${fmt(pint)}</b><span class="muted">pintores registrados</span>
-      <span class="note">· ${conP.length} de ${v.length} talleres con pintores en su ficha${sinP?` (${sinP} sin dato no cuentan)`:''} · ${PERS.find(p=>p[0]===PER)[1].toLowerCase()} · compras del periodo ${eur(compras)}</span></div>
+  $('pot').innerHTML=`<div class="pinth" style="margin-top:10px"><span class="muted">Potencial de</span><b>${fmt(pint)}</b><span class="muted">pintores × ${fmt(hMes,1)} h/mes × ${fmt(meq,2)} ${meq===1?'mes':'meses'} =</span><b>${fmt(horas)}</b><span class="muted">horas</span></div>
+    <div class="pinth" style="margin-top:2px">
+      <span class="note">${conP.length} de ${v.length} talleres con pintores en su ficha${sinP?` (${sinP} sin dato no cuentan)`:''} · ${PERS.find(p=>p[0]===PER)[1].toLowerCase()} · compras del periodo ${eur(compras)}</span></div>
     <div class="pot">${P.map(p=>`<div class="pp" style="--c:${p.c}"><h3>${p.t}</h3>
       <div class="big"><b>${fmt(p.pot)} L</b><span>potencial</span></div>
+      <div class="note">${fmt(horas)} h × ${fmt(lh[p.k],3)} L/h = <b style="color:var(--ink)">${fmt(p.pot,1)} L</b></div>
       <div class="flex" style="justify-content:space-between"><span class="note">Real: <b style="color:var(--ink)">${fmt(p.real)} L</b></span><span style="font-weight:700;color:${colIdx(p.idx)}">índice ${p.idx==null?'—':fmt(p.idx,0)+' %'}</span></div>
       <i><u style="width:${Math.min(100,p.idx||0)}%;background:${colIdx(p.idx)}"></u></i></div>`).join('')}</div>
-    <p class="note" style="margin-top:8px">Potencial = pintores × litros RFU por pintor y mes (color ${fmt(ref.c,1)} · barniz ${fmt(ref.b,1)} · fondo ${fmt(ref.f,1)}) × ${fmt(meq,1)} meses. Se cambian en Distribuidores, Talleres y Usuarios → Estructura → Valores de referencia.</p>`;
+    <p class="note" style="margin-top:8px">Método AGP: potencial = pintores × horas del pintor (${fmt(+REF.horas_anuales_operario||1760)} h al año ÷ 12 = ${fmt(hMes,1)} h/mes) × meses del periodo × litros por hora (color ${fmt(lh.c,3)} · barniz ${fmt(lh.b,3)} · fondo ${fmt(lh.f,3)}). En «Este mes» cuentan solo los días transcurridos. Los valores se cambian en Distribuidores, Talleres y Usuarios → Estructura → Valores de referencia.</p>`;
 }
 
 function spark(serie){const m0=new Date().toISOString().slice(0,7);const S=(serie||[]).filter(x=>String(x.mes).slice(0,7)<m0).slice(-12);if(S.length<2)return '<span class="note">—</span>';const W=90,H=24,mx=Math.max(1,...S.map(s=>+s.litros||0));
