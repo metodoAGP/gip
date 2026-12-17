@@ -141,6 +141,13 @@ function vPendientes(){
       <label>Desde<input type="date" id="ld"></label><label>Hasta<input type="date" id="lh"></label><button class="btn sec" id="lprev">Vista previa</button></div></div>
     <div id="prev"></div>`;
   if($('todos'))$('todos').onchange=()=>$('vista').querySelectorAll('.ps').forEach(c=>c.checked=$('todos').checked);
+  // La tabla de arriba y el desplegable de abajo van sincronizados en los dos sentidos
+  const fechasDe=t=>{const p=PEND.find(x=>x.taller_id===t);if(p){$('ld').value=p.desde;$('lh').value=p.hasta}};
+  const marcarFila=t=>$('vista').querySelectorAll('tbody tr').forEach(tr=>tr.style.background=tr.querySelector(`.ps[data-t="${t}"]`)?'#F5F8FC':'');
+  $('vista').querySelectorAll('.ps').forEach(c=>c.onchange=()=>{if(!c.checked||!$('lt'))return;
+    if([...$('lt').options].some(o=>o.value===c.dataset.t)){$('lt').value=c.dataset.t;fechasDe(c.dataset.t);marcarFila(c.dataset.t)}});
+  if($('lt')){$('lt').onchange=()=>{const t=$('lt').value,c=$('vista').querySelector(`.ps[data-t="${t}"]`);if(c)c.checked=true;fechasDe(t);marcarFila(t)};
+    const pri=rows.find(p=>[...$('lt').options].some(o=>o.value===p.taller_id));if(pri){$('lt').value=pri.taller_id;fechasDe(pri.taller_id)}}
   $('vista').querySelectorAll('[data-prev]').forEach(b=>b.onclick=()=>{const p=PEND.find(x=>x.taller_id===b.dataset.prev);vistaPrevia(p.taller_id,p.desde,p.hasta)});
   if($('lprev'))$('lprev').onclick=()=>{if(!$('lt').value||!$('ld').value||!$('lh').value){toast('Elige taller y fechas',true);return}vistaPrevia($('lt').value,$('ld').value,$('lh').value)};
   if($('crearSel'))$('crearSel').onclick=async()=>{const ts=[...$('vista').querySelectorAll('.ps:checked')].map(c=>c.dataset.t);if(!ts.length){toast('Marca algún taller',true);return}
@@ -151,10 +158,36 @@ async function vistaPrevia(tid,desde,hasta){
   const box=$('prev');box.innerHTML='<div class="card"><p class="muted">Calculando…</p></div>';box.scrollIntoView({behavior:'smooth'});
   const {data,error}=await db.rpc('liq_calcular',{p_taller:tid,p_desde:desde,p_hasta:hasta});if(error){box.innerHTML=`<div class="card msg">${esc(error.message)}</div>`;return}
   const lin=data||[],iva=(CFG[tid]||{}).iva_pct??21,base=lin.reduce((a,l)=>a+Number(l.importe),0);
+  if($('lt')&&[...$('lt').options].some(o=>o.value===tid)){$('lt').value=tid;$('ld').value=desde;$('lh').value=hasta}
   box.innerHTML=`<div class="card"><div class="flex" style="justify-content:space-between"><div><h2>Vista previa · ${esc(T(tid).nombre)}</h2><p class="note">${fdate(desde)} – ${fdate(hasta)} · aún no se ha guardado nada</p></div>
-    ${editable(tid)?'<button class="btn" id="pcrear">Crear borrador</button>':''}</div>${tablaLineas(lin)}${totales(lin,base,iva)}</div>`;
+    ${editable(tid)?'<button class="btn" id="pcrear">Crear borrador</button>':''}</div>
+    <div class="flex" style="margin-top:12px"><span class="note">Ver:</span><span style="display:inline-flex;background:#F2F4F7;border-radius:10px;padding:3px;gap:2px" id="pver"><button class="btn sm" data-v="art">Por artículo</button><button class="btn sec sm" data-v="rep">Por reparación</button></span></div>
+    <div id="plin">${tablaLineas(lin)}</div>${totales(lin,base,iva)}</div>`;
+  let REP=null;
+  $('pver').querySelectorAll('button').forEach(b=>b.onclick=async()=>{$('pver').querySelectorAll('button').forEach(x=>x.className='btn sm'+(x===b?'':' sec'));
+    if(b.dataset.v==='art'){$('plin').innerHTML=tablaLineas(lin);return}
+    if(!REP){$('plin').innerHTML='<p class="muted" style="margin-top:10px">Cargando…</p>';
+      const r=await db.rpc('liq_previa_reparacion',{p_taller:tid,p_desde:desde,p_hasta:hasta});
+      if(r.error){$('plin').innerHTML=`<p class="msg">${esc(r.error.message)}</p>`;return}REP=r.data||[]}
+    tablaReparacion(REP,lin.filter(l=>l.tipo==='merma'));});
   if($('pcrear'))$('pcrear').onclick=async()=>{$('pcrear').disabled=true;const {data:id,error}=await db.rpc('liq_crear',{p_taller:tid,p_desde:desde,p_hasta:hasta});if(error){toast(error.message,true);$('pcrear').disabled=false;return}
     toast('Borrador creado');await recargar();tab='lista';pintar();abrirLiq(id);};
+}
+function tablaReparacion(rep,merma){
+  const g=new Map();rep.forEach(r=>{if(!g.has(r.encargo))g.set(r.encargo,{enc:r.encargo,ult:r.ultima_pesada,n:+r.pesadas,l:0,imp:0,lin:[]});const x=g.get(r.encargo);x.l+= +r.litros;x.imp+= +r.importe;x.lin.push(r)});
+  const E=[...g.values()].sort((a,b)=>String(a.ult).localeCompare(String(b.ult))),S=k=>E.reduce((a,x)=>a+x[k],0);
+  const sinOR=E.find(x=>x.enc==='Sin nº de reparación');
+  $('plin').innerHTML=`<h3 style="font-size:14px;margin:14px 0 6px">Consumo por nº de reparación · ${E.length} reparaciones <span class="muted" style="font-weight:400">(pulsa una para ver sus artículos)</span></h3>
+    ${sinOR?`<p class="note" style="color:var(--err);margin-bottom:6px">${fmt(sinOR.n,0)} ${sinOR.n===1?'pesada':'pesadas'} sin nº de reparación (${eur(sinOR.imp)}): usa el código de la OT impresa en la báscula.</p>`:''}
+    <div class="tablewrap" style="max-height:460px"><table><thead><tr><th>Nº de reparación</th><th>Última pesada</th><th class="n">Pesadas</th><th class="n">Artículos</th><th class="n">Litros</th><th class="n">Importe</th></tr></thead><tbody>
+    ${E.map((x,i)=>`<tr class="click" data-i="${i}"><td><b>${esc(x.enc)}</b></td><td>${fh(x.ult)}</td><td class="n">${fmt(x.n,0)}</td><td class="n">${x.lin.length}</td><td class="n">${fmt(x.l,3)}</td><td class="n"><b>${eur(x.imp)}</b></td></tr>
+      <tr class="det" data-d="${i}" hidden><td colspan="6" style="background:#F9FAFB;padding:4px 10px 10px 28px"><table style="font-size:12.5px"><thead><tr><th>Código</th><th>Descripción</th><th class="n">Litros</th><th class="n">€/litro</th><th>Precio</th><th class="n">Importe</th></tr></thead><tbody>
+        ${x.lin.map(l=>`<tr><td>${esc(l.codigo)}</td><td>${esc(l.descripcion||'')}</td><td class="n">${fmt(l.litros,3)}</td><td class="n">${l.precio_litro!=null?fmt(l.precio_litro,2):''}</td><td>${l.origen_precio==='tarifa'?'Tarifa':l.origen_precio==='pvr'?'PVR':'<span class="est negativo">sin precio</span>'}</td><td class="n">${eur(l.importe)}</td></tr>`).join('')}</tbody></table></td></tr>`).join('')
+      ||'<tr><td colspan="6" class="empty">Sin consumo en el periodo.</td></tr>'}
+    ${E.length?`<tr style="font-weight:700;background:#E6EDF5"><td>TOTAL</td><td></td><td class="n">${fmt(S('n'),0)}</td><td></td><td class="n">${fmt(S('l'),3)}</td><td class="n">${eur(S('imp'))}</td></tr>`:''}</tbody></table></div>
+    <p class="note" style="margin-top:6px">Puede haber diferencias de céntimos con la vista por artículo por el redondeo de cada línea. La liquidación se calcula por artículo.</p>
+    ${merma.length?tablaLineas(merma):''}`;
+  $('plin').querySelectorAll('tr.click').forEach(tr=>tr.onclick=()=>{const d=$('plin').querySelector(`tr.det[data-d="${tr.dataset.i}"]`);d.hidden=!d.hidden});
 }
 function tablaLineas(lin){const g=t=>lin.filter(l=>l.tipo===t);
   const tabla=(rows,tit)=>rows.length?`<h3 style="font-size:14px;margin:14px 0 6px">${tit}</h3><div class="tablewrap" style="max-height:360px"><table><thead><tr><th>Código</th><th>Descripción</th><th class="n">Litros</th><th class="n">€/litro</th><th>Precio</th><th class="n">Importe</th></tr></thead><tbody>
