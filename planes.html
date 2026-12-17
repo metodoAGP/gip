@@ -97,7 +97,7 @@ textarea.tx{font-family:Inter,sans-serif;font-size:14px;height:auto;min-height:8
 </header>
 <main>
   <div class="flex noimp" style="justify-content:space-between"><div><h1>Planes de acción</h1><p class="sub">Informes de acción técnica en los talleres: objetivo, lo realizado, el resultado y el siguiente paso.</p></div>
-    <button class="btn" id="nueva" hidden>+ Nueva acción técnica</button></div>
+    <div class="flex"><a class="btn sec" href="accion-movil.html" style="display:inline-flex;align-items:center;text-decoration:none">Versión móvil</a><button class="btn" id="nueva" hidden>+ Nueva acción técnica</button></div></div>
   <p id="carga" class="muted">Cargando…</p>
   <div class="msg" id="sinpermiso" hidden>Tu perfil no tiene acceso a los planes de acción.</div>
   <div id="app" hidden style="display:flex;flex-direction:column;gap:16px">
@@ -163,12 +163,19 @@ async function fotosDe(id){const {data}=await db.from('acciones_fotos').select('
 async function verInforme(a){
   $('lista').hidden=true;$('filtros').hidden=true;$('nueva').hidden=true;
   const F=a.fotos?await fotosDe(a.id):[];
+  const [OT,PS]=await Promise.all([a.ot_id?db.rpc('accion_ot_detalle',{p_ot:a.ot_id}).then(r=>r.data):null,a.pesadas?db.rpc('accion_pesadas_lista',{p_accion:a.id}).then(r=>r.data):null]);
+  const otHtml=OT?`<div class="blq">Reparación asociada (planificador)</div>
+      <table><tr><th>Matrícula</th><td class="v">${esc(OT.matricula||'')}</td><th>Nº OR</th><td class="v">${esc(OT.numero||'')}</td><th>Vehículo</th><td class="v">${esc([OT.marca,OT.modelo].filter(Boolean).join(' '))}</td><th>Entrada</th><td class="v">${fd(OT.fecha_entrada)}</td></tr></table>
+      <table><tr><th>Fase</th><th>Horas asignadas</th><th>Horas imputadas</th><th>Estancia del coche</th></tr>
+      ${(OT.fases||[]).filter(f=>f.asignadas!=null||f.imputadas!=null||f.estancia!=null).map(f=>`<tr><td>${esc(f.nombre)}${f.actual?' (actual)':''}</td><td class="v">${f.asignadas!=null?fmt(f.asignadas,1)+' h':''}</td><td class="v">${f.imputadas!=null?fmt(f.imputadas,1)+' h':''}</td><td class="v">${f.estancia!=null?fmt(f.estancia,1)+' h':''}</td></tr>`).join('')}</table>`:'';
+  const psHtml=PS&&(PS.pesadas||[]).length?`<div class="blq">Pesadas asociadas (${PS.pesadas.length})</div>
+      <table><tr><th>Total L RFU</th><th>Color</th><th>Barniz</th><th>Fondo</th></tr><tr><td class="v">${fmt(PS.total,2)}</td><td class="v">${fmt(PS.color,2)}</td><td class="v">${fmt(PS.barniz,2)}</td><td class="v">${fmt(PS.fondo,2)}</td></tr></table>`:'';
   const d=Object.fromEntries((a.dias||[]).map(x=>[x.dia,x.horas]));
   const c=a.competencia||{},nmax=Math.max(4,...COMP.map(([k])=>(c[k]||[]).length));
   const filasComp=[...Array(nmax)].map((_,i)=>COMP.map(([k])=>`<td class="v">${esc((c[k]||[])[i]||'')}</td>`).join(''));
   const p=a.productos||{};
   $('det').innerHTML=`<div class="flex noimp" style="justify-content:space-between;margin-bottom:12px"><button class="btn sec" id="volver">← Volver a la lista</button>
-      <div class="flex">${a.editable?'<button class="btn sec" id="editar">Editar</button><button class="btn sec" id="borrar">Borrar</button>':''}<button class="btn" id="imprimir">Imprimir o guardar PDF</button></div></div>
+      <div class="flex"><a class="btn sec" style="display:inline-flex;align-items:center;text-decoration:none" href="accion-movil.html?id=${a.id}">Versión móvil</a>${a.editable?'<button class="btn sec" id="editar">Editar</button><button class="btn sec" id="borrar">Borrar</button>':''}<button class="btn" id="imprimir">Imprimir o guardar PDF</button></div></div>
     <div class="inf">
       <div class="flex" style="justify-content:space-between;margin-bottom:6px"><img src="favicon.svg" width="34" height="34" alt=""><span class="note">GIP · Gestión Integral Pintura</span></div>
       <h2>INFORME ACCIÓN TÉCNICA</h2>
@@ -180,6 +187,7 @@ async function verInforme(a){
         ${filasComp.slice(5).map(f=>`<tr><td colspan="6" style="border:0"></td>${f}</tr>`).join('')}
         <tr><th colspan="5" style="text-align:right">Total horas de intervención</th><td class="v"><b>${fmt(horas(a),1)} h</b></td><td colspan="3" style="border:0"></td></tr></table>
       <table style="width:75%;margin:12px auto"><tr><th colspan="4">Productos de nuestra marca que utiliza</th></tr><tr>${PRODS.map(([,t])=>`<th>${t}</th>`).join('')}</tr><tr>${PRODS.map(([k])=>`<td class="v">${p[k]?'SÍ':'NO'}</td>`).join('')}</tr></table>
+      ${otHtml}${psHtml}
       <div class="blq">Objetivo / motivo</div><div class="caja">${esc(a.objetivo||'')}</div>
       <div class="blq">Realizado</div><div class="caja">${esc(a.realizado||'')}</div>
       <div class="blq">Resultado</div><div class="caja">${esc(a.resultado||'')}</div>
@@ -299,6 +307,7 @@ async function formAccion(a,tallerPre){
   $('nueva').hidden=NIVEL<2;$('nueva').onclick=()=>formAccion(null);
   $('carga').hidden=true;$('app').hidden=false;await cargar();
   if(P.get('nuevo')&&NIVEL>=2)formAccion(null,P.get('taller'));
+  else if(P.get('id')){const a=L.find(x=>x.id===P.get('id'));if(a)verInforme(a)}
 })();
 </script>
 </body>
