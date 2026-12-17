@@ -113,7 +113,7 @@ const ROLES=GIP_ROLES;
 const AMBITO={admin_general:null,admin_pais:'pais',gestor_zona:'zona',tecnico:'zona',grupo_distribucion:'grupo_distribucion',distribuidor:'distribuidor',comercial:'distribuidor',grupo_talleres:'grupo_talleres',taller:'taller',pintor:'taller',operario:'taller',gestor_red:'red'};
 const AMB_TXT={pais:'País',zona:'Zona',grupo_distribucion:'Grupo de distribución',distribuidor:'Distribuidor',grupo_talleres:'Grupo de talleres',taller:'Taller',red:'Red'};
 const TIPO_CLI={taller:'Taller',venta_color:'Venta de color'};
-let C={}, YO=null, MIS=[], PNIV=false, esGeneral=false, esAdmin=false, puedeAlta=false, puedeAltaDist=false, tab='talleres';
+let C={}, YO=null, GEST=[], DU=[], MIS=[], PNIV=false, esGeneral=false, esAdmin=false, puedeAlta=false, puedeAltaDist=false, tab='talleres';
 
 function idCarpeta(t){if(!t)return t;const m=String(t).match(/folders\/([\w-]+)/)||String(t).match(/[?&]id=([\w-]+)/);return (m?m[1]:String(t)).trim()}
 function toast(t,err){const d=document.createElement('div');d.className='toast'+(err?' err':'');d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),err?6000:3000)}
@@ -139,12 +139,13 @@ function pintarTabs(){
   const pend=(C.solicitudes||[]).filter(s=>s.estado==='pendiente').length;
   const T=[['talleres','Talleres'],['distribuidores','Distribuidores']];
   if(esAdmin)T.push(['usuarios','Usuarios'],['estructura','Estructura']);
+  else if(GEST.length)T.push(['usuarios','Usuarios']);
   T.push(['solicitudes',(esAdmin?'Solicitudes':'Mis solicitudes')+(pend?`<span class="n">${pend}</span>`:'')]);
   if(esGeneral)T.push(['permisos','Permisos']);
   $('tabs').innerHTML=T.map(([k,t])=>`<button data-k="${k}" class="${k===tab?'on':''}">${t}</button>`).join('');
   $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{tab=b.dataset.k;location.hash=tab;pintar()});
 }
-async function pintar(){if(!esAdmin&&['usuarios','estructura','permisos'].includes(tab))tab='talleres';pintarTabs();({talleres:vTalleres,distribuidores:vDist,usuarios:vUsuarios,estructura:vEstructura,solicitudes:vSolicitudes,permisos:vPermisos}[tab]||vTalleres)()}
+async function pintar(){if(!esAdmin&&(['estructura','permisos'].includes(tab)||(tab==='usuarios'&&!GEST.length)))tab='talleres';pintarTabs();({talleres:vTalleres,distribuidores:vDist,usuarios:esAdmin?vUsuarios:vMisUsuarios,estructura:vEstructura,solicitudes:vSolicitudes,permisos:vPermisos}[tab]||vTalleres)()}
 
 /* ---------------- Talleres ---------------- */
 function vTalleres(){
@@ -280,7 +281,7 @@ function activarUbicacion(x){
 const numOrNull=t=>{if(t==null||t==='')return null;const n=parseFloat(String(t).replace(',','.'));return isNaN(n)?null:n};
 function fichaTaller(t,pre){
   const nuevo=!t; t=t||{tipo:'taller',estado:'activo',nombre:pre?.nombre,distribuidor_id:pre?.distribuidor_id};
-  const lect=!esAdmin&&!nuevo;
+  const lect=!esAdmin&&!nuevo, gestDist=lect&&GEST.includes(t.distribuidor_id);
   const redesSel=C.tredes.filter(r=>r.taller_id===t.id).map(r=>r.red_id);
   const tecSel=C.ttec.filter(r=>r.taller_id===t.id).map(r=>r.tecnico_id);
   const tecnicos=usuariosConRol('tecnico');
@@ -324,7 +325,8 @@ function fichaTaller(t,pre){
     ${esAdmin?`<fieldset id="f_eq"><legend>Nombres en los XML de la báscula</legend><p class="note" style="margin-bottom:8px">Las pesadas con estos nombres se asignan a este taller.</p>
       <div class="chips"></div><div class="row2"><input placeholder="Nombre exacto como aparece en el XML"><button type="button" class="btn sec sm add">Añadir</button></div></fieldset>`:''}
     ${!esAdmin&&nuevo?'<p class="note">El taller quedará <b>pendiente</b> hasta que lo apruebe un administrador. Podrás seguir su estado en «Mis solicitudes».</p>':''}`,
-  {soloLectura:lect,textoGuardar:nuevo&&!esAdmin?'Enviar solicitud':'Guardar',guardar:async()=>{
+  {soloLectura:lect&&!gestDist,textoGuardar:nuevo&&!esAdmin?'Enviar solicitud':gestDist?'Guardar comercial y rappel':'Guardar',guardar:async()=>{
+    if(gestDist){const {error}=await db.rpc('dist_taller_cambiar',{p_taller:t.id,p_comercial:v('f_com')||null,p_rappel_activo:$('f_rap').checked});if(error)throw error;return}
     const fila={nombre:v('f_nombre'),nick:v('f_nick'),cif:v('f_cif'),tipo:v('f_tipo'),distribuidor_id:v('f_dist'),comercial_id:v('f_com'),zona_id:v('f_zona'),
       marca_id:v('f_marca')?+v('f_marca'):null,grupo_talleres_id:v('f_grupo'),telefono:v('f_tel'),direccion:v('f_dir'),poblacion:v('f_pob'),provincia:v('f_prov'),codigo_postal:v('f_cp'),lat:numOrNull(v('f_lat')),lng:numOrNull(v('f_lng')),email:v('f_email'),
       tarifa_id:v('f_tarifa'),num_chapistas:v('f_ch')!=null?+v('f_ch'):null,num_pintores:v('f_pi')!=null?+v('f_pi'):null,rendimiento_pct:v('f_rend')!=null?+v('f_rend'):null,precio_hora:v('f_ph')!=null?+v('f_ph'):null,rappel_activo:$('f_rap').checked};
@@ -354,7 +356,9 @@ function fichaTaller(t,pre){
     for(const n of nuevosEq.filter(n=>!eqs.includes(n))){const r=await db.from('equivalencias').upsert({nombre_xml:n,taller_id:id},{onConflict:'nombre_xml'});if(r.error)throw r.error}
   }});
   let getEq=()=>eqs; if(esAdmin)getEq=chipsEditables('f_eq',[...eqs,...(pre?.eq||[]).filter(x=>x!=null&&!eqs.includes(x))]);
-  const comerciales=()=>{const d=v('f_dist');const us=usuariosConRol('comercial',a=>!d||a.distribuidor_id===d);
+  const comerciales=()=>{const d=v('f_dist');const us=esAdmin?usuariosConRol('comercial',a=>!d||a.distribuidor_id===d)
+      :[...new Map(DU.filter(a=>a.rol==='comercial'&&a.asignacion_activa&&a.activo&&(!d||a.distribuidor_id===d)).map(a=>[a.usuario_id,{id:a.usuario_id,nombre:a.nombre}])).values()];
+    if(!esAdmin&&t.comercial_id&&!us.some(u=>u.id===t.comercial_id))us.unshift({id:t.comercial_id,nombre:nom('usuarios',t.comercial_id)||'(comercial actual)'});
     $('f_com').innerHTML='<option value="">—</option>'+us.map(u=>opt(u.id,u.nombre,t.comercial_id)).join('');
     $('f_tarifa').innerHTML='<option value="">PVR (sin tarifa)</option>'+C.tarifas.filter(x=>x.distribuidor_id===d&&(x.activo||x.id===t.tarifa_id)).map(x=>opt(x.id,(x.codigo?x.codigo+' · ':'')+x.nombre,t.tarifa_id)).join('');$('tecdist').textContent='Del distribuidor (automático): '+tecDist()+'. Marca aquí técnicos adicionales solo para este taller:'};
   // Grupos y redes: solo los asociados al distribuidor del taller (se asocian en Estructura)
@@ -375,7 +379,8 @@ function fichaTaller(t,pre){
   $('f_nivel').onchange=nivTxt;nivTxt();
   potencialTaller(t);
   activarUbicacion(t);
-  if(lect)document.querySelectorAll('#dbody input,#dbody select,#dbody button').forEach(e=>e.disabled=true);
+  if(lect)document.querySelectorAll('#dbody input,#dbody select,#dbody button').forEach(e=>e.disabled=!(gestDist&&['f_com','f_rap'].includes(e.id)));
+  if(gestDist)$('f_com').closest('label').insertAdjacentHTML('beforeend','<small style="color:var(--ok)">puedes cambiarlo</small>');
 }
 
 /* Potencial del taller según el método AGP */
@@ -486,6 +491,25 @@ function fichaDist(d){
 function ambitoTxt(a){const k=AMBITO[a.rol];if(!k)return'';
   return {pais:()=>C.paises.find(p=>p.id===a.pais_id)?.nombre,zona:()=>zonaTxt(a.zona_id),grupo_distribucion:()=>nom('gdist',a.grupo_distribucion_id),distribuidor:()=>nom('dists',a.distribuidor_id),
     grupo_talleres:()=>nom('gtall',a.grupo_talleres_id),taller:()=>nom('talleres',a.taller_id),red:()=>nom('redes',a.red_id)}[k]()||''}
+/* Usuarios del distribuidor (solo lectura) */
+function vMisUsuarios(){
+  $('vista').innerHTML=`<div class="card"><div class="bar" style="margin-bottom:12px"><input type="search" id="bq" placeholder="Buscar persona, correo o taller…">
+    <select id="br"><option value="">Todos los perfiles</option>${[...new Set(DU.map(a=>a.rol))].map(k=>opt(k,ROLES[k]||k)).join('')}</select>
+    <label style="flex-direction:row;align-items:center;gap:6px;font-size:13px;display:flex"><input type="checkbox" id="bi" style="height:auto"> Ver inactivos</label></div>
+    <p class="note" style="margin-bottom:10px">Personas de tu distribución y de tus talleres. Para dar de alta o cambiar un usuario, pídeselo al administrador de GIP.</p>
+    <div class="tablewrap"><table id="tt"></table></div></div>`;
+  const pinta=()=>{const q=$('bq').value.toLowerCase(),rol=$('br').value,ina=$('bi').checked;
+    const g=new Map();DU.forEach(a=>{if(!g.has(a.usuario_id))g.set(a.usuario_id,{...a,asig:[]});g.get(a.usuario_id).asig.push(a)});
+    const rows=[...g.values()].filter(u=>(ina||(u.activo&&u.asig.some(a=>a.asignacion_activa)))&&(!rol||u.asig.some(a=>a.rol===rol))
+      &&(!q||[u.nombre,u.email,...u.asig.map(a=>a.ambito)].join(' ').toLowerCase().includes(q)));
+    $('tt').innerHTML=`<thead><tr><th>Nombre</th><th>Correo</th><th>Perfiles</th><th>Acceso a GIP</th><th>Compromiso</th><th>Estado</th></tr></thead><tbody>`+
+      (rows.map(u=>`<tr><td><b>${esc(u.nombre)}</b></td><td>${esc(u.email||'')}</td>
+        <td>${u.asig.filter(a=>ina||a.asignacion_activa).map(a=>`<span class="chip">${esc(ROLES[a.rol]||a.rol)}${a.ambito?' · '+esc(a.ambito):''}</span>`).join('')}</td>
+        <td>${u.acceso?'<span class="st activo">sí</span>':'<span class="st pendiente">pendiente</span>'}</td>
+        <td>${u.compromiso?'aceptado '+new Date(u.compromiso).toLocaleDateString('es-ES'):'<span class="muted">sin aceptar</span>'}</td>
+        <td>${u.activo?'<span class="st activo">activo</span>':'<span class="st baja">inactivo</span>'}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">No hay usuarios.</td></tr>')+'</tbody>';};
+  $('bq').oninput=pinta;$('br').onchange=pinta;$('bi').onchange=pinta;pinta();
+}
 function vUsuarios(){
   $('vista').innerHTML=`<div class="card"><div class="bar" style="margin-bottom:12px"><input type="search" id="bq" placeholder="Buscar persona o correo…">
     <select id="br"><option value="">Todos los perfiles</option>${Object.entries(ROLES).map(([k,t])=>opt(k,t)).join('')}</select><span style="flex:1"></span>${esAdmin?'<button class="btn" id="nuevo">+ Nuevo usuario</button>':''}</div>
@@ -662,6 +686,8 @@ async function vPermisos(){
   puedeAlta=esAdmin||nAltas>=2;
   puedeAltaDist=esAdmin||(MIS.includes('gestor_zona')&&nAltas>=2);
   if(!esAdmin&&!(nAltas>=1)){$('carga').hidden=true;$('sinpermiso').hidden=false;return}
+  if(!esAdmin){const g=await db.rpc('mis_distribuidores_gestion');GEST=(g.data||[]).map(x=>typeof x==='string'?x:Object.values(x)[0]);
+    if(GEST.length){const r=await db.rpc('dist_usuarios');DU=r.data||[]}}
   try{await cargarTodo();await cargarSolicitudes()}catch(e){$('carga').textContent='No se han podido cargar los datos: '+e.message;return}
   tab=(location.hash||'#talleres').slice(1);
   $('carga').hidden=true;$('app').hidden=false;pintar();
