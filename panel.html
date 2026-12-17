@@ -215,11 +215,15 @@ async function iniciarRitmo(){
   // Consumos por reparación (registro): junto a Consumos; el pintor entra directamente aquí
   const ic=lista.findIndex(m=>m.codigo==='consumos');
   if(ic>=0){const reg={codigo:'registro',nombre:'Consumos por reparación',n:lista[ic].n};if(soloEq&&!lista.some(m=>m.codigo==='equipo'))lista[ic]=reg;else lista.splice(ic+1,0,reg)}
-  $('mods').innerHTML=lista.map(m=>{
-    const url=LISTO[m.codigo], tag=url?`<span class="tag on">Disponible · ${NIVEL[m.n]}</span>`:`<span class="tag">Próximamente · ${NIVEL[m.n]}</span>`;
+  // Orden del panel, por filas
+  const FILAS=[['altas','articulos','tarifas','inventario'],['consumos','registro','liquidaciones','rappels'],['informes','planes_accion','generador_ot','mapa']];
+  const tarjeta=m=>{const url=LISTO[m.codigo], tag=url?`<span class="tag on">Disponible · ${NIVEL[m.n]}</span>`:`<span class="tag">Próximamente · ${NIVEL[m.n]}</span>`;
     return url?`<a class="mod" href="${url}"><b>${m.nombre}</b><span>${DESC[m.codigo]||''}</span>${tag}</a>`
-              :`<div class="mod"><b>${m.nombre}</b><span>${DESC[m.codigo]||''}</span>${tag}</div>`;
-  }).join('');
+              :`<div class="mod"><b>${m.nombre}</b><span>${DESC[m.codigo]||''}</span>${tag}</div>`};
+  const puestos=new Set(FILAS.flat());
+  const filas=[...FILAS.map(f=>f.map(c=>lista.find(m=>m.codigo===c)).filter(Boolean)),lista.filter(m=>!puestos.has(m.codigo))].filter(f=>f.length);
+  $('mods').classList.remove('grid');$('mods').style.cssText='display:flex;flex-direction:column;gap:16px';
+  $('mods').innerHTML=filas.map(f=>`<div class="grid">${f.map(tarjeta).join('')}</div>`).join('');
   $('panel').hidden=false;
   iniciarRitmo();
   avisoFaltas();
