@@ -92,7 +92,7 @@ td input{width:90px;margin-left:auto;display:block;text-align:right;min-height:4
       <label>Marca<input id="marca" autocapitalize="characters" style="text-transform:uppercase"></label>
       <label>Modelo<input id="modelo" autocapitalize="characters" style="text-transform:uppercase"></label>
       <label>Matrícula<input id="matricula" autocapitalize="characters" style="text-transform:uppercase"></label>
-      <label>Nº OR<input id="orn"></label>
+      <label>Nº OR<input id="orn" autocapitalize="characters" style="text-transform:uppercase" placeholder="el que se escaneará en la báscula"></label>
       <label>Tipo carrocería<select id="tipo"><option value="4">Cuatro puertas</option><option value="2">Dos puertas</option></select></label>
       <label>Tamaño carrocería<select id="tam"><option value="P">Pequeña</option><option value="M">Mediana</option><option value="G">Grande</option></select></label>
       <label>Calidad pintura<select id="cal"></select></label>
@@ -181,6 +181,13 @@ td input{width:90px;margin-left:auto;display:block;text-align:right;min-height:4
       </div>
       <p class="note">Se imprime para la matrícula y, si se informa, para el nº OR.</p>
     </div>
+    <div class="card aj" style="grid-column:1/-1"><h2>Código que se escanea en la báscula (ID encargo)</h2>
+      <div class="seg" id="basSel">
+        <label><input type="radio" name="bas" value="or">Nº OR (recomendado)</label>
+        <label><input type="radio" name="bas" value="mat">Matrícula</label>
+      </div>
+      <p class="note">En la OT se marca ese código con «Escanear en la báscula». Así todos los pintores usan el mismo identificador y los consumos se suman a la reparación correcta. Si la OT no tiene nº OR, se marca la matrícula.</p>
+    </div>
     <div class="card aj" style="grid-column:1/-1"><h2>Contenido de la OT</h2>
       <div class="seg" id="viewSel">
         <label><input type="radio" name="view" value="two">Dos OT: una de chapa y otra de pintura</label>
@@ -219,7 +226,7 @@ const PT=[
  ['ad','Aleta delantera'],['pdl','Puerta delantera (4 puertas)'],['ptr','Puerta trasera (4 puertas)'],['at4','Aleta trasera (4 puertas)'],
  ['p2','Puerta (2 puertas)'],['at2','Aleta trasera (2 puertas)'],['mo','Moldura (subpieza, por unidad)'],['ll','Llanta (subpieza, por unidad)'],['rv','Espejo (subpieza, por unidad)']];
 const DEF={
- code:'qr',view:'two',
+ code:'both',bas:'or',view:'two',
  ch:[20,55,25],
  carT:{P:0.9,M:1,G:1.2}, carC:{P:1,M:1.1,G:1.2},
  rate:[0.06,0.12,0.04],
@@ -261,7 +268,7 @@ let REALC=null;   // consumo real de la báscula (cuando la OT viene del planifi
 
 $('cal').innerHTML=QUAL.map((q,i)=>`<option value="${i}">${q}</option>`).join('');
 const syncForm=()=>{['marca','modelo','matricula','orn','tipo','tam'].forEach(k=>$(k).value=S[k]);$('cal').value=S.cal};
-['marca','modelo','matricula','orn'].forEach(k=>$(k).addEventListener('input',e=>{const el=e.target,up=k!=='orn';let v=el.value;if(up){const pos=el.selectionStart;v=v.toUpperCase();if(k==='matricula')v=v.replace(/\s/g,'');if(el.value!==v){const d=el.value.length-v.length;el.value=v;try{el.setSelectionRange(pos-d,pos-d)}catch(_){}}}S[k]=v;calc()}));
+['marca','modelo','matricula','orn'].forEach(k=>$(k).addEventListener('input',e=>{const el=e.target,up=true;let v=el.value;if(up){const pos=el.selectionStart;v=v.toUpperCase();if(k==='matricula'||k==='orn')v=v.replace(/\s/g,'');if(el.value!==v){const d=el.value.length-v.length;el.value=v;try{el.setSelectionRange(pos-d,pos-d)}catch(_){}}}S[k]=v;calc()}));
 $('tipo').onchange=e=>{S.tipo=e.target.value;const ids=pieces().map(p=>p.id);for(const id in S.p)if(!ids.includes(id))delete S.p[id];render()};
 $('tam').onchange=e=>{S.tam=e.target.value;render()};
 $('cal').onchange=e=>{S.cal=+e.target.value;render()};
@@ -389,15 +396,16 @@ function otHTML(V){
  const recs=recList().filter(r=>(r.n||'').trim()||(r.ref||'').trim());
  const nums={};let k=0;rows.forEach(r=>{if(!r.p.sub)nums[r.p.id]=++k});
  const today=new Date().toLocaleDateString('es-ES');
- const id=S.matricula,or=S.orn;
+ const id=S.matricula,or=S.orn,basOR=(A.bas||'or')==='or'&&!!or,basMat=!basOR&&!!id;
+ const esc2=()=>'<div class="bas">Escanear en la báscula</div>';
  return `<div class="ot">
  <div class="oh"><div class="brand">métodoAGP · GIP</div><div class="ttl">Orden de trabajo${V==="body"?" · Chapa":V==="paint"?" · Pintura":""}</div><div class="sm">Fecha ${today}</div></div>
  <div class="vr"><div><span>Marca</span><b>${esc(S.marca)||'—'}</b></div><div><span>Modelo</span><b>${esc(S.modelo)||'—'}</b></div><div><span>Matrícula</span>${plate(id)}</div><div><span>Nº OR</span><b>${esc(or)||'—'}</b></div></div>
  <div class="vr2"><div><span>Tipo carrocería</span><b>${S.tipo==='2'?'Dos puertas':'Cuatro puertas'}</b></div><div><span>Carrocería</span><b>${{P:'Pequeña',M:'Mediana',G:'Grande'}[S.tam]}</b></div><div><span>Calidad</span><b>${QUAL[S.cal]}</b></div></div>
- <div class="cvrow"><div class="codes">${id?`<div class="cd"><div class="sm">Matrícula</div><div class="cr">${codes(id)}</div></div>`:''}</div>
+ <div class="cvrow"><div class="codes">${id?`<div class="cd${basMat?' sel':''}">${basMat?esc2():''}<div class="sm">Matrícula</div><div class="cr">${codes(id)}</div></div>`:''}</div>
  <div class="cv"><svg viewBox="0 0 560 300">${carSVG('ot',nums)}</svg>
   <div class="lg"><span>${sw('ot',1)}Reparar</span><span>${sw('ot',2)}Sustituir</span></div></div>
- <div class="codes">${or?`<div class="cd"><div class="sm">Nº OR</div><div class="cr">${codes(or)}</div></div>`:''}</div></div>
+ <div class="codes">${or?`<div class="cd${basOR?' sel':''}">${basOR?esc2():''}<div class="sm">Nº OR</div><div class="cr">${codes(or)}</div></div>`:''}</div></div>
  <table class="tb pz"><tr><th>Nº</th><th>Pieza</th><th>Trabajo</th>${sC?'<th class="r">Chapa</th>':''}${sP?'<th class="r">Pintura</th>':''}</tr>${rows.length?rows.map(r=>`<tr><td>${nums[r.p.id]?`<span class="nb">${nums[r.p.id]}</span>`:'<span class="sm">Sub</span>'}</td><td>${r.nm}</td><td>${OT_ST[r.c.s]}</td>${sC?`<td class="r">${f1(r.chU)} h</td>`:''}${sP?`<td class="r">${f1(r.ptU)} h</td>`:''}</tr>`).join(''):'<tr><td colspan="5">Sin trabajos</td></tr>'}</table>
  <div class="body${V==='both'?'':' one'}">
   ${sC?`<div><h4>Chapa<span>${f1(chSum)} h</span></h4>
@@ -407,13 +415,13 @@ function otHTML(V){
    <h5>Mano de obra</h5><table class="tb">${['Preparación','Cabina'].map((t,j)=>`<tr><td>${t}</td><td class="r">${f1(ptR[j])} h</td></tr>`).join('')}</table>
    <h5>Consumo sugerido</h5><table class="tb">${['Color','Barniz','Fondo'].map((t,j)=>`<tr><td>${t}</td><td class="r">${f2(coR[j])} l</td></tr>`).join('')}</table></div>`:''}
  </div>
- ${sP?'<div class="ft">Escanee el código de la matrícula como ID encargo en ICRIS / COINS.</div>':''}
+ ${(basOR||basMat)?`<div class="ft">En cada mezcla, escanee el código <b>${basOR?'Nº OR':'Matrícula'}</b> (marcado «Escanear en la báscula») como ID encargo en ICRIS / COINS. No lo teclee: así el consumo se suma siempre a esta reparación.</div>`:''}
  </div>`;
 }
 const OTCSS=`.ot{font:13px/1.4 "Hanken Grotesk",Arial,sans-serif;color:#111}.ot *{box-sizing:border-box}.oh{border-bottom:3px solid #0a2540;padding-bottom:10px}.brand{font-weight:700;color:#0a2540}.ttl{font-size:26px;font-weight:300;line-height:1.1}.sm{font-size:11px;color:#666}
 .vr,.vr2{display:grid;gap:8px 16px;padding:10px 0;border-bottom:1px solid #ddd}.vr{grid-template-columns:repeat(4,minmax(0,1fr));align-items:end}.vr2{grid-template-columns:repeat(3,minmax(0,1fr))}.vr span:first-child,.vr2 span{display:block;font-size:11px;color:#666}.vr b,.vr2 b{font-size:16px;font-weight:600}
 .pl8{display:inline-flex;align-items:stretch;border:2px solid #111;border-radius:4px;overflow:hidden;background:#fff;height:28px;width:max-content;max-width:100%}.eu{background:#003399;color:#fff;width:15px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:3px}.eu b{font-size:9px;line-height:1}.pn{font:700 18px/24px "Arial Narrow",Arial,sans-serif;letter-spacing:.03em;padding:0 4px;white-space:nowrap;color:#111}
-.cvrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);gap:16px;align-items:center;margin:12px 0 4px}.codes{display:flex;justify-content:center}.cd{border:1px solid #ccc;border-radius:6px;padding:6px 10px;text-align:center}.cr{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:4px}.cr svg{display:block;max-width:100%;height:auto}.q svg{width:96px;height:96px}
+.cvrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);gap:16px;align-items:center;margin:12px 0 4px}.codes{display:flex;justify-content:center}.cd{border:1px solid #ccc;border-radius:6px;padding:6px 10px;text-align:center}.cd.sel{border:2px solid #111;padding:5px 9px}.bas{background:#111;color:#fff;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:4px;padding:2px 6px;margin:-1px 0 4px;display:inline-block}.cr{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:4px}.cr svg{display:block;max-width:100%;height:auto}.q svg{width:96px;height:96px}
 .cv>svg{width:100%;max-width:360px;display:block;margin:0 auto}.lg{display:flex;justify-content:center;gap:14px;font-size:11px;color:#444;margin:4px 0 6px}.lg span{display:inline-flex;align-items:center;gap:5px}.lg svg{width:14px;height:14px}
 .pz{margin-bottom:6px}.nb{display:inline-flex;width:18px;height:18px;border:1.5px solid #111;border-radius:50%;align-items:center;justify-content:center;font-size:11px;font-weight:700}
 .body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;margin-top:14px}.body.one{grid-template-columns:minmax(0,1fr)}h4{display:flex;justify-content:space-between;margin:0 0 4px;font-size:15px;color:#0a2540;border-bottom:2px solid #0a2540;padding-bottom:2px}h4 span{font-weight:700}h5{margin:8px 0 2px;font-size:12px;color:#0a2540}
@@ -430,6 +438,7 @@ $('nueva').onclick=()=>{tab('ot');S=blank();syncForm();render();$('marca').focus
 const inp=(path,v,prov)=>`<input inputmode="decimal" data-a="${path}" value="${String(v).replace('.',',')}">${prov?'<div class="prov">Provisional</div>':''}`;
 function drawAj(){
  document.querySelectorAll('#codeSel input').forEach(r=>r.checked=r.value===A.code);
+ document.querySelectorAll('#basSel input').forEach(r=>r.checked=r.value===(A.bas||'or'));
  document.querySelectorAll('#viewSel input').forEach(r=>r.checked=r.value===A.view);
  $('ajCh').innerHTML='<tr><th>Proceso</th><th class="n">%</th></tr>'+['Desmontaje','Reparación chapa','Montaje'].map((t,j)=>`<tr><td>${t}</td><td>${inp('ch.'+j,A.ch[j])}</td></tr>`).join('')+`<tr><td>Total</td><td class="n">${A.ch.reduce((a,b)=>a+b,0)} %</td></tr>`;
  $('ajCar').innerHTML='<tr><th>Tamaño</th><th class="n">Tiempo</th><th class="n">Consumo</th></tr>'+[['P','Pequeña'],['M','Mediana'],['G','Grande']].map(([k,t])=>`<tr><td>${t}</td><td>${inp('carT.'+k,A.carT[k])}</td><td>${inp('carC.'+k,A.carC[k])}</td></tr>`).join('');
@@ -441,6 +450,7 @@ function drawAj(){
  $('ajPz').innerHTML='<tr><th>Nº piezas</th><th class="n">Horas por pieza</th><th class="n">Total horas</th><th class="n">% preparación</th><th class="n">% cabina</th></tr>'+A.hp.map((h,j)=>`<tr><td>${j+1}${j===A.hp.length-1?' o más':''}</td><td>${inp('hp.'+j,h,j===A.hp.length-1)}</td><td class="n">${f1((j+1)*h)} h</td><td>${inp('pr.'+j,A.pr[j])}</td><td class="n">${100-A.pr[j]} %</td></tr>`).join('');
 }
 $('codeSel').addEventListener('change',e=>{A.code=e.target.value;saveA();drawPaper()});
+$('basSel').addEventListener('change',e=>{A.bas=e.target.value;saveA();drawPaper()});
 $('viewSel').addEventListener('change',e=>{A.view=e.target.value;saveA();drawPaper()});
 $('vAj').addEventListener('change',e=>{const p=e.target.dataset.a;if(!p)return;const v=num(e.target.value);if(v==null||v<0){drawAj();return}
  const ks=p.split('.');let o=A;for(let i=0;i<ks.length-1;i++)o=o[ks[i]];o[ks.at(-1)]=v;saveA();drawAj();render()});
