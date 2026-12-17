@@ -92,35 +92,55 @@ const fh=t=>new Date(t).toLocaleString('es-ES',{day:'2-digit',month:'2-digit',ye
 function toast(t,err){const d=document.createElement('div');d.className='toast'+(err?' err':'');d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),err?7000:2800)}
 $('salir').onclick=async()=>{await db.auth.signOut();location.replace('index.html')};
 const LIQ={pendiente:'Pendiente de liquidar',liquidado:'Liquidado',facturado:'Facturado'};
-let T=null,INFO={},L=[],tab='ot',abierto=null;
+let T=null,INFO={},L=[],tab='ot',abierto=null,TS=[],INFOS={};
+const TODOS=()=>T==='';
+const tnom=id=>(TS.find(t=>t.id===id)||{}).nombre||'';
 
 async function cargar(){
   $('vista').innerHTML='<p class="muted">Cargando…</p>';
-  const {data,error}=await db.rpc('consumos_lista',{p_taller:T,p_desde:$('desde').value,p_hasta:$('hasta').value,p_job:$('fjob').value.trim()||null,p_codigo:$('fcod').value.trim()||null,p_anuladas:$('fanul').checked});
-  if(error){$('vista').innerHTML=`<div class="msg">${esc(error.message)}</div>`;return}
-  L=data||[];kpis();pintar();
+  const args={p_desde:$('desde').value,p_hasta:$('hasta').value,p_job:$('fjob').value.trim()||null,p_codigo:$('fcod').value.trim()||null,p_anuladas:$('fanul').checked};
+  const ids=TODOS()?TS.filter(t=>((INFOS[t.id]||{}).modulos||{}).consumos).map(t=>t.id):[T];
+  let res=[],err=null;
+  for(let i=0;i<ids.length;i+=6){   // de 6 en 6 talleres a la vez
+    const lote=await Promise.all(ids.slice(i,i+6).map(id=>db.rpc('consumos_lista',{...args,p_taller:id}).then(r=>({id,...r}))));
+    lote.forEach(r=>{if(r.error){err=err||r.error;return}(r.data||[]).forEach(x=>{x.taller_id=r.id;x.taller=tnom(r.id)});res=res.concat(r.data||[])});
+    if(TODOS())$('vista').innerHTML=`<p class="muted">Cargando… ${Math.min(i+6,ids.length)} de ${ids.length} talleres</p>`;
+  }
+  if(err&&!res.length){$('vista').innerHTML=`<div class="msg">${esc(err.message)}</div>`;return}
+  L=res.sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));kpis();pintar();
 }
 function kpis(){const v=L.filter(r=>!r.anulada);const lit=v.reduce((s,r)=>s+ +r.litros,0);
-  const ors=new Set(v.map(r=>r.job_id||'—')).size, cons=new Set(v.map(r=>r.pesada_id)).size;
+  const ors=new Set(v.map(r=>(r.taller_id||'')+'|'+(r.job_id||'—'))).size, cons=new Set(v.map(r=>r.pesada_id)).size;
   const fam={};v.forEach(r=>fam[r.familia]=(fam[r.familia]||0)+ +r.litros);
   const k=[[fmt(lit,2)+' L','Litros consumidos'],[cons.toLocaleString('es-ES'),'Consumos (mezclas)'],[ors.toLocaleString('es-ES'),'Órdenes de reparación'],
     [Object.entries(fam).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([f,l])=>`${esc(f)} ${fmt(l,1)}`).join(' · ')||'—','Principales familias (L)']];
+  if(TODOS())k.splice(3,0,[new Set(v.map(r=>r.taller_id)).size.toLocaleString('es-ES'),'Talleres con consumo']);
   if(INFO.venta_consumo){const p=v.filter(r=>r.estado_liq==='pendiente').reduce((s,r)=>s+ +r.litros,0),f=v.filter(r=>r.estado_liq==='facturado').reduce((s,r)=>s+ +r.litros,0);
     k.push([fmt(p,1)+' L','Pendiente de liquidar'],[fmt(f,1)+' L','Ya facturado'])}
   $('kpis').innerHTML=k.map(([b,s])=>`<div class="kpi"><b style="${b.length>18?'font-size:15px;white-space:normal':''}">${b}</b><span>${s}</span></div>`).join('');
 }
-function pintarTabs(){$('tabs').innerHTML=[['ot','Por reparación'],['prod','Por producto'],['det','Detalle']].map(([k,t])=>`<button class="${k===tab?'on':''}" data-k="${k}">${t}</button>`).join('');
+function pintarTabs(){if(!TODOS()&&tab==='tall')tab='ot';$('tabs').innerHTML=[...(TODOS()?[['tall','Por taller']]:[]),['ot','Por reparación'],['prod','Por producto'],['det','Detalle']].map(([k,t])=>`<button class="${k===tab?'on':''}" data-k="${k}">${t}</button>`).join('');
   $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{tab=b.dataset.k;pintar()})}
-function pintar(){pintarTabs();({ot:vOT,prod:vProd,det:vDet}[tab])()}
+function pintar(){pintarTabs();({tall:vTall,ot:vOT,prod:vProd,det:vDet}[tab])()}
+function vTall(){const g=grupo(r=>r.taller_id);const filas=[...g.entries()].map(([k,rs])=>({k,n:tnom(k),rs,lit:rs.reduce((s,r)=>s+ +r.litros,0),ult:rs.reduce((m,r)=>r.fecha>m?r.fecha:m,''),
+    fam:rs.reduce((o,r)=>(o[r.familia]=(o[r.familia]||0)+ +r.litros,o),{}),ors:new Set(rs.map(r=>r.job_id||'')).size,sinor:new Set(rs.filter(r=>!r.job_id).map(r=>r.pesada_id)).size,c:new Set(rs.map(r=>r.pesada_id)).size})).sort((a,b)=>b.lit-a.lit);
+  const sin=TS.filter(t=>((INFOS[t.id]||{}).modulos||{}).consumos&&!g.has(t.id));
+  $('vista').innerHTML=`<div class="tablewrap"><table><thead><tr><th>Taller</th><th>Último consumo</th><th class="n">Mezclas</th><th class="n">OR</th><th class="n">Mezclas sin nº de OR</th><th>Familias (L)</th><th class="n">Litros</th></tr></thead><tbody>
+    ${filas.map(f=>`<tr class="click" data-t="${esc(f.k)}" title="Ver solo este taller"><td><b>${esc(f.n)}</b></td><td>${fh(f.ult)}</td><td class="n">${f.c}</td><td class="n">${f.ors}</td><td class="n">${f.sinor?`<span style="color:#b42318">${f.sinor}</span>`:'0'}</td>
+      <td>${Object.entries(f.fam).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([x,l])=>`${esc(x)} ${fmt(l,1)}`).join(' · ')}</td><td class="n"><b>${fmt(f.lit,2)}</b></td></tr>`).join('')
+      ||'<tr><td colspan="7" class="empty">Sin consumos en el periodo.</td></tr>'}
+    ${sin.length?`<tr><td colspan="7" class="muted" style="white-space:normal">Sin consumos en el periodo: ${sin.map(t=>esc(t.nombre)).join(' · ')}</td></tr>`:''}</tbody></table></div>`;
+  $('vista').querySelectorAll('tr.click').forEach(tr=>tr.onclick=()=>{$('taller').value=tr.dataset.t;elegir()});
+}
 function grupo(key){const g=new Map();L.filter(r=>!r.anulada).forEach(r=>{const k=key(r);if(!g.has(k))g.set(k,[]);g.get(k).push(r)});return g}
-function vOT(){const g=grupo(r=>r.job_id||'');const filas=[...g.entries()].map(([k,rs])=>({k,rs,lit:rs.reduce((s,r)=>s+ +r.litros,0),ult:rs.reduce((m,r)=>r.fecha>m?r.fecha:m,''),
+function vOT(){const g=grupo(r=>(TODOS()?r.taller_id+'|':'')+(r.job_id||''));const filas=[...g.entries()].map(([k,rs])=>({k,rs,lit:rs.reduce((s,r)=>s+ +r.litros,0),ult:rs.reduce((m,r)=>r.fecha>m?r.fecha:m,''),
     fam:rs.reduce((o,r)=>(o[r.familia]=(o[r.familia]||0)+ +r.litros,o),{}),est:[...new Set(rs.map(r=>r.estado_liq).filter(Boolean))]})).sort((a,b)=>b.ult.localeCompare(a.ult));
-  $('vista').innerHTML=`<div class="tablewrap"><table><thead><tr><th>Nº de OR</th><th>Último consumo</th><th class="n">Mezclas</th><th>Familias (L)</th><th class="n">Litros</th>${INFO.venta_consumo?'<th>Facturación</th>':''}</tr></thead><tbody>
-    ${filas.map(f=>`<tr class="click" data-k="${esc(f.k)}"><td><b>${f.k?esc(f.k):'<span class="muted">Sin nº de OR</span>'}</b></td><td>${fh(f.ult)}</td><td class="n">${new Set(f.rs.map(r=>r.pesada_id)).size}</td>
+  $('vista').innerHTML=`<div class="tablewrap"><table><thead><tr>${TODOS()?'<th>Taller</th>':''}<th>Nº de OR</th><th>Último consumo</th><th class="n">Mezclas</th><th>Familias (L)</th><th class="n">Litros</th>${INFO.venta_consumo?'<th>Facturación</th>':''}</tr></thead><tbody>
+    ${filas.map(f=>{const job=TODOS()?f.k.split('|').slice(1).join('|'):f.k;return `<tr class="click" data-k="${esc(f.k)}">${TODOS()?`<td>${esc(f.rs[0].taller)}</td>`:''}<td><b>${job?esc(job):'<span class="muted">Sin nº de OR</span>'}</b></td><td>${fh(f.ult)}</td><td class="n">${new Set(f.rs.map(r=>r.pesada_id)).size}</td>
       <td>${Object.entries(f.fam).sort((a,b)=>b[1]-a[1]).map(([x,l])=>`${esc(x)} ${fmt(l,2)}`).join(' · ')}</td><td class="n"><b>${fmt(f.lit,3)}</b></td>
       ${INFO.venta_consumo?`<td>${f.est.map(e=>`<span class="chip ${e}">${LIQ[e]}</span>`).join(' ')}</td>`:''}</tr>
-      ${abierto===f.k?f.rs.map(r=>`<tr class="sub"><td></td><td>${fh(r.fecha)}</td><td>${esc(r.codigo)}</td><td>${esc(r.nombre||'')} <span class="muted">· ${esc(r.familia)} · ${esc(r.operador||'')}</span></td><td class="n">${fmt(r.litros,3)}</td>${INFO.venta_consumo?'<td></td>':''}</tr>`).join(''):''}`).join('')
-      ||`<tr><td colspan="6" class="empty">Sin consumos en el periodo.</td></tr>`}</tbody></table></div>`;
+      ${abierto===f.k?f.rs.map(r=>`<tr class="sub">${TODOS()?'<td></td>':''}<td></td><td>${fh(r.fecha)}</td><td>${esc(r.codigo)}</td><td>${esc(r.nombre||'')} <span class="muted">· ${esc(r.familia)} · ${esc(r.operador||'')}</span></td><td class="n">${fmt(r.litros,3)}</td>${INFO.venta_consumo?'<td></td>':''}</tr>`).join(''):''}`}).join('')
+      ||`<tr><td colspan="7" class="empty">Sin consumos en el periodo.</td></tr>`}</tbody></table></div>`;
   $('vista').querySelectorAll('tr.click').forEach(tr=>tr.onclick=()=>{abierto=abierto===tr.dataset.k?null:tr.dataset.k;vOT()});
 }
 function vProd(){const g=grupo(r=>r.codigo);const filas=[...g.entries()].map(([k,rs])=>({k,n:rs[0].nombre,f:rs[0].familia,lit:rs.reduce((s,r)=>s+ +r.litros,0),ors:new Set(rs.map(r=>r.job_id)).size,c:new Set(rs.map(r=>r.pesada_id)).size})).sort((a,b)=>b.lit-a.lit);
@@ -128,8 +148,8 @@ function vProd(){const g=grupo(r=>r.codigo);const filas=[...g.entries()].map(([k
     ${filas.map(f=>`<tr><td><b>${esc(f.k)}</b></td><td>${esc(f.n||'')}</td><td>${esc(f.f)}</td><td class="n">${f.c}</td><td class="n">${f.ors}</td><td class="n"><b>${fmt(f.lit,3)}</b></td></tr>`).join('')||'<tr><td colspan="6" class="empty">Sin consumos.</td></tr>'}</tbody></table></div>`}
 function vDet(){
   $('vista').innerHTML=`<p class="note" style="margin-bottom:8px">${INFO.solo_mio?'Ves los consumos que tienes asignados: los que registras, los de tu usuario de báscula y los de tus OR.':'Anular un consumo (la mezcla completa) lo quita del consumo, del stock y de la liquidación, y guarda quién y por qué. Un consumo ya liquidado o facturado no se puede anular.'}</p>
-    <div class="tablewrap"><table><thead><tr><th>Fecha</th><th>Nº de OR</th><th>Código</th><th>Producto</th><th>Familia</th><th class="n">Litros</th><th>Origen</th>${INFO.venta_consumo?'<th>Facturación</th>':''}<th></th></tr></thead><tbody>
-    ${(()=>{const vistos=new Set();return L.slice(0,1500).map(r=>{const primera=!vistos.has(r.pesada_id);vistos.add(r.pesada_id);return {...r,primera}})})().map(r=>`<tr class="${r.anulada?'anulada':''}"><td>${fh(r.fecha)}</td><td>${esc(r.job_id||'—')}</td><td><b>${esc(r.codigo)}</b></td><td>${esc(r.nombre||'')}</td><td>${esc(r.familia)}</td><td class="n">${fmt(r.litros,3)}</td>
+    <div class="tablewrap"><table><thead><tr><th>Fecha</th>${TODOS()?'<th>Taller</th>':''}<th>Nº de OR</th><th>Código</th><th>Producto</th><th>Familia</th><th class="n">Litros</th><th>Origen</th>${INFO.venta_consumo?'<th>Facturación</th>':''}<th></th></tr></thead><tbody>
+    ${(()=>{const vistos=new Set();return L.slice(0,1500).map(r=>{const primera=!vistos.has(r.pesada_id);vistos.add(r.pesada_id);return {...r,primera}})})().map(r=>`<tr class="${r.anulada?'anulada':''}"><td>${fh(r.fecha)}</td>${TODOS()?`<td>${esc(r.taller)}</td>`:''}<td>${esc(r.job_id||'—')}</td><td><b>${esc(r.codigo)}</b></td><td>${esc(r.nombre||'')}</td><td>${esc(r.familia)}</td><td class="n">${fmt(r.litros,3)}</td>
       <td class="nl">${r.origen==='manual'?'<span class="chip manual">Manual</span>':'Báscula'} <span class="muted">${esc(r.operador||'')}</span>${r.anulada?`<br><span class="chip anulado">Anulado: ${esc(r.motivo||'')}</span>`:''}</td>
       ${INFO.venta_consumo?`<td class="nl">${r.estado_liq?`<span class="chip ${r.estado_liq}">${LIQ[r.estado_liq]}</span>`:''}</td>`:''}
       <td class="nl" style="white-space:nowrap">${!r.primera?'':r.puedo_anular?`<button class="btn sec sm" data-cor="${r.pesada_id}">Corregir</button> <button class="btn sec sm" data-an="${r.pesada_id}" title="Anula la mezcla completa">Anular</button>`:''}${r.anulada&&!INFO.solo_mio&&(INFO.modulos||{}).consumos>=2?`<button class="btn sec sm" data-res="${r.pesada_id}">Restaurar</button>`:''}</td></tr>`).join('')
@@ -142,7 +162,7 @@ function formRegistro(cor){
   const ahora=new Date();ahora.setMinutes(ahora.getMinutes()-ahora.getTimezoneOffset());
   $('form').innerHTML=`<div class="reg" style="margin-top:12px"><h2 style="margin:0 0 4px">${cor?'Corregir consumo':'Registrar consumo'}</h2>
     <p class="note" style="margin-bottom:10px">${cor?`Se anula el consumo original (${esc(cor.codigo)} · ${fmt(cor.litros,3)} L) y se registra este en su lugar. Las dos cosas quedan en el historial.`:'Para lo que no pasa por la báscula. Lo que se pesa en la báscula se importa solo.'}</p>
-    <div class="bar"><label>Nº de OR<input id="r_job" value="${esc(cor?cor.job_id||'':$('fjob').value)}" style="width:130px"></label>
+    <div class="bar">${TODOS()||cor?'':''}${TODOS()?`<label>Taller<select id="r_t" style="min-width:200px">${TS.filter(t=>((INFOS[t.id]||{}).modulos||{}).consumos>=2).map(t=>`<option value="${t.id}" ${cor&&cor.taller_id===t.id?'selected':''}>${esc(t.nombre)}</option>`).join('')}</select></label>`:''}<label>Nº de OR<input id="r_job" value="${esc(cor?cor.job_id||'':$('fjob').value)}" style="width:130px"></label>
       <label>Fecha y hora<input type="datetime-local" id="r_f" value="${cor?new Date(new Date(cor.fecha).getTime()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16):ahora.toISOString().slice(0,16)}"></label>
       <label>Referencia<input id="r_cod" list="r_dl" value="${esc(cor?cor.codigo:'')}" placeholder="código o nombre" style="width:220px"><datalist id="r_dl"></datalist></label>
       <label>Cantidad (L)<input id="r_l" inputmode="decimal" value="${cor?fmt(cor.litros,3):''}" style="width:100px"></label>
@@ -150,18 +170,26 @@ function formRegistro(cor){
       <button class="btn" id="r_ok">${cor?'Guardar corrección':'Registrar'}</button><button class="btn sec" id="r_x">Cancelar</button></div>
     <p class="note" id="r_inf" style="margin-top:6px"></p></div>`;
   let tmr;$('r_cod').oninput=()=>{clearTimeout(tmr);tmr=setTimeout(async()=>{const q=$('r_cod').value.trim();if(q.length<2)return;
-    const {data}=await db.rpc('consumo_referencias',{p_taller:T,p_q:q});$('r_dl').innerHTML=(data||[]).map(r=>`<option value="${esc(r.codigo)}">${esc(r.descripcion||'')} · ${esc(r.familia)}</option>`).join('');
+    const {data}=await db.rpc('consumo_referencias',{p_taller:TODOS()?$('r_t').value:T,p_q:q});$('r_dl').innerHTML=(data||[]).map(r=>`<option value="${esc(r.codigo)}">${esc(r.descripcion||'')} · ${esc(r.familia)}</option>`).join('');
     const x=(data||[]).find(r=>r.codigo===q);$('r_inf').textContent=x?`${x.descripcion||''} · familia ${x.familia}`:''},250)};
   $('r_x').onclick=()=>$('form').innerHTML='';
   $('r_ok').onclick=async()=>{const l=num($('r_l').value);if(!l||l<=0){toast('Pon la cantidad en litros',true);return}if(!$('r_cod').value.trim()){toast('Falta la referencia',true);return}
     if(cor&&!$('r_m').value.trim()){toast('Indica el motivo de la corrección',true);return}
     $('r_ok').disabled=true;
-    const {error}=await db.rpc('consumo_registrar',{p_taller:T,p_job:$('r_job').value.trim()||null,p_fecha:new Date($('r_f').value).toISOString(),p_codigo:$('r_cod').value.trim(),p_litros:l,p_corrige:cor?cor.pesada_id:null,p_motivo:cor?$('r_m').value.trim():null});
+    const {error}=await db.rpc('consumo_registrar',{p_taller:TODOS()?(cor?cor.taller_id:$('r_t').value):T,p_job:$('r_job').value.trim()||null,p_fecha:new Date($('r_f').value).toISOString(),p_codigo:$('r_cod').value.trim(),p_litros:l,p_corrige:cor?cor.pesada_id:null,p_motivo:cor?$('r_m').value.trim():null});
     $('r_ok').disabled=false;if(error){toast(error.message,true);return}
     toast(cor?'Consumo corregido':'Consumo registrado');$('form').innerHTML='';cargar()};
 }
-async function elegir(){T=$('taller').value;localStorage.setItem('gipRC_taller',T);
-  const {data}=await db.rpc('taller_info',{p_taller:T});INFO=data||{};
+async function elegir(){T=$('taller').value;localStorage.setItem('gipRC_taller2',T);abierto=null;
+  if(TODOS()){
+    const faltan=TS.filter(t=>!INFOS[t.id]);
+    for(let i=0;i<faltan.length;i+=8){const r=await Promise.all(faltan.slice(i,i+8).map(t=>db.rpc('taller_info',{p_taller:t.id})));r.forEach((x,j)=>INFOS[faltan[i+j].id]=x.data||{})}
+    const V=Object.values(INFOS);
+    INFO={venta_consumo:V.some(x=>x.venta_consumo),solo_mio:V.length>0&&V.every(x=>x.solo_mio),modulos:{consumos:Math.max(0,...V.map(x=>(x.modulos||{}).consumos||0))}};
+    if(tab==='ot')tab='tall';
+  }else{
+    const {data}=await db.rpc('taller_info',{p_taller:T});INFO=data||{};INFOS[T]=INFO;
+  }
   if(!(INFO.modulos||{}).consumos){$('vista').innerHTML='<div class="msg">No tienes acceso a los consumos de este taller.</div>';return}
   $('nuevo').hidden=!((INFO.modulos||{}).consumos>=2);
   $('sub').textContent=INFO.solo_mio?'Tus consumos: los que registras, los de tu usuario de báscula y los de las OR que tienes asignadas.':'Lo que se usa en cada orden de reparación, por producto y periodo.';
@@ -172,12 +200,12 @@ async function elegir(){T=$('taller').value;localStorage.setItem('gipRC_taller',
   $('yo').innerHTML=yo?`${esc(yo.nombre)}<small>${esc(yo.email||'')}</small>`:esc(session.user.email);
   const {data:n}=await db.rpc('mi_nivel',{m:'consumos'});if(!n){$('carga').hidden=true;$('sinpermiso').hidden=false;return}
   const {data:ts}=await db.rpc('mis_talleres_nivel');const Ls=ts||[];if(!Ls.length){$('carga').textContent='No tienes ningún taller asignado.';return}
-  const pre=new URLSearchParams(location.search).get('t')||localStorage.getItem('gipRC_taller');
-  $('taller').innerHTML=Ls.map(t=>`<option value="${t.id}" ${t.id===pre?'selected':''}>${esc(t.nombre)}</option>`).join('');$('ltaller').hidden=Ls.length<2;
+  TS=Ls;const pre=new URLSearchParams(location.search).get('t')??(localStorage.getItem('gipRC_taller2')??(Ls.length>1?'':Ls[0].id));
+  $('taller').innerHTML=(Ls.length>1?`<option value="" ${pre===''?'selected':''}>Todos los talleres (${Ls.length})</option>`:'')+Ls.map(t=>`<option value="${t.id}" ${t.id===pre?'selected':''}>${esc(t.nombre)}</option>`).join('');$('ltaller').hidden=Ls.length<2;
   const d=new Date();$('hasta').value=iso(d);d.setDate(1);d.setMonth(d.getMonth()-1);$('desde').value=iso(d);
   $('taller').onchange=elegir;$('aplicar').onclick=cargar;$('fanul').onchange=cargar;$('nuevo').onclick=()=>formRegistro(null);
-  $('csv').onclick=()=>{const cab=['Fecha','Nº OR','Código','Producto','Familia','Litros','Origen','Operador','Anulado','Motivo','Facturación'];
-    const rows=L.map(r=>[fh(r.fecha),r.job_id||'',r.codigo,r.nombre||'',r.familia,String(r.litros).replace('.',','),r.origen,r.operador||'',r.anulada?'Sí':'',r.motivo||'',r.estado_liq?LIQ[r.estado_liq]:'']);
+  $('csv').onclick=()=>{const cab=['Fecha','Taller','Nº OR','Código','Producto','Familia','Litros','Origen','Operador','Anulado','Motivo','Facturación'];
+    const rows=L.map(r=>[fh(r.fecha),r.taller||tnom(T),r.job_id||'',r.codigo,r.nombre||'',r.familia,String(r.litros).replace('.',','),r.origen,r.operador||'',r.anulada?'Sí':'',r.motivo||'',r.estado_liq?LIQ[r.estado_liq]:'']);
     const csv='﻿'+[cab,...rows].map(r=>r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(';')).join('\r\n');
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='Consumos por reparacion.csv';a.click()};
   $('carga').hidden=true;$('app').hidden=false;await elegir();
