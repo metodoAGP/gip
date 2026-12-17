@@ -313,6 +313,9 @@ function fichaTaller(t,pre){
         <label class="f">Rendimiento %<input id="f_rend" type="number" min="0" max="200" step="0.1" value="${t.rendimiento_pct??''}"></label>
         <label class="f">Precio hora €<input id="f_ph" type="number" min="0" step="0.01" value="${t.precio_hora??''}"></label>
       </div><div id="potencial" style="margin-top:10px"></div></fieldset>
+    <fieldset><legend>Rappel e inversiones</legend>
+      <label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;cursor:pointer"><input type="checkbox" id="f_rap" style="height:auto;margin-top:3px" ${t.rappel_activo?'checked':''}>
+        <span><b>Activar rappel e inversiones para este taller</b><br><span class="note">Si está activado, el taller ve en GIP el rappel que lleva ganado y el ritmo de amortización de las inversiones que le aporte el distribuidor. Si no, la opción no aparece para nadie de este taller.</span></span></label></fieldset>
     <fieldset ${!esAdmin&&nuevo?'hidden':''}><legend>Redes (p. ej. Alphascale)</legend><div class="checks" id="f_redes"></div></fieldset>
     <fieldset ${!esAdmin&&nuevo?'hidden':''}><legend>Técnicos SW</legend><p class="note" id="tecdist" style="margin-bottom:8px"></p>
       <div class="checks">${tecnicos.map(u=>`<label><input type="checkbox" class="f_tec" value="${u.id}" ${tecSel.includes(u.id)?'checked':''}>${esc(u.nombre)}</label>`).join('')||'<span class="note">No hay técnicos SW dados de alta.</span>'}</div></fieldset>
@@ -324,7 +327,7 @@ function fichaTaller(t,pre){
   {soloLectura:lect,textoGuardar:nuevo&&!esAdmin?'Enviar solicitud':'Guardar',guardar:async()=>{
     const fila={nombre:v('f_nombre'),nick:v('f_nick'),cif:v('f_cif'),tipo:v('f_tipo'),distribuidor_id:v('f_dist'),comercial_id:v('f_com'),zona_id:v('f_zona'),
       marca_id:v('f_marca')?+v('f_marca'):null,grupo_talleres_id:v('f_grupo'),telefono:v('f_tel'),direccion:v('f_dir'),poblacion:v('f_pob'),provincia:v('f_prov'),codigo_postal:v('f_cp'),lat:numOrNull(v('f_lat')),lng:numOrNull(v('f_lng')),email:v('f_email'),
-      tarifa_id:v('f_tarifa'),num_chapistas:v('f_ch')!=null?+v('f_ch'):null,num_pintores:v('f_pi')!=null?+v('f_pi'):null,rendimiento_pct:v('f_rend')!=null?+v('f_rend'):null,precio_hora:v('f_ph')!=null?+v('f_ph'):null};
+      tarifa_id:v('f_tarifa'),num_chapistas:v('f_ch')!=null?+v('f_ch'):null,num_pintores:v('f_pi')!=null?+v('f_pi'):null,rendimiento_pct:v('f_rend')!=null?+v('f_rend'):null,precio_hora:v('f_ph')!=null?+v('f_ph'):null,rappel_activo:$('f_rap').checked};
     if(PNIV)fila.nivel_gestion=+$('f_nivel').value;
     if(!fila.nombre)throw new Error('El nombre es obligatorio');
     if(!esAdmin&&!fila.distribuidor_id)throw new Error('Elige el distribuidor');

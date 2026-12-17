@@ -283,8 +283,8 @@ function ver(){pintarTabs();tab==='rap'?cargarRap():cargarInv()}
   const {data:yo}=await db.from('usuarios').select('nombre,email').eq('auth_id',session.user.id).maybeSingle();
   $('yo').innerHTML=yo?`${esc(yo.nombre)}<small>${esc(yo.email||'')}</small>`:esc(session.user.email);
   const {data:n}=await db.rpc('mi_nivel',{m:'rappels'});NIVEL=n||0;if(!n){$('carga').hidden=true;$('sinpermiso').hidden=false;return}
-  const {data:ts}=await db.rpc('mis_talleres_nivel');TS=(ts||[]).slice().sort((a,b)=>a.nombre.localeCompare(b.nombre));
-  if(!TS.length){$('carga').textContent='No tienes ningún taller asignado.';return}
+  const {data:ts}=await db.rpc('rap_talleres');TS=(ts||[]).slice().sort((a,b)=>a.nombre.localeCompare(b.nombre));
+  if(!TS.length){$('carga').hidden=true;$('sinpermiso').hidden=false;$('sinpermiso').textContent='Ningún taller tiene activado el rappel. Se activa en la ficha del taller: «Rappel e inversiones».';return}
   const pre=new URLSearchParams(location.search).get('t')??(localStorage.getItem('gipRap_taller')??(TS.length>1?'':TS[0].id));
   $('taller').innerHTML=(TS.length>1?`<option value="">Todos los talleres (${TS.length})</option>`:'')+TS.map(t=>`<option value="${t.id}">${esc(t.nombre)}</option>`).join('');
   $('taller').value=TS.some(t=>t.id===pre)||(pre===''&&TS.length>1)?pre:(TS.length>1?'':TS[0].id);T=$('taller').value;
