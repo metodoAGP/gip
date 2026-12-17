@@ -237,7 +237,7 @@ async function geolocalizar(q){
 }
 function bloqueUbicacion(x){return `<fieldset><legend>Ubicación</legend>
   <label class="f full">Dirección de Google <small>copia la dirección en Google Maps y pégala aquí: se reparte sola en los campos de abajo</small>
-    <input id="u_google" placeholder="C. Elche, 18, 03350 Cox, Alicante"></label>
+    <input id="u_google" placeholder="Pegar dirección de Google"></label>
   <div class="grid" style="margin-top:10px">
     <label class="f full">Dirección<input id="f_dir" value="${esc(x.direccion)}"></label>
     <label class="f">Código postal<input id="f_cp" value="${esc(x.codigo_postal)}"></label>
