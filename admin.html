@@ -122,11 +122,11 @@ $('salir').onclick=async()=>{await db.auth.signOut();location.replace('index.htm
 
 async function cargarTodo(){
   const q=(t,s='*',o)=>{let x=db.from(t).select(s);if(o)x=x.order(o);return Promise.resolve(x).then(r=>{if(r.error)throw r.error;return r.data})};
-  const [paises,zonas,marcas,dists,gdist,gtall,redes,usuarios,asig,talleres,dtec,ttec,tredes,equiv,carpetas,tarifas,gtd,rdist]=await Promise.all([
+  const [paises,zonas,marcas,dists,gdist,gtall,redes,usuarios,asig,talleres,dtec,ttec,tredes,equiv,carpetas,tarifas,gtd,rdist,acept]=await Promise.all([
     q('paises','*','id'),q('zonas','*','nombre'),q('marcas','*','id'),q('distribuidores','*','nombre'),q('grupos_distribucion','*','nombre'),
     q('grupos_talleres','*','nombre'),q('redes','*','nombre'),q('usuarios','*','nombre'),q('asignaciones','*'),q('talleres','*','nombre'),
-    q('distribuidor_tecnicos'),q('taller_tecnicos'),q('taller_redes'),q('equivalencias','*','nombre_xml').catch(()=>[]),q('carpetas_xml').catch(()=>[]),q('tarifas_neto','*','codigo').catch(()=>[]),q('grupo_talleres_distribuidores').catch(()=>[]),q('red_distribuidores').catch(()=>[])]);
-  C={paises,zonas,marcas,dists,gdist,gtall,redes,usuarios,asig,talleres,dtec,ttec,tredes,equiv,carpetas,tarifas,gtd,rdist};
+    q('distribuidor_tecnicos'),q('taller_tecnicos'),q('taller_redes'),q('equivalencias','*','nombre_xml').catch(()=>[]),q('carpetas_xml').catch(()=>[]),q('tarifas_neto','*','codigo').catch(()=>[]),q('grupo_talleres_distribuidores').catch(()=>[]),q('red_distribuidores').catch(()=>[]),q('condiciones_aceptadas','*','aceptado').catch(()=>[])]);
+  C={paises,zonas,marcas,dists,gdist,gtall,redes,usuarios,asig,talleres,dtec,ttec,tredes,equiv,carpetas,tarifas,gtd,rdist,acept};
   try{const r=await db.rpc('parametros_referencia');C.ref=r.data||{}}catch(_){C.ref={}}
   C.byId=(arr,id)=>C[arr].find(x=>x.id===id);
 }
@@ -489,10 +489,10 @@ function vUsuarios(){
     <div class="tablewrap"><table id="tt"></table></div></div>`;
   const pinta=()=>{const q=$('bq').value.toLowerCase(),rol=$('br').value;
     const rows=C.usuarios.filter(u=>(!q||[u.nombre,u.email,u.nick].join(' ').toLowerCase().includes(q))&&(!rol||C.asig.some(a=>a.usuario_id===u.id&&a.rol===rol&&a.activo)));
-    $('tt').innerHTML=`<thead><tr><th>Nombre</th><th>Correo</th><th>Perfiles</th><th>Acceso a GIP</th><th>Estado</th></tr></thead><tbody>`+
+    $('tt').innerHTML=`<thead><tr><th>Nombre</th><th>Correo</th><th>Perfiles</th><th>Acceso a GIP</th><th>Compromiso</th><th>Estado</th></tr></thead><tbody>`+
       (rows.map(u=>`<tr class="click" data-id="${u.id}"><td><b>${esc(u.nombre)}</b>${u.nick?` <span class="muted">${esc(u.nick)}</span>`:''}</td><td>${esc(u.email)}</td>
         <td>${C.asig.filter(a=>a.usuario_id===u.id&&a.activo).map(a=>`<span class="chip">${esc(ROLES[a.rol])}${ambitoTxt(a)?' · '+esc(ambitoTxt(a)):''}</span>`).join('')||'<span class="muted">sin perfil</span>'}</td>
-        <td>${u.auth_id?'<span class="st activo">sí</span>':'<span class="st pendiente">pendiente</span>'}</td><td>${u.activo?'<span class="st activo">activo</span>':'<span class="st baja">inactivo</span>'}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">No hay usuarios.</td></tr>')+'</tbody>';
+        <td>${u.auth_id?'<span class="st activo">sí</span>':'<span class="st pendiente">pendiente</span>'}</td><td>${(()=>{const L=(C.acept||[]).filter(x=>x.usuario_id===u.id);if(!L.length)return '<span class="muted">sin aceptar</span>';const x=L[L.length-1];return `<span title="Versión ${x.version}">aceptado ${new Date(x.aceptado).toLocaleDateString('es-ES')}</span>`})()}</td><td>${u.activo?'<span class="st activo">activo</span>':'<span class="st baja">inactivo</span>'}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">No hay usuarios.</td></tr>')+'</tbody>';
     $('tt').querySelectorAll('tr.click').forEach(r=>r.onclick=()=>fichaUsuario(C.byId('usuarios',r.dataset.id)));};
   $('bq').oninput=pinta;$('br').onchange=pinta;if($('nuevo'))$('nuevo').onclick=()=>fichaUsuario(null);pinta();
 }
