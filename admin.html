@@ -325,13 +325,14 @@ function fichaTaller(t,pre){
     ${esAdmin?`<fieldset id="f_eq"><legend>Nombres en los XML de la báscula</legend><p class="note" style="margin-bottom:8px">Las pesadas con estos nombres se asignan a este taller.</p>
       <div class="chips"></div><div class="row2"><input placeholder="Nombre exacto como aparece en el XML"><button type="button" class="btn sec sm add">Añadir</button></div></fieldset>`:''}
     ${!esAdmin&&nuevo?'<p class="note">El taller quedará <b>pendiente</b> hasta que lo apruebe un administrador. Podrás seguir su estado en «Mis solicitudes».</p>':''}`,
-  {soloLectura:lect&&!gestDist,textoGuardar:nuevo&&!esAdmin?'Enviar solicitud':gestDist?'Guardar comercial y rappel':'Guardar',guardar:async()=>{
-    if(gestDist){const {error}=await db.rpc('dist_taller_cambiar',{p_taller:t.id,p_comercial:v('f_com')||null,p_rappel_activo:$('f_rap').checked});if(error)throw error;return}
+  {soloLectura:lect&&!gestDist,textoGuardar:nuevo&&!esAdmin?'Enviar solicitud':'Guardar',guardar:async()=>{
     const fila={nombre:v('f_nombre'),nick:v('f_nick'),cif:v('f_cif'),tipo:v('f_tipo'),distribuidor_id:v('f_dist'),comercial_id:v('f_com'),zona_id:v('f_zona'),
       marca_id:v('f_marca')?+v('f_marca'):null,grupo_talleres_id:v('f_grupo'),telefono:v('f_tel'),direccion:v('f_dir'),poblacion:v('f_pob'),provincia:v('f_prov'),codigo_postal:v('f_cp'),lat:numOrNull(v('f_lat')),lng:numOrNull(v('f_lng')),email:v('f_email'),
       tarifa_id:v('f_tarifa'),num_chapistas:v('f_ch')!=null?+v('f_ch'):null,num_pintores:v('f_pi')!=null?+v('f_pi'):null,rendimiento_pct:v('f_rend')!=null?+v('f_rend'):null,precio_hora:v('f_ph')!=null?+v('f_ph'):null,rappel_activo:$('f_rap').checked};
     if(PNIV)fila.nivel_gestion=+$('f_nivel').value;
     if(!fila.nombre)throw new Error('El nombre es obligatorio');
+    if(gestDist){if(!nickOk(fila.nick))throw new Error('El nick debe tener exactamente 6 letras');
+      const {error}=await db.rpc('dist_taller_guardar',{p_taller:t.id,p:fila});if(error)throw error;return}
     if(!esAdmin&&!fila.distribuidor_id)throw new Error('Elige el distribuidor');
     if(!nickOk(fila.nick))throw new Error('El nick debe tener exactamente 6 letras');
     if(esAdmin)fila.estado=v('f_estado');
@@ -379,8 +380,10 @@ function fichaTaller(t,pre){
   $('f_nivel').onchange=nivTxt;nivTxt();
   potencialTaller(t);
   activarUbicacion(t);
-  if(lect)document.querySelectorAll('#dbody input,#dbody select,#dbody button').forEach(e=>e.disabled=!(gestDist&&['f_com','f_rap'].includes(e.id)));
-  if(gestDist)$('f_com').closest('label').insertAdjacentHTML('beforeend','<small style="color:var(--ok)">puedes cambiarlo</small>');
+  if(lect&&!gestDist)document.querySelectorAll('#dbody input,#dbody select,#dbody button').forEach(e=>e.disabled=true);
+  if(gestDist){ // el distribuidor edita la ficha; lo que es solo del administrador queda bloqueado
+    document.querySelectorAll('#f_estado,#f_carpeta_t,.f_red,.f_tec,#f_eq input,#f_eq button').forEach(e=>e.disabled=true);
+    if($('f_dist'))[...$('f_dist').options].forEach(o=>{if(o.value&&!GEST.includes(o.value))o.disabled=true});}
 }
 
 /* Potencial del taller según el método AGP */
