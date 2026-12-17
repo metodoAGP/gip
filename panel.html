@@ -97,7 +97,7 @@ const $=id=>document.getElementById(id), db=window.gipDB;
 const NIVEL=['','Consulta','Edición','Aprobación'];
 const DESC={
   consumos:'Pesadas, consumo por encargo y familia', tarifas:'Precios por distribuidor y referencia',
-  rappels:'Bonificaciones por taller y grupo', liquidaciones:'Cierres periódicos y facturación',
+  rappels:'Rappel monetizado y amortización de inversiones', liquidaciones:'Cierres periódicos y facturación',
   informes:'Informes de fidelidad', planes_accion:'Planes de acción con talleres',
   generador_ot:'Órdenes de trabajo de chapa y pintura', altas:'Altas de talleres y distribuidores',
   asignaciones:'Quién lleva cada taller y distribuidor', usuarios:'Personas y perfiles',
@@ -105,7 +105,7 @@ const DESC={
   ciclo:'Tablero de fases, tiempo de ciclo, trabajo efectivo y esperas', niveles:'Qué nivel de gestión tiene cada taller', equipo:'Tu nivel de gestión y qué puede hacer cada persona de tu equipo',
   registro:'Registra y consulta los consumos por orden de reparación, producto y periodo'
 };
-const LISTO={generador_ot:'generador-ot.html',consumos:'consumos.html',tarifas:'tarifas.html',articulos:'articulos.html',mapa:'mapa.html',inventario:'inventario.html',liquidaciones:'liquidaciones.html',planificador:'planificador.html',rentabilidad:'planificador.html?tab=rentabilidad',ciclo:'planificador.html?tab=ciclo',niveles:'admin.html#talleres',equipo:'mitaller.html',registro:'registro-consumos.html',altas:'admin.html#talleres',asignaciones:'admin.html#distribuidores',usuarios:'admin.html#usuarios',parametros:'admin.html#permisos'};
+const LISTO={rappels:'rappels.html',generador_ot:'generador-ot.html',consumos:'consumos.html',tarifas:'tarifas.html',articulos:'articulos.html',mapa:'mapa.html',inventario:'inventario.html',liquidaciones:'liquidaciones.html',planificador:'planificador.html',rentabilidad:'planificador.html?tab=rentabilidad',ciclo:'planificador.html?tab=ciclo',niveles:'admin.html#talleres',equipo:'mitaller.html',registro:'registro-consumos.html',altas:'admin.html#talleres',asignaciones:'admin.html#distribuidores',usuarios:'admin.html#usuarios',parametros:'admin.html#permisos'};
 $('salir').onclick=async()=>{await db.auth.signOut();location.replace('index.html')};
 async function contar(t,filtro){let q=db.from(t).select('*',{count:'exact',head:true});if(filtro)q=filtro(q);const{count}=await q;return count??0}
 

@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GIP · Rappels e inversiones</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+:root{--bg:#F6F7F9;--line:#E4E7EC;--ink:#101828;--ink2:#5B6576;--navy:#0B2545;--ok:#05603A;--okbg:#E7F6EC;--warn:#8A5300;--warnbg:#FFF4E0;--err:#9B1C1C}
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:var(--navy);color:#fff;padding:14px 28px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none}
+.brand b{font-family:'Space Grotesk',sans-serif;font-size:24px}.brand span{font-size:12px;color:#C9D6E3;display:block}
+.who{display:flex;align-items:center;gap:14px;font-size:14px}.who small{display:block;color:#9FB3C8;font-size:12px}
+.hbtn{background:transparent;border:1px solid #3B5878;color:#fff;border-radius:8px;padding:8px 14px;font:500 14px Inter,sans-serif;cursor:pointer;text-decoration:none}
+main{max-width:1240px;margin:0 auto;padding:26px 24px 60px;display:flex;flex-direction:column;gap:18px}
+h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:600}
+.sub{margin:4px 0 0;color:var(--ink2);font-size:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}
+.card h2{margin:0 0 4px;font-size:16px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.bar label,label.f{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:500;color:#344054}
+input,select,textarea{height:38px;border:1px solid #D0D5DD;border-radius:8px;padding:0 10px;font:14px Inter,sans-serif;background:#fff;color:var(--ink)}
+textarea{height:110px;padding:8px 10px;font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.btn{height:38px;border:0;border-radius:8px;background:var(--navy);color:#fff;font:600 14px Inter,sans-serif;padding:0 16px;cursor:pointer;white-space:nowrap}
+.btn.sec{background:#fff;color:var(--navy);border:1px solid #D0D5DD}.btn.sm{height:30px;padding:0 10px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.tablewrap{overflow:auto;max-height:560px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{position:sticky;top:0;background:#F9FAFB;text-align:left;font-weight:600;color:#344054;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:1}
+td{padding:6px 10px;border-bottom:1px solid #F0F2F5;vertical-align:middle}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.click{cursor:pointer}tr.click:hover td{background:#F5F8FC}
+td input.p{width:90px;height:30px;text-align:right}
+.muted{color:var(--ink2)}.note{font-size:12px;color:var(--ink2);margin:0}
+.chip{display:inline-block;font-size:11px;font-weight:600;border-radius:6px;padding:2px 8px;background:#E6EDF5;color:var(--navy)}
+.dto{font-size:11px;color:var(--ok)}.dto.neg{color:var(--err)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;font-size:14px;z-index:30;max-width:90%}
+.toast.err{background:var(--err)}
+.msg{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:16px;font-size:15px}
+.empty{color:var(--ink2);text-align:center;padding:20px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;font:500 14px Inter,sans-serif;color:var(--ink2);cursor:pointer}
+.tabs button.on{color:var(--navy);border-bottom-color:var(--navy);font-weight:600}
+.flex{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px}.kpi b{display:block;font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:600;white-space:nowrap}.kpi span{font-size:12px;color:var(--ink2)}
+.chip{display:inline-block;font-size:11.5px;font-weight:600;border-radius:6px;padding:2px 8px;background:#F2F4F7;color:#344054}
+.chip.pendiente{background:#FFF8EC;color:#B54708}.chip.liquidado{background:#EEF4FF;color:#3538CD}.chip.facturado{background:var(--okbg);color:var(--ok)}
+.chip.manual{background:#F4EBFF;color:#6941C6}.chip.anulado{background:#FDECEC;color:var(--err)}
+tr.anulada td{color:#98A2B3;text-decoration:line-through}tr.anulada td.nl{text-decoration:none}
+tr.sub td{background:#F9FAFB;font-size:12.5px}
+.reg{background:#F9FAFB;border:1px solid var(--line);border-radius:12px;padding:14px}
+
+.inv{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.inv h3{margin:0;font-size:16px}.inv .top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.fig{background:#F9FAFB;border-radius:10px;padding:10px 12px}.fig b{display:block;font-size:17px;font-family:'Space Grotesk',sans-serif;font-variant-numeric:tabular-nums}.fig span{font-size:12px;color:var(--ink2)}
+.prog{position:relative;height:14px;background:#EEF1F5;border-radius:7px;overflow:visible}
+.prog i{position:absolute;left:0;top:0;bottom:0;background:#1F6FB2;border-radius:7px}
+.prog u{position:absolute;top:-4px;bottom:-4px;width:2px;background:#101828}
+.leg{display:flex;gap:14px;font-size:12px;color:var(--ink2);flex-wrap:wrap}.leg span::before{content:'';display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle;background:var(--c)}
+.alerta{border-radius:10px;padding:10px 12px;font-size:13px}.alerta.ok{background:var(--okbg);color:var(--ok)}.alerta.w{background:var(--warnbg);color:var(--warn)}.alerta.e{background:#FDECEC;color:var(--err)}
+.chip.activa{background:#EEF4FF;color:#3538CD}.chip.amortizada{background:var(--okbg);color:var(--ok)}.chip.cancelada{background:#F2F4F7;color:#667085}
+.met{display:flex;flex-direction:column;gap:8px}.met label{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;font-size:14px}
+.met label.on{border-color:var(--navy);background:#F5F8FC}.met input[type=radio]{height:auto}
+.met small{display:block;color:var(--ink2);font-size:12px}
+.calc{background:var(--navy);color:#fff;border-radius:12px;padding:14px 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.calc b{display:block;font-family:'Space Grotesk',sans-serif;font-size:22px}.calc span{font-size:12px;color:#C9D6E3}
+.tr{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+svg text{font:11px Inter,sans-serif;fill:#667085}
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="panel.html"><img src="favicon.svg" width="40" height="40" alt=""><div><b>GIP</b><span>Gestión Integral Pintura</span></div></a>
+  <div class="who"><div id="yo"></div><a class="hbtn" href="panel.html">Mi panel</a><button class="hbtn" id="salir">Salir</button></div>
+</header>
+<main>
+  <div class="flex" style="justify-content:space-between"><div><h1>Rappels e inversiones</h1><p class="sub">Amortización de las inversiones del distribuidor y rappel que lleva ganado cada taller.</p></div>
+    <label class="f" id="ltaller" hidden>Taller<select id="taller" style="min-width:240px"></select></label></div>
+  <p id="carga" class="muted">Cargando…</p>
+  <div class="msg" id="sinpermiso" hidden>Tu perfil no tiene acceso a los rappels.</div>
+  <div id="app" hidden style="display:flex;flex-direction:column;gap:16px">
+    <nav class="tabs" id="tabs"></nav>
+    <div id="vista" style="display:flex;flex-direction:column;gap:16px"></div>
+  </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="gip-config.js"></script>
+<script>
+const $=id=>document.getElementById(id), db=window.gipDB;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur=(n,d=0)=>n==null||isNaN(n)?'—':Number(n).toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d})+' €';
+const pc=(n,d=2)=>n==null||isNaN(n)?'—':Number(n).toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d})+' %';
+const num=t=>{if(t==null||String(t).trim()==='')return null;const x=parseFloat(String(t).trim().replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.'));return isNaN(x)?null:x};
+const fd=d=>d?new Date(d+'T12:00').toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit',year:'numeric'}):'—';
+const mesTxt=d=>new Date(d+'T12:00').toLocaleDateString('es-ES',{month:'short',year:'2-digit'});
+function toast(t,err){const d=document.createElement('div');d.className='toast'+(err?' err':'');d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),err?7000:2800)}
+$('salir').onclick=async()=>{await db.auth.signOut();location.replace('index.html')};
+const TIPO={maquinaria:'Maquinaria',adelanto_rappel:'Adelanto de rappel',otro:'Otra inversión'};
+const MET={compras12:'Compras de los últimos 12 meses',agp:'Cálculo método AGP (ficha del taller)',manual:'Cifra del distribuidor'};
+const EST={activa:'En amortización',amortizada:'Amortizada',cancelada:'Cancelada'};
+let T='',TS=[],tab=localStorage.getItem('gipRap_tab')||'inv',INV=[],RAP=[],NIVEL=0;
+const TODOS=()=>T==='';
+
+/* ---------------- Inversiones ---------------- */
+async function cargarInv(){
+  $('vista').innerHTML='<p class="muted">Cargando…</p>';
+  const {data,error}=await db.rpc('amort_resumen',{p_taller:TODOS()?null:T});
+  if(error){$('vista').innerHTML=`<div class="msg">${esc(error.message)}</div>`;return}
+  INV=data||[];pintarInv();
+}
+function grafico(v){
+  const S=v.serie||[];if(S.length<2)return '<p class="note">El gráfico aparece a partir del segundo mes.</p>';
+  const W=640,H=170,L=56,R=26,Tp=10,B=24,max=v.importe*1.05;
+  const x=i=>L+i*(W-L-R)/(S.length-1),y=val=>Tp+(H-Tp-B)*(1-val/max);
+  const line=(k,c,dash)=>`<polyline fill="none" stroke="${c}" stroke-width="2" ${dash?'stroke-dasharray="5 4"':''} points="${S.map((p,i)=>x(i)+','+y(p[k])).join(' ')}"/>`;
+  const ticks=[0,.5,1].map(f=>`<line x1="${L}" x2="${W-R}" y1="${y(v.importe*f)}" y2="${y(v.importe*f)}" stroke="#EEF1F5"/><text x="${L-6}" y="${y(v.importe*f)+4}" text-anchor="end">${eur(v.importe*f)}</text>`).join('');
+  const paso=Math.ceil(S.length/8);
+  const xl=S.map((p,i)=>i%paso===0||i===S.length-1?`<text x="${x(i)}" y="${H-6}" text-anchor="middle">${mesTxt(p.mes)}</text>`:'').join('');
+  const pts=S.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p.amortizado)}" r="7" fill="transparent"><title>${mesTxt(p.mes)} · compras ${eur(p.compras)} · amortizado ${eur(p.amortizado)} · previsto ${eur(p.previsto)}</title></circle><circle cx="${x(i)}" cy="${y(p.amortizado)}" r="3" fill="#1F6FB2" pointer-events="none"/>`).join('');
+  return `<div class="leg"><span style="--c:#1F6FB2">Amortizado acumulado</span><span style="--c:#98A2B3">Previsto (lineal a ${v.meses} meses)</span></div>
+    <svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px">${ticks}${line('previsto','#98A2B3',1)}${line('amortizado','#1F6FB2')}${pts}${xl}</svg>`;
+}
+function tarjeta(v){
+  const delante=v.amortizado-v.previsto_hoy, al=[];
+  if(v.estado==='activa'&&v.completa)al.push(['ok',`Inversión amortizada. Ya puedes retirar el aumento de tarifa del ${pc(v.aumento_pct)} y marcarla como amortizada.`]);
+  else if(v.estado==='activa'&&v.vencida)al.push(['e',`Han pasado los ${v.meses} meses y faltan ${eur(v.pendiente)}. Al ritmo actual de compras habría que mantener un aumento del ${pc(v.aumento_necesario_pct)} unos meses más.`]);
+  else if(v.estado==='activa'&&v.meses_transcurridos>=1){
+    if(delante>=0)al.push(['ok',`Va por delante del plan: ${eur(delante)} más de lo previsto a hoy. Fin estimado: ${fd(v.fin_estimado)} (plan: ${fd(v.fecha_fin)}).`]);
+    else al.push(['w',`Va por detrás del plan: ${eur(-delante)} menos de lo previsto a hoy. Compra ${eur(v.compras_mes_real)}/mes frente a ${eur(v.compras_mes_previsto)}/mes previstos. `+
+      (v.fin_estimado?`Fin estimado: ${fd(v.fin_estimado)}. `:'')+(v.aumento_necesario_pct?`Para terminar en plazo, el aumento tendría que ser del ${pc(v.aumento_necesario_pct)}.`:'')]);
+  }
+  const p=Math.min(100,v.avance_pct),pp=Math.min(100,v.previsto_hoy/v.importe*100);
+  return `<div class="inv"><div class="top"><div><h3>${esc(v.concepto)} <span class="chip ${v.estado}">${EST[v.estado]}</span></h3>
+      <p class="note">${TODOS()?`<b>${esc(v.taller)}</b> · `:''}${TIPO[v.tipo]||v.tipo} · desde ${fd(v.fecha_inicio)} hasta ${fd(v.fecha_fin)} (${v.meses} meses)${v.notas?' · '+esc(v.notas):''}</p></div>
+      ${v.gestiono?`<div class="flex"><button class="btn sec sm" data-ed="${v.id}">Editar</button>${v.estado==='activa'?`<button class="btn sec sm" data-st="amortizada" data-id="${v.id}">Marcar amortizada</button><button class="btn sec sm" data-st="cancelada" data-id="${v.id}">Cancelar</button>`:`<button class="btn sec sm" data-st="activa" data-id="${v.id}">Reactivar</button>`}<button class="btn sec sm" data-st="borrar" data-id="${v.id}">Borrar</button></div>`:''}</div>
+    <div class="figs">
+      <div class="fig"><b>${eur(v.importe)}</b><span>Inversión aportada</span></div>
+      <div class="fig"><b>+${pc(v.aumento_pct)}</b><span>Aumento de tarifa</span></div>
+      <div class="fig"><b>${eur(v.potencial_anual)}</b><span>Potencial de compra anual · ${esc(MET[v.potencial_metodo]||'')}</span></div>
+      <div class="fig"><b>${eur(v.amortizado)}</b><span>Amortizado (${pc(v.avance_pct,1)}) · ${eur(v.amortizado_liquidado)} ya liquidado</span></div>
+      <div class="fig"><b>${eur(v.pendiente)}</b><span>Pendiente de amortizar</span></div>
+      <div class="fig"><b>${eur(v.compras_mes_real)}</b><span>Compra media al mes (previsto ${eur(v.compras_mes_previsto)})</span></div>
+    </div>
+    <div><div class="prog" title="Amortizado ${pc(v.avance_pct,1)} · previsto a hoy ${pc(pp,1)}"><i style="width:${p}%"></i><u style="left:${pp}%"></u></div>
+      <p class="note" style="margin-top:6px">Barra azul: amortizado · raya negra: lo previsto a día de hoy (${eur(v.previsto_hoy)})</p></div>
+    ${al.map(([c,t])=>`<div class="alerta ${c}">${t}</div>`).join('')}
+    ${v.estado!=='cancelada'?grafico(v):''}
+  </div>`;
+}
+function pintarInv(){
+  const act=INV.filter(v=>v.estado==='activa');
+  const k=[[eur(act.reduce((s,v)=>s+ +v.importe,0)),'Invertido en amortización'],[eur(act.reduce((s,v)=>s+ +v.amortizado,0)),'Ya amortizado'],
+    [eur(act.reduce((s,v)=>s+ +v.pendiente,0)),'Pendiente'],[String(act.length),'Inversiones activas']];
+  const puedo=NIVEL>=2;
+  $('vista').innerHTML=`<div class="kpis">${k.map(([b,s])=>`<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('')}</div>
+    ${puedo?'<div class="flex"><button class="btn" id="nueva">+ Nueva inversión</button><span class="note">El aumento de tarifa se calcula para amortizar la inversión con las compras del taller.</span></div><div id="form"></div>':''}
+    ${INV.map(tarjeta).join('')||'<div class="card empty">No hay inversiones registradas.</div>'}
+    <p class="note">Cómo se calcula: amortizado = compras del taller desde el inicio × % de aumento. Las compras son las liquidaciones cerradas o facturadas más el consumo aún no liquidado, valorado a la tarifa del taller. GIP no cambia la tarifa: el aumento lo aplica el distribuidor.</p>`;
+  if(puedo)$('nueva').onclick=()=>formInv(null);
+  $('vista').querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>formInv(INV.find(v=>v.id===b.dataset.ed)));
+  $('vista').querySelectorAll('[data-st]').forEach(b=>b.onclick=async()=>{
+    const st=b.dataset.st;if(st==='borrar'&&!confirm('¿Borrar esta inversión? No se puede deshacer.'))return;
+    const {error}=await db.rpc('amort_estado',{p_id:b.dataset.id,p_estado:st});if(error){toast(error.message,true);return}
+    toast(st==='borrar'?'Inversión borrada':'Estado cambiado');cargarInv()});
+}
+async function formInv(v){
+  const hoy=new Date(),ini=v?v.fecha_inicio:`${hoy.getFullYear()}-${String(hoy.getMonth()+1).padStart(2,'0')}-01`;
+  const opts=TS.map(t=>`<option value="${t.id}" ${(v?v.taller_id:T)===t.id?'selected':''}>${esc(t.nombre)}</option>`).join('');
+  $('form').innerHTML=`<div class="card" style="display:flex;flex-direction:column;gap:14px"><h2>${v?'Editar inversión':'Nueva inversión'}</h2>
+    <div class="bar">
+      <label>Taller<select id="i_t" ${v||!TODOS()?'disabled':''} style="min-width:220px">${opts}</select></label>
+      <label>Concepto<input id="i_c" value="${esc(v?v.concepto:'')}" placeholder="p. ej. cabina de pintura" style="width:220px"></label>
+      <label>Tipo<select id="i_tipo">${Object.entries(TIPO).map(([k,t])=>`<option value="${k}" ${v&&v.tipo===k?'selected':''}>${t}</option>`).join('')}</select></label>
+      <label>Importe aportado (€)<input id="i_imp" inputmode="decimal" value="${v?String(v.importe).replace('.',','):''}" style="width:130px"></label>
+      <label>Inicio<input type="date" id="i_ini" value="${ini}"></label>
+      <label>Meses<input id="i_m" inputmode="numeric" value="${v?v.meses:36}" style="width:70px"></label>
+    </div>
+    <div><p style="margin:0 0 8px;font-weight:600;font-size:14px">Potencial de compra anual del taller</p><div class="met" id="i_met"><p class="note">Calculando…</p></div></div>
+    <div class="calc" id="i_calc"></div>
+    <label class="f">Notas<input id="i_n" value="${esc(v?v.notas||'':'')}" placeholder="condiciones acordadas, nº de contrato…"></label>
+    <div class="flex"><button class="btn" id="i_ok">${v?'Guardar cambios':'Crear inversión'}</button><button class="btn sec" id="i_x">Cancelar</button></div></div>`;
+  $('form').scrollIntoView({behavior:'smooth',block:'start'});
+  $('i_x').onclick=()=>$('form').innerHTML='';
+  let P={};
+  const calc=()=>{
+    const m=document.querySelector('input[name=met]:checked')?.value;
+    document.querySelectorAll('.met label').forEach(l=>l.classList.toggle('on',l.querySelector('input').checked));
+    const pot=m==='manual'?num($('i_man').value):m==='agp'?P.agp:P.compras12;
+    const imp=num($('i_imp').value),mes=+$('i_m').value||36;
+    const a=imp&&pot?imp/(pot*mes/12)*100:null;
+    $('i_calc').innerHTML=`<div><b>${a!=null?'+'+pc(a):'—'}</b><span>Aumento de tarifa necesario</span></div>
+      <div><b>${pot?eur(pot*mes/12):'—'}</b><span>Compras previstas en ${mes} meses</span></div>
+      <div><b>${imp?eur(imp/mes):'—'}</b><span>Amortización prevista al mes</span></div>
+      <div><b>${pot?eur(pot/12):'—'}</b><span>Compra prevista al mes</span></div>`;
+    if(a!=null&&a>15)$('i_calc').innerHTML+=`<div style="grid-column:1/-1;color:#FEC84B;font-size:13px">Aumento muy alto para el potencial del taller: valora más meses o una inversión menor.</div>`;
+    return {m,pot,imp,mes};
+  };
+  const cargaPot=async()=>{
+    const t=$('i_t').value;$('i_met').innerHTML='<p class="note">Calculando…</p>';
+    const {data,error}=await db.rpc('amort_potencial',{p_taller:t});if(error){$('i_met').innerHTML=`<div class="msg">${esc(error.message)}</div>`;return}
+    P=data||{};const sel=v?v.potencial_metodo:(P.compras12>0?'compras12':P.agp?'agp':'manual');
+    $('i_met').innerHTML=`
+      <label><input type="radio" name="met" value="compras12" ${sel==='compras12'?'checked':''} ${P.compras12>0?'':'disabled'}><div><b>${eur(P.compras12)}</b> · Compras de los últimos 12 meses<small>Liquidaciones y consumo valorado de los 12 meses cerrados.</small></div></label>
+      <label><input type="radio" name="met" value="agp" ${sel==='agp'?'checked':''} ${P.agp?'':'disabled'}><div><b>${eur(P.agp)}</b> · Cálculo método AGP<small>${esc(P.agp_texto||'')}</small></div></label>
+      <label><input type="radio" name="met" value="manual" ${sel==='manual'?'checked':''}><div style="flex:1"><b>Cifra del distribuidor</b><small>Escribe el potencial de compra anual que estimas.</small></div><input id="i_man" inputmode="decimal" placeholder="€ / año" style="width:130px" value="${v&&v.potencial_metodo==='manual'?String(v.potencial_anual).replace('.',','):''}"></label>`;
+    $('i_met').querySelectorAll('input').forEach(i=>i.oninput=i.onchange=calc);
+    $('i_man').onfocus=()=>{document.querySelector('input[name=met][value=manual]').checked=true;calc()};
+    calc();
+  };
+  $('i_t').onchange=cargaPot;$('i_imp').oninput=calc;$('i_m').oninput=calc;
+  await cargaPot();
+  $('i_ok').onclick=async()=>{const c=calc();
+    if(!c.imp||c.imp<=0){toast('Indica el importe aportado',true);return}
+    if(!c.pot||c.pot<=0){toast('Elige o escribe un potencial de compra',true);return}
+    $('i_ok').disabled=true;
+    const {error}=await db.rpc('amort_guardar',{p:{id:v?v.id:null,taller_id:$('i_t').value,concepto:$('i_c').value,tipo:$('i_tipo').value,importe:c.imp,
+      fecha_inicio:$('i_ini').value,meses:c.mes,potencial_metodo:c.m,potencial_anual:Math.round(c.pot*100)/100,notas:$('i_n').value.trim()||null}});
+    $('i_ok').disabled=false;if(error){toast(error.message,true);return}
+    toast(v?'Inversión guardada':'Inversión creada');cargarInv()};
+}
+
+/* ---------------- Rappel monetizado ---------------- */
+async function cargarRap(){
+  $('vista').innerHTML='<p class="muted">Cargando…</p>';
+  const {data,error}=await db.rpc('rap_resumen',{p_taller:TODOS()?null:T});
+  if(error){$('vista').innerHTML=`<div class="msg">${esc(error.message)}</div>`;return}
+  RAP=(data||[]).filter(r=>!r.sin_rappel).sort((a,b)=>b.monetizado-a.monetizado);pintarRap();
+}
+function pintarRap(){
+  const tot=RAP.reduce((s,r)=>s+ +r.monetizado,0),comp=RAP.reduce((s,r)=>s+ +r.compras,0),proy=RAP.reduce((s,r)=>s+ +(r.proyeccion_rappel||0),0);
+  const puedo=NIVEL>=2&&!TODOS()&&!RAP.some(r=>r.taller_id===T);
+  $('vista').innerHTML=`<div class="kpis"><div class="kpi"><b>${eur(tot)}</b><span>Rappel monetizado este año</span></div><div class="kpi"><b>${eur(comp)}</b><span>Compras con rappel este año</span></div>
+      <div class="kpi"><b>${eur(proy)}</b><span>Rappel previsto a fin de año</span></div><div class="kpi"><b>${RAP.length}</b><span>${RAP.length===1?'Taller o grupo con rappel':'Talleres o grupos con rappel'}</span></div></div>
+    ${NIVEL>=2?`<div class="flex">${puedo?'<button class="btn" id="asig">+ Asignar rappel a este taller</button>':''}${TODOS()?'<span class="note">Para asignar un rappel, elige un taller arriba.</span>':''}</div><div id="form"></div>`:''}
+    <div class="card"><div class="tablewrap" style="max-height:none"><table><thead><tr><th>Taller o grupo</th><th>Escala</th><th class="n">Compras del año</th><th class="n">% alcanzado</th><th class="n">Monetizado</th><th>Siguiente tramo</th><th class="n">Previsión fin de año</th><th></th></tr></thead><tbody>
+    ${RAP.map(r=>{const sig=r.siguiente_desde!=null,p=sig?Math.min(100,r.compras/r.siguiente_desde*100):100;
+      return `<tr><td><b>${esc(r.nombre)}</b>${r.es_grupo?` <span class="chip">Grupo · ${r.n_talleres} talleres</span>`:''}<br><span class="note">${fd(r.desde)} – hoy${r.nota?' · '+esc(r.nota):''}</span></td>
+        <td class="note" style="white-space:nowrap">${r.tramos.map(t=>`desde ${eur(t.desde)}: <b>${pc(t.pct,1)}</b>`).join('<br>')}</td>
+        <td class="n">${eur(r.compras)}<br><span class="note">${eur(r.compras_liquidadas)} liquidado</span></td>
+        <td class="n"><b>${pc(r.pct,1)}</b></td>
+        <td class="n"><b>${eur(r.monetizado,2)}</b><br><span class="note">liquidado: ${eur(r.monetizado_liquidado,2)}</span></td>
+        <td style="min-width:170px">${sig?`Faltan <b>${eur(r.falta_siguiente)}</b> para el ${pc(r.siguiente_pct,1)}<div class="prog" style="height:8px;margin-top:6px"><i style="width:${p}%"></i></div>`:'<span class="note">Tramo máximo alcanzado</span>'}</td>
+        <td class="n">${r.proyeccion_rappel!=null?`${eur(r.proyeccion_rappel)}<br><span class="note">al ${pc(r.proyeccion_pct,1)} de ${eur(r.proyeccion_compras)}</span>`:'<span class="note">pocos días</span>'}</td>
+        <td>${r.gestiono&&!TODOS()?`<button class="btn sec sm" data-rap="${r.taller_id}">Cambiar</button>`:''}</td></tr>`}).join('')||'<tr><td colspan="8" class="empty">No hay rappels vigentes.</td></tr>'}
+    </tbody></table></div></div>
+    <p class="note">El % del tramo alcanzado se aplica a todas las compras del año. Las compras son las liquidaciones cerradas o facturadas más el consumo aún no liquidado, valorado a la tarifa del taller. La previsión de fin de año sigue el ritmo de compra actual.</p>`;
+  if(puedo)$('asig').onclick=()=>formRap(null);
+  $('vista').querySelectorAll('[data-rap]').forEach(b=>b.onclick=()=>formRap(RAP.find(r=>r.taller_id===b.dataset.rap)));
+}
+function formRap(r){
+  const y=new Date().getFullYear();
+  const filas=(r?r.tramos:[{desde:0,pct:''}]);
+  const fila=t=>`<div class="tr"><span class="note">Desde</span><input class="r_d" inputmode="decimal" value="${t.desde!==''?String(t.desde).replace('.',','):''}" style="width:120px"><span class="note">€ de compra al año →</span><input class="r_p" inputmode="decimal" value="${t.pct!==''?String(t.pct).replace('.',','):''}" style="width:80px"><span class="note">%</span><button class="btn sec sm r_x">Quitar</button></div>`;
+  $('form').innerHTML=`<div class="card" style="display:flex;flex-direction:column;gap:12px"><h2>${r?'Cambiar rappel':'Asignar rappel'} · ${esc((TS.find(t=>t.id===T)||{}).nombre||'')}</h2>
+    <p class="note">Pon un solo tramo «desde 0 €» para un rappel fijo, o varios tramos para una escala. El % del tramo alcanzado se aplica a todas las compras del año.</p>
+    <div id="r_tr">${filas.map(fila).join('')}</div><div><button class="btn sec sm" id="r_add">+ Añadir tramo</button></div>
+    <div class="bar"><label>Válido desde<input type="date" id="r_desde" value="${y}-01-01"></label><label>Nota<input id="r_nota" value="${esc(r?r.nota||'':'')}" style="width:280px" placeholder="p. ej. acuerdo anual ${y}"></label></div>
+    <div class="flex"><button class="btn" id="r_ok">Guardar rappel</button>${r?'<button class="btn sec" id="r_q">Quitar rappel</button>':''}<button class="btn sec" id="r_x">Cancelar</button></div></div>`;
+  const ata=()=>$('r_tr').querySelectorAll('.r_x').forEach(b=>b.onclick=()=>b.parentNode.remove());ata();
+  $('r_add').onclick=()=>{$('r_tr').insertAdjacentHTML('beforeend',fila({desde:'',pct:''}));ata()};
+  $('r_x').onclick=()=>$('form').innerHTML='';
+  const guardar=async tramos=>{const {error}=await db.rpc('rap_guardar',{p_taller:T,p_tramos:tramos,p_desde:$('r_desde').value,p_nota:$('r_nota').value});
+    if(error){toast(error.message,true);return}toast(tramos.length?'Rappel guardado':'Rappel quitado');cargarRap()};
+  if(r)$('r_q').onclick=()=>{if(confirm('¿Quitar el rappel de este taller desde la fecha indicada?'))guardar([])};
+  $('r_ok').onclick=()=>{const tr=[...$('r_tr').querySelectorAll('.tr')].map(d=>({desde:num(d.querySelector('.r_d').value)??0,pct:num(d.querySelector('.r_p').value)})).filter(t=>t.pct!=null);
+    if(!tr.length){toast('Indica al menos un tramo con su %',true);return}guardar(tr)};
+}
+
+/* ---------------- Arranque ---------------- */
+function pintarTabs(){$('tabs').innerHTML=[['inv','Amortización de inversiones'],['rap','Rappel monetizado']].map(([k,t])=>`<button class="${k===tab?'on':''}" data-k="${k}">${t}</button>`).join('');
+  $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{tab=b.dataset.k;localStorage.setItem('gipRap_tab',tab);ver()})}
+function ver(){pintarTabs();tab==='rap'?cargarRap():cargarInv()}
+(async()=>{
+  const {data:{session}}=await db.auth.getSession();if(!session){location.replace('index.html');return}
+  const {data:yo}=await db.from('usuarios').select('nombre,email').eq('auth_id',session.user.id).maybeSingle();
+  $('yo').innerHTML=yo?`${esc(yo.nombre)}<small>${esc(yo.email||'')}</small>`:esc(session.user.email);
+  const {data:n}=await db.rpc('mi_nivel',{m:'rappels'});NIVEL=n||0;if(!n){$('carga').hidden=true;$('sinpermiso').hidden=false;return}
+  const {data:ts}=await db.rpc('mis_talleres_nivel');TS=(ts||[]).slice().sort((a,b)=>a.nombre.localeCompare(b.nombre));
+  if(!TS.length){$('carga').textContent='No tienes ningún taller asignado.';return}
+  const pre=new URLSearchParams(location.search).get('t')??(localStorage.getItem('gipRap_taller')??(TS.length>1?'':TS[0].id));
+  $('taller').innerHTML=(TS.length>1?`<option value="">Todos los talleres (${TS.length})</option>`:'')+TS.map(t=>`<option value="${t.id}">${esc(t.nombre)}</option>`).join('');
+  $('taller').value=TS.some(t=>t.id===pre)||(pre===''&&TS.length>1)?pre:(TS.length>1?'':TS[0].id);T=$('taller').value;
+  $('ltaller').hidden=TS.length<2;
+  $('taller').onchange=()=>{T=$('taller').value;localStorage.setItem('gipRap_taller',T);ver()};
+  $('carga').hidden=true;$('app').hidden=false;ver();
+})();
+</script>
+</body>
+</html>
