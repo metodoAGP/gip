@@ -604,7 +604,7 @@ function vEstructura(){
     ${bloque('e_redes','Redes (aseguradoras, etc.)','redes',C.redes,x=>nombre(x,'Nueva red, p. ej. Alphascale')+`<input class="c_entidad" placeholder="Entidad" style="max-width:110px" value="${esc(x.entidad)}">`+pais(x))}</div>`;
   if(esGeneral){
     const NOTAS={horas_anuales_operario:'Horas por operario y año',horas_chapa_reparacion:'Horas de chapa por reparación',horas_pintura_reparacion:'Horas de pintura por reparación',
-      material_pintura_hora:'€ material de pintura por hora de pintura',recambios_hora_chapa:'€ recambios por hora de chapa',rendimiento_recomendado:'% rendimiento recomendado',litros_rfu_hora_pintura:'Litros RFU por hora de pintura (opcional)'};
+      material_pintura_hora:'€ material de pintura por hora de pintura',recambios_hora_chapa:'€ recambios por hora de chapa',rendimiento_recomendado:'% rendimiento recomendado',litros_rfu_hora_pintura:'Litros RFU por hora de pintura (opcional)',litros_color_pintor_mes:'Litros RFU de color por pintor y mes',litros_barniz_pintor_mes:'Litros RFU de barniz por pintor y mes',litros_fondo_pintor_mes:'Litros RFU de fondo por pintor y mes'};
     const ref=document.createElement('div');ref.className='card';ref.style.marginTop='14px';
     ref.innerHTML=`<h3 style="margin:0 0 4px;font-size:15px">Valores de referencia (método AGP)</h3><p class="note" style="margin-bottom:10px">Se usan para calcular el potencial de cada taller.</p>
       <div class="mini">${Object.entries(NOTAS).map(([k,t])=>`<label class="f">${t}<input data-k="${k}" value="${esc(C.ref?.[k]??'')}" inputmode="decimal"></label>`).join('')}</div>
