@@ -82,7 +82,7 @@ a.mod:hover .ico{transform:scale(1.08) rotate(-4deg)}
     <div style="height:28px"></div>
     <section class="ritmo" id="ritmo" hidden>
       <div class="rhead">
-        <div><h2 style="margin:0">Ritmo de carga de pesadas</h2><p id="rsub">Archivos XML que entran en GIP. Pulsa un distribuidor para filtrar.</p></div>
+        <div><h2 style="margin:0">Ritmo de carga de pesadas</h2><p id="rsub">Pesadas según el día en que se hicieron en la báscula del taller. Pulsa un distribuidor para filtrar.</p></div>
         <div class="seg" id="rango"></div>
       </div>
       <div class="dchips" id="dchips"></div>
@@ -90,7 +90,7 @@ a.mod:hover .ico{transform:scale(1.08) rotate(-4deg)}
       <div class="rchart"><canvas id="rgraf" role="img" aria-label="Pesadas cargadas por periodo"></canvas><div class="rvacio" id="rvacio" hidden>No hay pesadas en este periodo.</div></div>
       <p id="rfuera" style="margin:6px 0 0;font-size:12px;color:#667085" hidden></p>
       <div class="ropts">
-        <div class="seg" id="rcampo"><button data-v="carga" class="on">Fecha de carga en GIP</button><button data-v="pesada">Fecha de pesada en el taller</button></div>
+        <div class="seg" id="rcampo"><button data-v="pesada" class="on">Fecha de pesada en el taller</button><button data-v="carga">Fecha de carga en GIP</button></div>
         <div class="seg" id="rhor" title="Horario productivo: de 7:00 a 20:00"><button data-v="prod">Horario productivo 7–20 h</button><button data-v="todo">24 horas</button></div>
         <div class="seg" id="rmodo"><button data-v="periodo" class="on">Por periodo</button><button data-v="acum">Acumulado</button></div>
       </div>
@@ -137,7 +137,7 @@ async function avisoFaltas(){
 }
 /* ---------- Ritmo de carga de pesadas ---------- */
 const RANGOS=[['24h','24 H','hour'],['7d','7 D','hour'],['1m','1 M','day'],['6m','6 M','day'],['ytd','YTD','day'],['1a','1 A','week'],['todo','TODO','week']];
-let R={rango:'24h',campo:'carga',modo:'periodo',horario:localStorage.getItem('gipRitmoHorario')||'prod',sel:new Set(),datos:[],dists:[],chart:null};
+let R={rango:'24h',campo:'pesada',modo:'periodo',horario:localStorage.getItem('gipRitmoHorario')||'prod',sel:new Set(),datos:[],dists:[],chart:null};
 const H_INI=7,H_FIN=20; // horario productivo: de 7:00 a 20:00
 const pad=n=>String(n).padStart(2,'0');
 const clave=(d,paso)=>paso==='hour'?`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}`:`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
