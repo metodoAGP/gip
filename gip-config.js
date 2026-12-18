@@ -58,9 +58,9 @@ window.GIP_ROLES = {
   var pag=(location.pathname.split('/').pop()||'index.html').toLowerCase();
   if(['index.html','nueva-clave.html','404.html'].indexOf(pag)>=0)return;
   var G=null,obs=null;
-  var css='.gip-glogo{background:#fff;border-radius:8px;object-fit:contain;padding:3px}'+
+  var css='.gip-glogo{background:transparent!important;border-radius:0!important;object-fit:contain;padding:0!important;box-shadow:none!important}'+
     '.gip-gcab{display:block;max-height:54px;max-width:170px;object-fit:contain;margin-left:auto}'+
-    'header .gip-gmini{height:34px;max-width:120px;object-fit:contain;background:#fff;border-radius:7px;padding:3px;margin-right:10px;flex:none}';
+    'header .gip-gmini{height:40px;max-width:160px;object-fit:contain;margin-right:10px;flex:none}';
   function aplicar(){
     if(!G||!G.logo)return;
     // Todas las imágenes del logo de GIP (cabeceras, Pantalla KPIs, portadas de informes)
@@ -68,7 +68,7 @@ window.GIP_ROLES = {
       if(im.closest('.i-pie'))return;   // el pie de los informes sigue diciendo GIP
       im.setAttribute('data-gip-g','1');im.src=G.logo;im.alt=G.nombre||'';im.classList.add('gip-glogo');
       var h=+im.getAttribute('height')||im.clientHeight||40;   // mismo alto, ancho según el logo (apaisado)
-      im.removeAttribute('width');im.style.width='auto';im.style.height=(h+4)+'px';im.style.maxWidth=(h*4)+'px';});
+      im.removeAttribute('width');im.style.width='auto';im.style.height=Math.round(h*1.2)+'px';im.style.maxWidth=(h*4)+'px';});
     // Cabecera normal: solo el logo del grupo y «con GIP»
     document.querySelectorAll('a.brand:not([data-gip-g])').forEach(function(a){
       a.setAttribute('data-gip-g','1');var b=a.querySelector('b'),s=a.querySelector('span');
