@@ -61,9 +61,10 @@ td input.p{width:90px;height:30px;text-align:right}
 .leyenda{background:#fff;border-radius:10px;padding:10px 12px;font:12px Inter,sans-serif;color:#344054;box-shadow:0 1px 4px rgba(16,24,40,.15);line-height:1.6}
 .leyenda i{display:inline-block;border-radius:50%;background:#2F6FB0;opacity:.8;vertical-align:middle;margin-right:6px}
 .pop{font:13px Inter,sans-serif;min-width:230px}.pop b{font-size:14px}.pop table{margin-top:6px;font-size:12px}.pop td{padding:2px 6px 2px 0;border:0}.pop td.n{text-align:right}
-.dist-logo{width:38px;height:38px;border-radius:50%;background:#fff;border:2px solid var(--mc,#0B2545);box-shadow:0 2px 6px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;overflow:hidden}
-.dist-logo img{max-width:28px;max-height:28px;display:block}
-.dist-logo b{font:800 12px Inter,sans-serif;color:var(--mc,#0B2545);letter-spacing:-.02em}
+.dist-logo{width:32px;height:32px;border-radius:50%;background:#fff;border:2px solid var(--mc,#0B2545);box-shadow:0 2px 6px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;overflow:hidden;box-sizing:border-box}
+/* Leaflet quita los límites de tamaño a las imágenes de los marcadores: se fijan aquí */
+.leaflet-container .dist-logo img{width:20px!important;height:20px!important;max-width:20px!important;max-height:20px!important;object-fit:contain;display:block;margin:0}
+.dist-logo b{font:800 10.5px Inter,sans-serif;color:var(--mc,#0B2545);letter-spacing:-.02em}
 .dist-ic{background:#0B2545;color:#fff;border:2px solid #fff;border-radius:6px;font:700 11px Inter,sans-serif;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.3)}
 .leaflet-container{font-family:Inter,sans-serif}
 </style>
@@ -187,7 +188,7 @@ function pintar(){
   DIST.filter(d=>d.lat!=null&&(!$('fdist').value||d.id===$('fdist').value)).forEach(d=>{
     const mk=MARCAS.find(m=>m.id===d.marca_id);
     const html=mk?`<div class="dist-logo" style="--mc:${mk.color_hex||'#0B2545'}">${mk.logo?`<img src="${mk.logo}" alt="">`:`<b>${esc((mk.nombre||'').slice(0,2).toUpperCase())}</b>`}</div>`:'<div class="dist-ic" style="width:24px;height:24px">D</div>';
-    const sz=mk?38:24;
+    const sz=mk?32:24;
     L.marker([d.lat,d.lng],{icon:L.divIcon({className:'',html,iconSize:[sz,sz],iconAnchor:[sz/2,sz/2]}),zIndexOffset:1000})
      .bindTooltip('Distribuidor · '+esc(d.nombre)+(mk?' · '+esc(mk.nombre):''),{direction:'top',offset:[0,-sz/2]}).addTo(capaDist)});
   // leyenda
