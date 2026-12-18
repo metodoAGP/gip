@@ -56,7 +56,7 @@ a.mod:hover .ico{transform:scale(1.08) rotate(-4deg)}
 .dchip{border:1px solid #D0D5DD;background:#fff;border-radius:999px;padding:5px 12px;font:500 13px Inter,sans-serif;color:#344054;cursor:pointer}
 .dchip.on{background:#E6EDF5;border-color:#0B2545;color:#0B2545}
 .dchip small{color:#667085;margin-left:4px}
-.rkpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.rkpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin:12px 0}
 .rkpi{background:#F9FAFB;border-radius:10px;padding:10px 12px}.rkpi b{display:block;font-family:'Space Grotesk',sans-serif;font-size:20px}.rkpi span{font-size:12px;color:#5B6576}
 .rchart{position:relative;height:300px}
 .ropts{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-top:10px}
@@ -173,7 +173,8 @@ function pintarRitmo(){
   $('dchips').querySelectorAll('.dchip').forEach(b=>b.onclick=()=>{const id=b.dataset.id;
     if(!id)R.sel.clear();else if(R.sel.has(id))R.sel.delete(id);else R.sel.add(id);pintarRitmo();});
   // serie
-  const m={};filas.forEach(x=>{const k=paso==='hour'?x.periodo:x.periodo.slice(0,10);m[k]=(m[k]||0)+Number(x.n)});
+  const m={},lit={};filas.forEach(x=>{const k=paso==='hour'?x.periodo:x.periodo.slice(0,10);m[k]=(m[k]||0)+Number(x.n);
+    const l=lit[k]=lit[k]||{c:0,b:0,f:0};l.c+=+x.lc||0;l.b+=+x.lb||0;l.f+=+x.lf||0});
   const primera=R.rango==='todo'?Object.keys(m).sort()[0]:null;
   let keys=cubos(R.rango==='todo'&&primera?new Date(primera):R.desde,paso,primera);
   if(R.rango==='todo'&&!primera)keys=[];
@@ -194,9 +195,12 @@ function pintarRitmo(){
   const dias=Math.max(1,(Date.now()-(R.rango==='todo'&&primera?new Date(primera):R.desde))/864e5);
   const ult=filas.length?filas[filas.length-1].periodo:null;
   const pico=keys.length?Math.max(0,...keys.filter(Boolean).map(k=>m[k]||0)):0;
+  const LT={c:0,b:0,f:0};keys.filter(Boolean).forEach(k=>{const l=lit[k];if(l){LT.c+=l.c;LT.b+=l.b;LT.f+=l.f}});
+  const fl=v=>v.toLocaleString('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1})+' L';
   $('rkpis').innerHTML=[[suma.toLocaleString('es-ES'),R.campo==='carga'?'XML cargados en el periodo':'Pesadas hechas en el periodo'],[(suma/dias).toLocaleString('es-ES',{maximumFractionDigits:1}),'Media por día'],
-    [pico.toLocaleString('es-ES'),'Máximo en '+({hour:'una hora',day:'un día',week:'una semana'}[paso])],[R.ultimo||'—','Último XML cargado']]
-    .map(([v,l])=>`<div class="rkpi"><b>${v}</b><span>${l}</span></div>`).join('');
+    [pico.toLocaleString('es-ES'),'Máximo en '+({hour:'una hora',day:'un día',week:'una semana'}[paso])],[R.ultimo||'—','Último XML cargado'],
+    [fl(LT.c),'Color pesado (RFU)','#1F6FB2'],[fl(LT.b),'Barniz pesado (RFU)','#0E9384'],[fl(LT.f),'Fondo pesado (RFU)','#DC6803']]
+    .map(([v,l,c])=>`<div class="rkpi" ${c?`style="border-top:3px solid ${c}"`:''}><b ${c?`style="color:${c}"`:''}>${v}</b><span>${l}</span></div>`).join('');
   $('rvacio').hidden=suma>0;
   if(R.chart)R.chart.destroy();
   if(!window.Chart)return;
