@@ -610,6 +610,22 @@ function vEstructura(){
       <div class="mini">${Object.entries(NOTAS).map(([k,t])=>`<label class="f">${t}<input data-k="${k}" value="${esc(C.ref?.[k]??'')}" inputmode="decimal"></label>`).join('')}</div>
       <div style="text-align:right;margin-top:10px"><button class="btn" id="gref">Guardar valores</button></div>`;
     $('vista').appendChild(ref);
+    // Marcas: color y logo (el logo sale en el mapa en el punto de cada distribuidor)
+    const mc=document.createElement('div');mc.className='card';mc.style.marginTop='14px';
+    mc.innerHTML=`<h3 style="margin:0 0 4px;font-size:15px">Marcas</h3><p class="note" style="margin-bottom:10px">El logo y el color de cada marca se ven en el mapa, en el punto de cada distribuidor. Usa una imagen cuadrada o apaisada, mejor con fondo blanco o transparente (PNG, JPG o SVG).</p>
+      <div style="display:flex;flex-direction:column;gap:8px">${C.marcas.map(m=>`<div class="flex" data-m="${m.id}" style="gap:12px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 12px">
+        <span style="width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#fff;display:grid;place-items:center;overflow:hidden;flex:none">${m.logo?`<img src="${m.logo}" alt="" style="max-width:36px;max-height:36px">`:`<b style="color:${m.color_hex||'#0B2545'};font-size:13px">${esc((m.nombre||'').slice(0,2).toUpperCase())}</b>`}</span>
+        <b style="flex:1">${esc(m.nombre)}</b>
+        <label class="f" style="flex-direction:row;align-items:center;gap:6px">Color<input type="color" class="m_col" value="${m.color_hex||'#0B2545'}" style="width:44px;height:34px;padding:2px"></label>
+        <label class="btn sec sm" style="cursor:pointer">${m.logo?'Cambiar logo':'Subir logo'}<input type="file" class="m_logo" accept="image/*" hidden></label>
+        ${m.logo?'<button class="btn sec sm m_quitar">Quitar logo</button>':''}</div>`).join('')}</div>`;
+    $('vista').appendChild(mc);
+    const logoReducido=f=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const M=160,k=Math.min(1,M/Math.max(im.width,im.height));
+      const c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/png'))};im.onerror=ko;im.src=r.result};r.onerror=ko;r.readAsDataURL(f)});
+    mc.querySelectorAll('[data-m]').forEach(row=>{const id=+row.dataset.m;
+      row.querySelector('.m_col').onchange=async e=>{const r=await db.from('marcas').update({color_hex:e.target.value}).eq('id',id);if(r.error)return fallo(r.error);toast('Color guardado');await cargarTodo();vEstructura()};
+      row.querySelector('.m_logo').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const logo=await logoReducido(f);const r=await db.from('marcas').update({logo}).eq('id',id);if(r.error)return fallo(r.error);toast('Logo guardado');await cargarTodo();vEstructura()}catch(_){toast('No se ha podido leer la imagen',true)}};
+      const q=row.querySelector('.m_quitar');if(q)q.onclick=async()=>{if(!confirm('¿Quitar el logo de esta marca?'))return;const r=await db.from('marcas').update({logo:null}).eq('id',id);if(r.error)return fallo(r.error);toast('Logo quitado');await cargarTodo();vEstructura()};});
     $('gref').onclick=async()=>{for(const i of ref.querySelectorAll('input[data-k]')){const val=i.value.trim().replace(',','.')||null;
         if((C.ref?.[i.dataset.k]??null)===val)continue;
         const r=await db.from('parametros').update({valor:val}).eq('clave',i.dataset.k).is('pais_id',null);if(r.error)return fallo(r.error)}
