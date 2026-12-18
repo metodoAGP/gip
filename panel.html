@@ -88,8 +88,10 @@ a.mod:hover .ico{transform:scale(1.08) rotate(-4deg)}
       <div class="dchips" id="dchips"></div>
       <div class="rkpis" id="rkpis"></div>
       <div class="rchart"><canvas id="rgraf" role="img" aria-label="Pesadas cargadas por periodo"></canvas><div class="rvacio" id="rvacio" hidden>No hay pesadas en este periodo.</div></div>
+      <p id="rfuera" style="margin:6px 0 0;font-size:12px;color:#667085" hidden></p>
       <div class="ropts">
         <div class="seg" id="rcampo"><button data-v="carga" class="on">Fecha de carga en GIP</button><button data-v="pesada">Fecha de pesada en el taller</button></div>
+        <div class="seg" id="rhor" title="Horario productivo: de 7:00 a 20:00"><button data-v="prod">Horario productivo 7–20 h</button><button data-v="todo">24 horas</button></div>
         <div class="seg" id="rmodo"><button data-v="periodo" class="on">Por periodo</button><button data-v="acum">Acumulado</button></div>
       </div>
     </section>
@@ -135,11 +137,13 @@ async function avisoFaltas(){
 }
 /* ---------- Ritmo de carga de pesadas ---------- */
 const RANGOS=[['24h','24 H','hour'],['7d','7 D','hour'],['1m','1 M','day'],['6m','6 M','day'],['ytd','YTD','day'],['1a','1 A','week'],['todo','TODO','week']];
-let R={rango:'24h',campo:'carga',modo:'periodo',sel:new Set(),datos:[],dists:[],chart:null};
+let R={rango:'24h',campo:'carga',modo:'periodo',horario:localStorage.getItem('gipRitmoHorario')||'prod',sel:new Set(),datos:[],dists:[],chart:null};
+const H_INI=7,H_FIN=20; // horario productivo: de 7:00 a 20:00
 const pad=n=>String(n).padStart(2,'0');
 const clave=(d,paso)=>paso==='hour'?`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}`:`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 function desdeDe(r){const d=new Date();
-  if(r==='24h')d.setHours(d.getHours()-23,0,0,0);else if(r==='7d'){d.setDate(d.getDate()-6);d.setHours(0,0,0,0)}
+  if(r==='24h'&&R.horario==='prod'){d.setDate(d.getDate()-1);d.setHours(H_INI,0,0,0)} // ayer y hoy, en horario productivo
+  else if(r==='24h')d.setHours(d.getHours()-23,0,0,0);else if(r==='7d'){d.setDate(d.getDate()-6);d.setHours(0,0,0,0)}
   else if(r==='1m'){d.setMonth(d.getMonth()-1);d.setHours(0,0,0,0)}else if(r==='6m'){d.setMonth(d.getMonth()-6);d.setHours(0,0,0,0)}
   else if(r==='ytd'){d.setMonth(0,1);d.setHours(0,0,0,0)}else if(r==='1a'){d.setFullYear(d.getFullYear()-1);d.setHours(0,0,0,0)}
   else d.setFullYear(2020,0,1),d.setHours(0,0,0,0);return d}
@@ -173,12 +177,23 @@ function pintarRitmo(){
   const primera=R.rango==='todo'?Object.keys(m).sort()[0]:null;
   let keys=cubos(R.rango==='todo'&&primera?new Date(primera):R.desde,paso,primera);
   if(R.rango==='todo'&&!primera)keys=[];
-  let vals=keys.map(k=>m[k]||0);
-  const suma=vals.reduce((a,b)=>a+b,0);
-  if(R.modo==='acum'){let acc=0;vals=vals.map(v=>acc+=v)}
+  // Horario productivo: solo de 7:00 a 20:00, cada día como un tramo separado
+  const prod=paso==='hour'&&R.horario==='prod';$('rhor').hidden=paso!=='hour';
+  let etq=keys.map(k=>etiqueta(k,paso)),fuera=0;
+  if(prod){const hh=k=>+k.slice(11,13),dd=k=>k.slice(0,10);
+    fuera=keys.filter(k=>hh(k)<H_INI||hh(k)>=H_FIN).reduce((a,k)=>a+(m[k]||0),0);
+    const k2=[],e2=[];let dia=null;
+    keys.filter(k=>hh(k)>=H_INI&&hh(k)<H_FIN).forEach(k=>{if(dia&&dd(k)!==dia){k2.push(null);e2.push('')}
+      const [y,mm,d]=dd(k).split('-');e2.push(dd(k)!==dia?`${d}/${mm} ${hh(k)}h`:`${hh(k)}h`);dia=dd(k);k2.push(k)});
+    keys=k2;etq=e2}
+  let vals=keys.map(k=>k===null?null:(m[k]||0));
+  const suma=vals.reduce((a,b)=>a+(b||0),0);
+  if(R.modo==='acum'){let acc=0;vals=vals.map(v=>v===null?null:acc+=v)}
+  $('rfuera').hidden=!prod;
+  $('rfuera').textContent=prod?(fuera?`Fuera del horario productivo (de 20:00 a 7:00): ${fuera.toLocaleString('es-ES')} ${R.campo==='carga'?'XML':'pesadas'}, no se muestran en el gráfico.`:'Fuera del horario productivo (de 20:00 a 7:00) no hay movimiento.'):'';
   const dias=Math.max(1,(Date.now()-(R.rango==='todo'&&primera?new Date(primera):R.desde))/864e5);
   const ult=filas.length?filas[filas.length-1].periodo:null;
-  const pico=keys.length?Math.max(...keys.map(k=>m[k]||0)):0;
+  const pico=keys.length?Math.max(0,...keys.filter(Boolean).map(k=>m[k]||0)):0;
   $('rkpis').innerHTML=[[suma.toLocaleString('es-ES'),R.campo==='carga'?'XML cargados en el periodo':'Pesadas hechas en el periodo'],[(suma/dias).toLocaleString('es-ES',{maximumFractionDigits:1}),'Media por día'],
     [pico.toLocaleString('es-ES'),'Máximo en '+({hour:'una hora',day:'un día',week:'una semana'}[paso])],[R.ultimo||'—','Último XML cargado']]
     .map(([v,l])=>`<div class="rkpi"><b>${v}</b><span>${l}</span></div>`).join('');
@@ -186,10 +201,13 @@ function pintarRitmo(){
   if(R.chart)R.chart.destroy();
   if(!window.Chart)return;
   const ctx=$('rgraf').getContext('2d');const g=ctx.createLinearGradient(0,0,0,300);g.addColorStop(0,'rgba(47,111,176,.28)');g.addColorStop(1,'rgba(47,111,176,0)');
-  R.chart=new Chart(ctx,{type:'line',data:{labels:keys.map(k=>etiqueta(k,paso)),datasets:[{data:vals,borderColor:'#2F6FB0',backgroundColor:g,fill:true,borderWidth:2,tension:.25,pointRadius:0,pointHoverRadius:5,pointHoverBackgroundColor:'#2F6FB0',pointHoverBorderColor:'#fff',pointHoverBorderWidth:2}]},
+  // Raya discontinua entre un día y otro en el horario productivo
+  const sep={id:'sepDias',afterDatasetsDraw(ch){if(!prod)return;const {ctx:c,chartArea:ar,scales:{x}}=ch;c.save();c.strokeStyle='#98A2B3';c.setLineDash([4,4]);c.lineWidth=1;
+    keys.forEach((k,i)=>{if(k===null){const px=x.getPixelForValue(i);c.beginPath();c.moveTo(px,ar.top);c.lineTo(px,ar.bottom);c.stroke()}});c.restore()}};
+  R.chart=new Chart(ctx,{type:'line',plugins:[sep],data:{labels:etq,datasets:[{data:vals,borderColor:'#2F6FB0',backgroundColor:g,fill:true,borderWidth:2,tension:.25,cubicInterpolationMode:'monotone',pointRadius:0,pointHoverRadius:5,pointHoverBackgroundColor:'#2F6FB0',pointHoverBorderColor:'#fff',pointHoverBorderWidth:2}]},
     options:{maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},
-      plugins:{legend:{display:false},tooltip:{displayColors:false,callbacks:{label:c=>`${c.parsed.y.toLocaleString('es-ES')} ${R.modo==='acum'?'XML acumulados':'XML'}`}}},
-      scales:{x:{grid:{display:false},ticks:{maxTicksLimit:8,maxRotation:0,color:'#667085'}},
+      plugins:{legend:{display:false},tooltip:{displayColors:false,filter:c=>c.parsed.y!=null,callbacks:{title:c=>{const k=keys[c[0].dataIndex];return k?etiqueta(k,paso):''},label:c=>`${c.parsed.y.toLocaleString('es-ES')} ${R.modo==='acum'?'XML acumulados':'XML'}`}}},
+      scales:{x:{grid:{display:false},ticks:prod&&R.rango!=='24h'?{autoSkip:false,maxRotation:0,color:'#667085',callback:(v,i)=>etq[i]&&etq[i].includes('/')?etq[i].split(' ')[0]:''}:{maxTicksLimit:8,maxRotation:0,color:'#667085'}},
               y:{beginAtZero:true,position:'right',border:{display:false},grid:{color:'#EEF1F4'},ticks:{precision:0,color:'#667085',callback:v=>v.toLocaleString('es-ES')}}}}});
 }
 async function iniciarRitmo(){
@@ -199,7 +217,9 @@ async function iniciarRitmo(){
   R.ultimo=u&&u[0]?new Date(u[0].importado).toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):null;
   $('rango').innerHTML=RANGOS.map(([k,t])=>`<button data-v="${k}" class="${k===R.rango?'on':''}">${t}</button>`).join('');
   const seg=(id,key)=>$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{$(id).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));R[key]=b.dataset.v;key==='modo'?pintarRitmo():cargarRitmo()});
-  seg('rango','rango');seg('rcampo','campo');seg('rmodo','modo');
+  $('rhor').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===R.horario));
+  $('rhor').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>localStorage.setItem('gipRitmoHorario',b.dataset.v)));
+  seg('rango','rango');seg('rcampo','campo');seg('rmodo','modo');seg('rhor','horario');
   $('rcampo').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{$('rsub').textContent=R.campo==='carga'?'Archivos XML que entran en GIP. Pulsa un distribuidor para filtrar.':'Pesadas según el día en que se hicieron en la báscula del taller. Pulsa un distribuidor para filtrar.'}));
   $('ritmo').hidden=false;await cargarRitmo();
 }
