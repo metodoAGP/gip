@@ -64,6 +64,7 @@ textarea.tx{font-family:Inter,sans-serif;font-size:14px;height:auto;min-height:8
 .g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
 .dias{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.dias label{text-align:center}.dias input{text-align:center;width:100%}
 .yn{display:inline-flex;align-self:flex-start;background:#F2F4F7;border-radius:8px;padding:3px;gap:2px}.yn button{border:0;background:none;border-radius:6px;padding:5px 12px;font:600 13px Inter,sans-serif;color:#667085;cursor:pointer}
+.pper-x{}#pper button{flex:1;padding:5px 4px;font-size:12px;white-space:nowrap}
 .yn button.on{background:#fff;color:var(--navy);box-shadow:0 1px 2px rgba(16,24,40,.1)}.yn button.on.si{color:var(--ok)}
 .prods{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.prods>div{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:500;color:#344054}
 .lay{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}@media(max-width:980px){.lay{grid-template-columns:1fr}}
@@ -231,6 +232,27 @@ async function verInforme(a){
 function zoom(src){const z=document.createElement('div');z.className='zoom';z.innerHTML=`<img src="${src}" alt="">`;z.onclick=()=>z.remove();document.body.appendChild(z)}
 function volver(recargar){$('det').innerHTML='';$('lista').hidden=false;$('filtros').hidden=false;$('nueva').hidden=NIVEL<2;history.replaceState(null,'','planes.html');if(recargar===true)cargar();}
 
+/* ---------- Potencial y realización en litros RFU (método AGP) ---------- */
+let REF=null,PPER=localStorage.getItem('gipPlanes_per')||'3';
+const colIdx=x=>x==null?'#98A2B3':x>=90?'#12B76A':x>=70?'#2E90FA':x>=50?'#F79009':'#F04438';
+async function potSide(x,MM){
+  if(!REF){const {data}=await db.rpc('parametros_referencia');REF=data||{}}
+  const box=$('potCard');if(!box)return;
+  const d=new Date(),y=d.getFullYear(),m=d.getMonth(),key=(Y,M_)=>{const z=new Date(Y,M_,1);return z.getFullYear()+'-'+String(z.getMonth()+1).padStart(2,'0')};
+  const MP={};if(PPER==='mes')MP[key(y,m)]=d.getDate()/new Date(y,m+1,0).getDate();else{const n=+PPER;for(let i=1;i<=n;i++)MP[key(y,m-i)]=1}
+  const meq=Object.values(MP).reduce((a,b)=>a+b,0),pint=+x.pintores||0,hMes=(+REF.horas_anuales_operario||1760)/12,horas=pint*hMes*meq;
+  const lh={c:+(REF.litros_color_hora??0.06),b:+(REF.litros_barniz_hora??0.12),f:+(REF.litros_fondo_hora??0.04)};
+  const real={c:0,b:0,f:0};MM.forEach(z=>{if(MP[String(z.mes).slice(0,7)]!=null){real.c+=+z.c||0;real.b+=+z.b||0;real.f+=+z.f||0}});
+  const fila=(t,r,p)=>{const pc=p>0?r/p*100:null;return `<div style="display:flex;flex-direction:column;gap:3px;margin-bottom:8px"><div class="flex" style="justify-content:space-between;font-size:12.5px"><span>${t}</span><span><b>${fmt(r,1)}</b> / ${fmt(p,1)} L · <b style="color:${colIdx(pc)}">${pc==null?'—':fmt(pc,0)+' %'}</b></span></div>
+    <div style="height:7px;border-radius:4px;background:#EEF1F5;overflow:hidden"><div style="height:100%;width:${Math.min(100,pc||0)}%;background:${colIdx(pc)};border-radius:4px"></div></div></div>`};
+  box.innerHTML=`<h2 style="margin-bottom:6px">Potencial y realización (RFU)</h2>
+    <div class="yn" id="pper" style="margin-bottom:10px;display:flex">${[['mes','Mes'],['1','Anterior'],['3','3 m'],['12','12 m']].map(([k,t])=>`<button type="button" data-v="${k}" class="${k===PPER?'on':''}">${t}</button>`).join('')}</div>
+    ${pint?['c','b','f'].map(k=>fila({c:'Color',b:'Barniz',f:'Fondo'}[k],real[k],horas*lh[k])).join('')+fila('<b>Total</b>',real.c+real.b+real.f,horas*(lh.c+lh.b+lh.f))
+      +`<p class="note">${pint} ${pint>1?'pintores':'pintor'} × ${fmt(hMes,1)} h/mes × ${fmt(meq,2)} ${meq===1?'mes':'meses'} = ${fmt(horas)} h (método AGP).</p>`
+      :'<p class="note">La ficha del taller no tiene pintores: complétala para calcular su potencial en litros.</p>'}`;
+  box.querySelectorAll('#pper button').forEach(b=>b.onclick=()=>{PPER=b.dataset.v;localStorage.setItem('gipPlanes_per',PPER);potSide(x,MM)});
+}
+
 /* ---------- Formulario ---------- */
 const yn=(id,v)=>`<span class="yn" data-yn="${id}"><button type="button" data-v="1" class="${v?'on si':''}">Sí</button><button type="button" data-v="0" class="${!v?'on':''}">No</button></span>`;
 const ynVal=id=>document.querySelector(`[data-yn="${id}"] button.on`)?.dataset.v==='1';
@@ -292,7 +314,7 @@ async function formAccion(a,tallerPre){
   const lado=async()=>{const t=$('a_t').value;if(!t){$('a_side').innerHTML='<div class="card"><p class="note">Elige un taller para ver sus datos de GIP.</p></div>';$('a_tinfo').textContent='';return}
     const {data:x}=await db.rpc('accion_datos_taller',{p_taller:t});if(!x)return;
     $('a_tinfo').textContent=[x.distribuidor&&'Distribuidor: '+x.distribuidor,x.poblacion,x.provincia].filter(Boolean).join(' · ');
-    const M=x.meses||[],mx=Math.max(1,...M.map(m=>+m.litros||0)),dias=x.ultima_pesada?Math.floor((Date.now()-new Date(x.ultima_pesada))/864e5):null;
+    const MM=x.meses||[],M=MM.slice(-6),mx=Math.max(1,...M.map(m=>+m.litros||0)),dias=x.ultima_pesada?Math.floor((Date.now()-new Date(x.ultima_pesada))/864e5):null;
     $('a_side').innerHTML=`<div class="card" style="display:flex;flex-direction:column;gap:10px"><h2>Datos de GIP del taller</h2>
       <p class="note">${esc(x.taller)}${x.comercial?' · comercial: '+esc(x.comercial):''}</p>
       <div><p class="note" style="margin-bottom:6px">Litros RFU de los últimos meses</p><div class="mb" style="margin-bottom:18px">${M.map(m=>`<div style="height:${Math.max(3,(+m.litros||0)/mx*100)}%" title="${fmt(m.litros,1)} L · ${fmt(m.importe)} €"><span>${new Date(m.mes+'T12:00').toLocaleDateString('es-ES',{month:'short'})}</span></div>`).join('')||'<p class="note">Sin consumo registrado</p>'}</div></div>
@@ -300,7 +322,9 @@ async function formAccion(a,tallerPre){
       <div class="note">Última pesada: <b ${dias>30?'style="color:var(--err)"':''}>${dias==null?'nunca':dias===0?'hoy':'hace '+dias+' días'}</b></div>
       <div class="note">Plantilla: <b>${x.chapistas??'—'} chapistas · ${x.pintores??'—'} pintores</b></div>
       <div class="note">Acciones técnicas anteriores: <b>${x.acciones}</b> · <a href="planes.html?taller=${t}">ver</a></div>
-      <a class="btn sec sm" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none" href="fidelidad.html?taller=${t}">Ver su informe de fidelidad</a></div>`;};
+      <a class="btn sec sm" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none" href="fidelidad.html?taller=${t}">Ver su informe de fidelidad</a></div>
+      <div class="card" id="potCard"></div>`;
+    potSide(x,MM);};
   $('a_t').onchange=lado;lado();
   $('a_ok').onclick=async()=>{
     const t=$('a_t').value;if(!t){toast('Elige el taller',true);return}
