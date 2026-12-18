@@ -150,8 +150,9 @@ async function cargar(){
   const ld=d7.map(d=>P7.filter(p=>iso(new Date(p.fecha))===d).reduce((s,p)=>s+(+p.litros_rfu||0),0));
   const activosHoy=new Set(P7.filter(p=>iso(new Date(p.fecha))===hoy).map(p=>p.taller_id)).size;
   const activos7=d7.map(d=>new Set(P7.filter(p=>iso(new Date(p.fecha))===d).map(p=>p.taller_id)).size);
-  const pHoyL=P7.filter(p=>iso(new Date(p.fecha))===hoy);const conOR=pHoyL.length?pHoyL.filter(p=>(p.job_id||'').trim()).length/pHoyL.length*100:null;
-  const orD=d7.map(d=>{const x=P7.filter(p=>iso(new Date(p.fecha))===d);return x.length?x.filter(p=>(p.job_id||'').trim()).length/x.length*100:0});
+  const pintDe=ids=>[...ids].reduce((s,id)=>s+(+(TALL.find(t=>t.id===id)||{}).num_pintores||0),0);
+  const pint7=d7.map(d=>pintDe(new Set(P7.filter(p=>iso(new Date(p.fecha))===d).map(p=>p.taller_id))));
+  const pintHoy=pint7[6],pintTot=TALL.filter(t=>t.estado==='activo').reduce((s,t)=>s+(+t.num_pintores||0),0);
   // mes
   const cMes=cons.filter(x=>x.mes.slice(0,10)===m0),cAnt=cons.filter(x=>x.mes.slice(0,10)===mAnt);
   const lMes=cMes.reduce((s,x)=>s+(+x.litros_rfu||0),0),lAnt=cAnt.reduce((s,x)=>s+(+x.litros_rfu||0),0);
@@ -166,7 +167,7 @@ async function cargar(){
     ['Litros RFU hoy',f(lH,1),'L',delta(lH,lAyerMisma,'vs ayer a esta hora'),`<div class="mix"><span style="color:var(--c)">C ${f(prod('lc'),1)}</span><span style="color:var(--b)">B ${f(prod('lb'),1)}</span><span style="color:var(--f)">F ${f(prod('lf'),1)}</span></div>`,spark(ld,'#F5333F')],
     ['Talleres pesando hoy',f(activosHoy),`/ ${TALL.filter(t=>t.estado==='activo').length}`,delta(activosHoy,activos7[5],'vs ayer'),'',spark(activos7,'#00369C')],
     ['Litros RFU del mes',f(lMes,0),'L',delta(lMes,lAnt*fr,'vs mes anterior al mismo día'),`${f(cMes.reduce((s,x)=>s+(+x.pesadas||0),0))} pesadas este mes`,''],
-    ['Pesadas con nº de OR',conOR==null?'—':f(conOR,0),'%',`<div class="d ${conOR>=90?'up':conOR>=70?'eq':'dn'}">${conOR==null?'sin pesadas hoy':conOR>=90?'● trazabilidad excelente':conOR>=70?'● mejorable':'● revisar con los pintores'}</div>`,'hoy',spark(orD,'#F5333F')],
+    ['Pintores consumiendo hoy',f(pintHoy),`/ ${f(pintTot)}`,delta(pintHoy,pint7[5],'vs ayer'),`${pintTot?f(pintHoy/pintTot*100,0):0} % de los pintores de la red · talleres pesando hoy`,spark(pint7,'#F5333F')],
     ['Talleres sin pesar +7 días',f(parados),'',`<div class="d ${parados?'dn':'up'}">${parados?'● requieren llamada':'● toda la red activa'}</div>`,'',''],
   ];
   $('kpis').innerHTML=K.map(([t,v,u,d,s,sp])=>`<div class="pn kpi"><h2>${t}</h2><div class="v">${v}<small>${u}</small></div>${d}<div class="sub">${s}</div>${sp}</div>`).join('');

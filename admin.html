@@ -325,7 +325,7 @@ function fichaTaller(t,pre){
     ${esAdmin?`<fieldset id="f_eq"><legend>Nombres en los XML de la báscula</legend><p class="note" style="margin-bottom:8px">Las pesadas con estos nombres se asignan a este taller.</p>
       <div class="chips"></div><div class="row2"><input placeholder="Nombre exacto como aparece en el XML"><button type="button" class="btn sec sm add">Añadir</button></div></fieldset>`:''}
     ${!esAdmin&&nuevo?'<p class="note">El taller quedará <b>pendiente</b> hasta que lo apruebe un administrador. Podrás seguir su estado en «Mis solicitudes».</p>':''}`,
-  {soloLectura:lect&&!gestDist,textoGuardar:nuevo&&!esAdmin?'Enviar solicitud':'Guardar',guardar:async()=>{
+  {extra:esGeneral&&!nuevo?'<button type="button" class="btn sec" id="eliminarT" style="color:#B42318;border-color:#F4B8B2">Eliminar taller</button>':'',soloLectura:lect&&!gestDist,textoGuardar:nuevo&&!esAdmin?'Enviar solicitud':'Guardar',guardar:async()=>{
     const fila={nombre:v('f_nombre'),nick:v('f_nick'),cif:v('f_cif'),tipo:v('f_tipo'),distribuidor_id:v('f_dist'),comercial_id:v('f_com'),zona_id:v('f_zona'),
       marca_id:v('f_marca')?+v('f_marca'):null,grupo_talleres_id:v('f_grupo'),telefono:v('f_tel'),direccion:v('f_dir'),poblacion:v('f_pob'),provincia:v('f_prov'),codigo_postal:v('f_cp'),lat:numOrNull(v('f_lat')),lng:numOrNull(v('f_lng')),email:v('f_email'),
       tarifa_id:v('f_tarifa'),num_chapistas:v('f_ch')!=null?+v('f_ch'):null,num_pintores:v('f_pi')!=null?+v('f_pi'):null,rendimiento_pct:v('f_rend')!=null?+v('f_rend'):null,precio_hora:v('f_ph')!=null?+v('f_ph'):null,rappel_activo:$('f_rap').checked};
@@ -356,6 +356,13 @@ function fichaTaller(t,pre){
     for(const n of eqs.filter(n=>!nuevosEq.includes(n))){const r=await db.from('equivalencias').delete().eq('nombre_xml',n);if(r.error)throw r.error}
     for(const n of nuevosEq.filter(n=>!eqs.includes(n))){const r=await db.from('equivalencias').upsert({nombre_xml:n,taller_id:id},{onConflict:'nombre_xml'});if(r.error)throw r.error}
   }});
+  if($('eliminarT'))$('eliminarT').onclick=async()=>{
+    const {data:n,error:e1}=await db.rpc('admin_taller_borrable',{p_taller:t.id});if(e1)return fallo(e1);
+    if(!confirm(`¿Eliminar el taller ${t.nombre} de GIP?\n\nSe borra el taller y TODO lo suyo:\n· ${n.pesadas} pesadas\n· ${n.liquidaciones} liquidaciones${n.facturadas?` (${n.facturadas} ya FACTURADAS)`:''}\n· ${n.ots} OT del planificador\n· ${n.acciones} acciones técnicas\n· ${n.perfiles} perfiles de usuario de este taller (las fichas de los usuarios se conservan)\n\nNo se puede deshacer. Si solo quieres que deje de aparecer, pon su Estado en «Baja».`))return;
+    if(prompt('Para confirmar, escribe ELIMINAR')?.trim().toUpperCase()!=='ELIMINAR'){toast('No se ha eliminado');return}
+    const {data,error}=await db.rpc('admin_eliminar_taller',{p_taller:t.id});
+    if(error)return fallo(error);
+    $('capa').hidden=true;$('capa').innerHTML='';toast(data||'Taller eliminado');await cargarTodo();pintar();};
   let getEq=()=>eqs; if(esAdmin)getEq=chipsEditables('f_eq',[...eqs,...(pre?.eq||[]).filter(x=>x!=null&&!eqs.includes(x))]);
   const comerciales=()=>{const d=v('f_dist');const us=esAdmin?usuariosConRol('comercial',a=>!d||a.distribuidor_id===d)
       :[...new Map(DU.filter(a=>a.rol==='comercial'&&a.asignacion_activa&&a.activo&&(!d||a.distribuidor_id===d)).map(a=>[a.usuario_id,{id:a.usuario_id,nombre:a.nombre}])).values()];
