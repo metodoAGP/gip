@@ -645,6 +645,18 @@ function vEstructura(){
         const r=await db.from('parametros').update({valor:val}).eq('clave',i.dataset.k).is('pais_id',null);if(r.error)return fallo(r.error)}
       toast('Valores guardados');await cargarTodo();vEstructura();};
   }
+  // Logo de cada grupo de distribución: lo ven todos sus usuarios, distribuidores y talleres en la cabecera de GIP
+  if(esGeneral){
+    const reducir=(f,M)=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,M/Math.max(im.width,im.height));
+      const c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/png'))};im.onerror=ko;im.src=r.result};r.onerror=ko;r.readAsDataURL(f)});
+    $('e_gdist').querySelectorAll('.it[data-id]').forEach(it=>{const g=C.gdist.find(x=>x.id===it.dataset.id);if(!g)return;
+      const d=document.createElement('div');d.className='flex';d.style.cssText='gap:10px;align-items:center;margin-top:8px;flex-basis:100%;width:100%';
+      d.innerHTML=`<span style="width:90px;height:44px;border:1px solid var(--line);border-radius:8px;background:#fff;display:grid;place-items:center;overflow:hidden;flex:none">${g.logo?`<img src="${g.logo}" alt="" style="max-width:84px;max-height:38px">`:'<span class="note" style="font-size:11px">sin logo</span>'}</span>
+        <label class="btn sec sm" style="cursor:pointer">${g.logo?'Cambiar logo':'Subir logo del grupo'}<input type="file" accept="image/*" hidden></label>${g.logo?'<button type="button" class="btn sec sm gq">Quitar logo</button>':''}`;
+      it.appendChild(d);
+      d.querySelector('input').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const logo=await reducir(f,320);const r=await db.from('grupos_distribucion').update({logo}).eq('id',g.id);if(r.error)return fallo(r.error);toast('Logo del grupo guardado');await cargarTodo();vEstructura()}catch(_){toast('No se ha podido leer la imagen',true)}};
+      const q=d.querySelector('.gq');if(q)q.onclick=async()=>{if(!confirm('¿Quitar el logo de este grupo?'))return;const r=await db.from('grupos_distribucion').update({logo:null}).eq('id',g.id);if(r.error)return fallo(r.error);toast('Logo quitado');await cargarTodo();vEstructura()};});
+  }
   for(const [id,tabla] of [['e_zonas','zonas'],['e_gdist','grupos_distribucion'],['e_gtall','grupos_talleres'],['e_redes','redes']]){
     $(id).querySelectorAll('.it').forEach(it=>{const b=it.querySelector('.g');if(!esAdmin){it.querySelectorAll('input,select,button').forEach(e=>e.disabled=true);return}
       b.onclick=async()=>{const fila={nombre:it.querySelector('.c_nombre').value.trim(),pais_id:+it.querySelector('.c_pais').value};

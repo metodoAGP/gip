@@ -52,3 +52,55 @@ window.GIP_ROLES = {
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',comprobar);else comprobar();
 })();
+
+// Logo del grupo de distribución: todos los usuarios de un grupo ven su logo en lugar del de GIP
+(function(){
+  var pag=(location.pathname.split('/').pop()||'index.html').toLowerCase();
+  if(['index.html','nueva-clave.html','404.html'].indexOf(pag)>=0)return;
+  var G=null,obs=null;
+  var css='.gip-glogo{background:#fff;border-radius:8px;object-fit:contain;padding:3px}'+
+    '.gip-gcab{display:block;max-height:54px;max-width:170px;object-fit:contain;margin-left:auto}'+
+    'header .gip-gmini{height:34px;max-width:120px;object-fit:contain;background:#fff;border-radius:7px;padding:3px;margin-right:10px;flex:none}';
+  function aplicar(){
+    if(!G||!G.logo)return;
+    // Todas las imágenes del logo de GIP (cabeceras, Pantalla KPIs, portadas de informes)
+    document.querySelectorAll('img[src="favicon.svg"]:not([data-gip-g])').forEach(function(im){
+      if(im.closest('.i-pie'))return;   // el pie de los informes sigue diciendo GIP
+      im.setAttribute('data-gip-g','1');im.src=G.logo;im.alt=G.nombre||'';im.classList.add('gip-glogo');
+      var h=+im.getAttribute('height')||im.clientHeight||40;   // mismo alto, ancho según el logo (apaisado)
+      im.removeAttribute('width');im.style.width='auto';im.style.height=(h+4)+'px';im.style.maxWidth=(h*4)+'px';});
+    // Cabecera normal: solo el logo del grupo y «con GIP»
+    document.querySelectorAll('a.brand:not([data-gip-g])').forEach(function(a){
+      a.setAttribute('data-gip-g','1');var b=a.querySelector('b'),s=a.querySelector('span');
+      if(b)b.style.display='none';   // solo el logo, sin el nombre del grupo
+      if(s)s.textContent='con GIP · Gestión Integral Pintura';});
+    // Páginas con cabecera propia sin logo: se añade a la izquierda
+    var h=document.querySelector('body > header, header.top');
+    if(h&&!h.querySelector('[data-gip-g]')){var im=document.createElement('img');im.src=G.logo;im.alt=G.nombre||'';im.className='gip-gmini';im.setAttribute('data-gip-g','1');
+      var w=h.querySelector('.wrap')||h;w.insertBefore(im,w.firstChild);if(getComputedStyle(w).display!=='flex'){w.style.display='flex';w.style.alignItems='center'}}
+    // Informe de acción técnica
+    document.querySelectorAll('.i-cab:not([data-gip-g])').forEach(function(c){c.setAttribute('data-gip-g','1');
+      var im=document.createElement('img');im.src=G.logo;im.alt=G.nombre||'';im.className='gip-gcab';c.appendChild(im)});
+  }
+  function arrancar(g){
+    G=g;if(!G||!G.logo)return;
+    var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
+    aplicar();
+    if(!obs){obs=new MutationObserver(function(){aplicar()});obs.observe(document.body,{childList:true,subtree:true})}
+  }
+  function ir(){
+    window.gipDB.auth.getSession().then(function(s){
+      if(!s.data||!s.data.session)return;
+      var k='gipGrupo:'+s.data.session.user.id,c=null;
+      try{c=JSON.parse(localStorage.getItem(k)||'null')}catch(e){}
+      if(c)arrancar(c);                                   // al instante, con lo guardado
+      return window.gipDB.rpc('mi_grupo_marca').then(function(r){
+        if(r.error)return;                                 // sin el SQL instalado: GIP normal
+        var n=r.data||null;
+        try{n?localStorage.setItem(k,JSON.stringify(n)):localStorage.removeItem(k)}catch(e){}
+        if(JSON.stringify(n)!==JSON.stringify(c)){if(c)location.reload();else arrancar(n)}   // si cambió el logo, se recarga una vez
+      });
+    }).catch(function(){});
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ir);else ir();
+})();
