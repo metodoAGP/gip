@@ -141,7 +141,7 @@ async function vLista(){
   const L=(data||[]),abiertas=L.filter(a=>a.estado!=='cerrada'),resto=L.filter(a=>a.estado==='cerrada').slice(0,15);
   const it=a=>`<div class="it" data-id="${a.id}"><div><b>${esc(a.taller)}</b><span class="note">${fd(a.fecha)} · ${esc(a.tecnico||'')}${a.ot?' · '+esc(a.ot):''}</span></div>
     <div class="r"><span class="est ${a.estado}">${EST[a.estado]}</span>${a.fecha_seguimiento?`<br>seguir ${fd(a.fecha_seguimiento)}`:''}</div></div>`;
-  $('main').innerHTML=`<button class="btn" id="nueva" style="height:54px">+ Nueva acción técnica</button>
+  $('main').innerHTML=`<div class="row"><button class="btn" id="nueva" style="height:54px;flex:2">+ Nueva acción técnica</button><a class="btn sec" href="agenda-tecnico.html" style="height:54px;flex:1">Agenda</a></div>
     <div class="card"><h2 style="margin-bottom:10px">En curso (${abiertas.length})</h2><div style="display:flex;flex-direction:column;gap:8px">${abiertas.map(it).join('')||'<p class="note">No hay acciones abiertas.</p>'}</div></div>
     ${resto.length?`<div class="card"><h2 style="margin-bottom:10px">Cerradas recientes</h2><div style="display:flex;flex-direction:column;gap:8px">${resto.map(it).join('')}</div></div>`:''}`;
   $('nueva').onclick=vNueva;

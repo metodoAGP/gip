@@ -100,7 +100,7 @@ details.vc[open]>summary{border-bottom:1px solid var(--line)}
 <header>
   <a class="hb" id="atras" href="planes.html" aria-label="Volver">‹</a>
   <div class="t"><b id="htit">Informe de rentabilidad</b><small id="hsub">Jornadas de demostración</small></div>
-  <span id="guard"></span>
+  <span id="guard"></span><a class="hb" href="agenda-tecnico.html">Agenda</a>
 </header>
 <main id="main"><p class="muted">Cargando…</p></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -220,14 +220,17 @@ function vJornadas(){
 async function nuevoVehiculo(){
   const s=hoja(`<h2 style="margin:0">Añadir vehículo</h2>
     <div class="g g2"><label>Día de la jornada<input type="date" id="nv_f" value="${dias().slice(-1)[0]||hoy()}"></label><label>Hora prevista<input type="time" id="nv_h"></label></div>
-    <p class="note" style="font-weight:600;color:#344054;margin-top:4px">Traer del Generador OT (planificador del taller)</p><input id="nv_q" placeholder="Buscar por matrícula o nº de OR" autocomplete="off">
-    <div id="nv_l" style="display:flex;flex-direction:column;gap:8px"><p class="note">Cargando…</p></div>
-    <button class="btn sec" id="nv_man">Escribirlo a mano</button>`);
+    <button class="btn" id="nv_gen" style="height:46px;background:#6941C6">Valorar con el Generador OT del técnico</button>
+    <p class="note">Calcula horas, piezas, calidad del color y consumo previsto. Sirve aunque el taller no tenga planificador.</p>
+    <button class="btn sec" id="nv_man">Escribirlo a mano</button>
+    <p class="note" style="font-weight:600;color:#344054;margin-top:6px">O traerlo del planificador del taller (talleres con nivel Rentabilidad o Ciclo)</p><input id="nv_q" placeholder="Buscar por matrícula o nº de OR" autocomplete="off">
+    <div id="nv_l" style="display:flex;flex-direction:column;gap:8px"><p class="note">Cargando…</p></div>`);
+  s.querySelector('#nv_gen').onclick=async()=>{await volcar();location.href=`generador-ot.html?accion=${A.id}&fecha=${s.querySelector('#nv_f').value||hoy()}&hora=${s.querySelector('#nv_h').value||''}`};
   const crear=async(extra)=>{const {data,error}=await db.from('demo_vehiculos').insert({accion_id:A.id,fecha:s.querySelector('#nv_f').value||hoy(),hora:s.querySelector('#nv_h').value||null,orden:V.length+1,...extra}).select('*').single();
     if(error){toast(error.message,true);return}s.remove();V.push(data);ABRIR=data.id;toast('Vehículo añadido');TAB='vehiculos';localStorage.setItem('gipDemo_tab',TAB);render()};
   s.querySelector('#nv_man').onclick=()=>crear({});
   const pinta=async()=>{const {data}=await db.rpc('accion_ots',{p_taller:A.taller_id,p_q:s.querySelector('#nv_q').value.trim()||null});
-    s.querySelector('#nv_l').innerHTML=(data||[]).map(o=>`<div class="it" data-id="${o.id}"><div><b>${esc(o.matricula||'sin matrícula')} · OR ${esc(o.numero||'—')}</b><br><span class="note">${esc([o.marca,o.modelo].filter(Boolean).join(' '))} · entrada ${fd(o.fecha_entrada)}</span></div></div>`).join('')||'<p class="note">No hay OT en el planificador de este taller.</p>';
+    s.querySelector('#nv_l').innerHTML=(data||[]).map(o=>`<div class="it" data-id="${o.id}"><div><b>${esc(o.matricula||'sin matrícula')} · OR ${esc(o.numero||'—')}</b><br><span class="note">${esc([o.marca,o.modelo].filter(Boolean).join(' '))} · entrada ${fd(o.fecha_entrada)}</span></div></div>`).join('')||'<p class="note">Este taller no tiene OT en su planificador: usa el Generador OT del técnico.</p>';
     s.querySelectorAll('.it').forEach(x=>x.onclick=async()=>{const {data:o}=await db.rpc('demo_ot_datos',{p_ot:x.dataset.id});if(!o){toast('No se puede leer esa OT',true);return}crear(desdeOT(o))})};
   let tq;s.querySelector('#nv_q').oninput=()=>{clearTimeout(tq);tq=setTimeout(pinta,300)};pinta();
 }
@@ -252,7 +255,7 @@ function fichaV(v){
   const box=$('vb_'+v.id),dis=EDIT?'':'disabled';
   const inp=(k,t,o={})=>`<label ${o.span?`style="grid-column:span ${o.span}"`:''}>${t}<input data-f="${k}" ${o.num?'inputmode="decimal" data-n="1"':''} ${o.type?`type="${o.type}"`:''} value="${o.num?vIn(v[k]):esc(o.type==='time'&&v[k]?v[k].slice(0,5):v[k]??'')}" ${o.ph?`placeholder="${o.ph}"`:''} ${dis} ${o.list?`list="${o.list}"`:''}></label>`;
   box.innerHTML=`
-    ${EDIT?`<div class="row"><button class="btn sec sm" data-a="ot">Traer del Generador OT</button>${v.ot_id?'<span class="note">Datos traídos de la OT del planificador</span>':''}
+    ${EDIT?`<div class="row"><a class="btn sm" style="background:#6941C6" href="generador-ot.html?demo=${v.id}">${v.generador?'Abrir su valoración en el Generador OT':'Valorar con el Generador OT'}</a><button class="btn sec sm" data-a="ot">Traer del planificador del taller</button>${v.ot_id?'<span class="note">Datos traídos de la OT del planificador</span>':v.generador?'<span class="note">Valorado con el Generador OT del técnico</span>':''}
       <span style="flex:1"></span><select data-f="estado" style="width:auto">${Object.entries(EST).map(([k,t])=>`<option value="${k}" ${v.estado===k?'selected':''}>${t}</option>`).join('')}</select>
       <button class="btn sec sm" data-a="borrar">Borrar</button></div>`:''}
     <div class="sect"><h3>Valores en peritación</h3><div class="g g4">
@@ -269,7 +272,9 @@ function fichaV(v){
         <tr><td>Referencia</td>${PR.map(([k])=>`<td><input data-f="ref_${k}" value="${esc(v['ref_'+k]||'')}" style="text-align:left" ${dis}></td>`).join('')}</tr>
         <tr><td>Gramos</td>${PR.map(([k])=>`<td><input data-f="g_${k}" data-n="1" inputmode="decimal" value="${vIn(v['g_'+k])}" ${dis}></td>`).join('')}</tr>
         <tr><td>Litros</td>${PR.map(([k])=>`<td><input data-f="l_${k}" data-n="1" inputmode="decimal" value="${vIn(v['l_'+k])}" ${dis}></td>`).join('')}</tr>
-        <tr><td>Euros</td>${PR.map(([k])=>`<td><input data-f="e_${k}" data-n="1" inputmode="decimal" value="${vIn(v['e_'+k])}" ${dis}></td>`).join('')}</tr></tbody></table></div>
+        <tr><td>Euros</td>${PR.map(([k])=>`<td><input data-f="e_${k}" data-n="1" inputmode="decimal" value="${vIn(v['e_'+k])}" ${dis}></td>`).join('')}</tr>
+        ${v.generador?.resumen?.co?`<tr><td>Previsto</td>${v.generador.resumen.co.map(x=>`<td class="note" style="text-align:right;padding-right:10px">${fmt(x,2)} L</td>`).join('')}</tr>`:''}</tbody></table>
+      ${v.generador?.resumen?.co?'<p class="note">«Previsto» es el consumo que calculó el Generador OT para esta reparación.</p>':''}</div>
     <div class="sect"><h3>Tiempos</h3><div class="crono">${TT.map(([k,t])=>`<div class="${v.crono&&v.crono.t===k?'on':''}"><span class="note" style="font-weight:600">${t}</span>
       <span class="tt" data-tick="${v.crono&&v.crono.t===k?v.id:''}">${fmt(v[k],2)} h</span>
       ${EDIT?`<div class="row"><button class="btn sm ${v.crono&&v.crono.t===k?'ok':'sec'}" data-cr="${k}">${v.crono&&v.crono.t===k?'Parar':'Cronometrar'}</button><input data-f="${k}" data-n="1" inputmode="decimal" value="${vIn(v[k])}" placeholder="h" style="width:70px;padding:6px 8px"></div>`:''}</div>`).join('')}</div></div>
@@ -373,7 +378,7 @@ async function vInforme(){
 /* ===== Arranque ===== */
 (async()=>{
   const {data:{session}}=await db.auth.getSession();if(!session){location.replace('index.html');return}
-  const id=new URLSearchParams(location.search).get('accion');if(!id){$('main').innerHTML='<div class="card">Abre el informe desde una acción técnica con «¿Realizado informe de rentabilidad? Sí».</div>';return}
+  const QS=new URLSearchParams(location.search),id=QS.get('accion');if(QS.get('v')){ABRIR=QS.get('v');TAB='vehiculos'}if(!id){$('main').innerHTML='<div class="card">Abre el informe desde una acción técnica con «¿Realizado informe de rentabilidad? Sí».</div>';return}
   $('atras').href='planes.html?id='+id;
   const [{data:L},{data:ref}]=await Promise.all([db.rpc('acciones_lista',{p_taller:null,p_desde:null,p_hasta:null}),db.rpc('parametros_referencia')]);REF=ref||{};
   A=(L||[]).find(a=>a.id===id);if(!A){$('main').innerHTML='<div class="card">No se encuentra la acción técnica o no tienes acceso.</div>';return}

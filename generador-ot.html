@@ -470,6 +470,58 @@ $('pr').onclick=()=>window.print();
 
 syncForm();drawAj();render();
 
+/* ---------- Generador OT del técnico (jornadas de demostración) ----------
+   generador-ot.html?accion=<acción técnica>  → valora un vehículo nuevo para el informe de rentabilidad
+   generador-ot.html?demo=<vehículo>          → vuelve a abrir la valoración de ese vehículo
+   No necesita el planificador del taller: sirve en talleres de cualquier nivel. */
+(async()=>{
+ const Q=new URLSearchParams(location.search);const VID=Q.get('demo'),ACC=Q.get('accion');
+ if(!(VID||ACC)||!window.gipDB)return;
+ const db=window.gipDB;const {data:{session}}=await db.auth.getSession();
+ if(!session){location.replace('index.html');return}
+ let v=null;
+ if(VID){const {data,error}=await db.from('demo_vehiculos').select('*').eq('id',VID).maybeSingle();
+   if(error||!data){alert('No se ha podido abrir el vehículo: '+(error?error.message:'no existe o no tienes acceso'));return}
+   v=data;
+   if(v.generador&&v.generador.S)S={...blank(),...v.generador.S};
+   else{const ci=QUAL.indexOf(v.calidad);S={...blank(),marca:v.marca||'',modelo:v.modelo||'',matricula:v.matricula||'',orn:v.numero_or||'',cal:ci>=0?ci:2}}
+   const L=[v.l_color,v.l_barniz,v.l_fondo];
+   if(L.some(x=>x!=null&&+x>0)){REALC=L.map(x=>+x||0);$('coNota').textContent='Real: el consumo que tiene apuntado el vehículo en el informe de rentabilidad.'}
+   syncForm();render();}
+ const accId=v?v.accion_id:ACC;
+ const {data:acc}=await db.rpc('acciones_lista',{p_taller:null,p_desde:null,p_hasta:null});
+ const A=(acc||[]).find(x=>x.id===accId);
+ const back='rentabilidad-demo.html?accion='+accId+(v?'&v='+v.id:'');
+ document.querySelector('header a[href="index.html"]')?.setAttribute('href',back);
+ const bar=document.createElement('div');
+ bar.style.cssText='background:#EDE9FE;color:#3B1A86;border-radius:14px;padding:14px 18px;margin:0 0 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap';
+ bar.innerHTML=`<div><b>Generador OT del técnico · jornada de demostración</b>${A?' · '+esc(A.taller):''}<br><span style="font-size:13px">Valora la reparación: las horas de pintura, las piezas, la calidad del color, el daño y el consumo previsto pasan al vehículo del informe de rentabilidad. No hace falta que el taller tenga planificador.</span></div>
+   <div style="display:flex;gap:8px"><a href="${back}" style="display:inline-flex;align-items:center;padding:0 14px;min-height:44px;border-radius:10px;border:1px solid #6941C655;color:#3B1A86;text-decoration:none;font-weight:600">Volver sin guardar</a>
+   <button id="dmGuardar" type="button" style="background:#6941C6;color:#fff">${v?'Guardar en el vehículo':'Añadir al informe de rentabilidad'}</button></div>`;
+ document.querySelector('main').prepend(bar);
+ $('nueva').onclick=()=>{location.href='generador-ot.html?accion='+accId};
+ $('dmGuardar').onclick=async()=>{
+   if(!S.matricula.trim()&&!S.orn.trim()&&!S.marca.trim()){alert('Pon al menos la marca, la matrícula o el nº de OR');return}
+   const pick=(r,x)=>r??x;
+   const ch=R.ch.map((x,j)=>pick(S.realCh[j],x)),pt=R.pt.map((x,j)=>pick(S.realPt[j],x)),co=R.co.map((x,j)=>pick(S.adjC[j],x));
+   const sum=a=>a.reduce((x,y)=>x+(+y||0),0);
+   const recs=recList().filter(r=>(r.n||'').trim()||(r.ref||'').trim()).map(r=>({ref:r.ref||'',n:r.n||'',u:r.u}));
+   const resumen={h_chapa:Math.round(sum(ch)*100)/100,h_pintura:Math.round(sum(pt)*100)/100,ch,pt,co,litros:Math.round(sum(co)*1000)/1000,
+     piezas:R.n,subpiezas:R.rows.length-R.n,calidad:QUAL[S.cal],tam:{P:'Pequeña',M:'Mediana',G:'Grande'}[S.tam],tipo:S.tipo==='2'?'Dos puertas':'Cuatro puertas',
+     danos:R.rows.map(r=>({pieza:r.p.n,accion:r.c.s===2?'Sustituir':'Reparar',uds:r.q})),recambios:recs};
+   const fila={generador:{v:1,S,resumen},numero_or:S.orn.trim()||null,matricula:S.matricula.trim()||null,marca:S.marca.trim()||null,modelo:S.modelo.trim()||null,
+     calidad:QUAL[S.cal],piezas:R.n||null,horas_facturadas:resumen.h_pintura||null,
+     danio:R.rows.map(r=>`${r.p.n} (${r.c.s===2?'sustituir':'reparar'})`).join(', ')||null};
+   $('dmGuardar').disabled=true;
+   let r;
+   if(v)r=await db.from('demo_vehiculos').update(fila).eq('id',v.id).select('id').single();
+   else{const d=new Date(),hoy=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+     r=await db.from('demo_vehiculos').insert({...fila,accion_id:accId,fecha:Q.get('fecha')||hoy,hora:Q.get('hora')||null,orden:99}).select('id').single()}
+   $('dmGuardar').disabled=false;
+   if(r.error){alert('No se ha guardado: '+r.error.message);return}
+   location.href='rentabilidad-demo.html?accion='+accId+'&v='+r.data.id;};
+})();
+
 /* ---------- Conexión con el planificador ----------
    generador-ot.html?t=<taller>   → crea una tarjeta nueva en el planificador
    generador-ot.html?ot=<id>      → abre la OT de una tarjeta para editarla */

@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0B2545">
+<title>GIP · Agenda del técnico</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+:root{--bg:#F6F7F9;--line:#E4E7EC;--ink:#101828;--ink2:#5B6576;--navy:#0B2545;--or:#DC6803;--orbg:#FEF0E2;--bl:#175CD3;--blbg:#EAF2FF;--vi:#6941C6;--vibg:#F1EEFE;--ok:#05603A;--okbg:#E7F6EC;--err:#B42318;--errbg:#FDECEC}
+html,body{margin:0;background:var(--bg);font-family:Inter,system-ui,sans-serif;color:var(--ink);font-size:14.5px}
+header{position:sticky;top:0;z-index:10;background:var(--navy);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:12px}
+header .t{flex:1}header b{display:block;font-family:'Space Grotesk',sans-serif;font-size:17px}header small{color:#C9D6E3;font-size:12px}
+.hb{background:transparent;border:1px solid #3B5878;color:#fff;border-radius:10px;height:36px;padding:0 12px;font:600 13.5px Inter,sans-serif;text-decoration:none;display:inline-flex;align-items:center}
+main{padding:14px 14px 60px;max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px}
+.card h2{margin:0;font-size:15.5px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:0;border-radius:10px;background:var(--navy);color:#fff;font:600 14px Inter,sans-serif;padding:0 14px;height:40px;display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn.sec{background:#fff;color:var(--navy);border:1px solid #D0D5DD}.btn.or{background:var(--or)}.btn.sm{height:32px;font-size:13px;padding:0 10px;border-radius:8px}
+.seg{display:inline-flex;background:#F2F4F7;border-radius:10px;padding:3px;gap:2px}.seg button{border:0;background:none;border-radius:8px;padding:7px 12px;font:600 13px Inter,sans-serif;color:#475467;cursor:pointer}.seg button.on{background:#fff;color:var(--navy);box-shadow:0 1px 2px rgba(16,24,40,.1)}
+.note{font-size:12.5px;color:var(--ink2);margin:0}
+label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:#344054}
+input,select,textarea{width:100%;border:1px solid #D0D5DD;border-radius:10px;padding:9px 11px;font:15px Inter,sans-serif;background:#fff;color:var(--ink)}
+.sem{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+@media(max-width:900px){.sem{grid-template-columns:1fr}}
+.dia{background:#fff;border:1px solid var(--line);border-radius:14px;min-height:150px;display:flex;flex-direction:column}
+.dia.hoy{border-color:var(--or);box-shadow:0 0 0 2px var(--orbg)}
+.dia>.c{padding:8px 10px;border-bottom:1px solid #F0F2F5;display:flex;justify-content:space-between;align-items:baseline}
+.dia>.c b{font-family:'Space Grotesk',sans-serif;font-size:15px;text-transform:capitalize}.dia>.c span{font-size:11.5px;color:var(--ink2)}
+.dia>.l{padding:8px;display:flex;flex-direction:column;gap:6px}
+.ev{border-radius:10px;padding:7px 9px;font-size:12.5px;line-height:1.35;cursor:pointer;border-left:4px solid;text-decoration:none;color:inherit;display:block}
+.ev b{display:block;font-size:12.5px}.ev small{color:var(--ink2)}
+.ev.jor{background:var(--orbg);border-color:var(--or)}.ev.vis{background:var(--blbg);border-color:var(--bl)}.ev.seg_{background:var(--vibg);border-color:var(--vi)}.ev.venc{background:var(--errbg);border-color:var(--err)}
+.ev .chip{font-size:10.5px;font-weight:700;border-radius:999px;padding:1px 7px;background:#fff;margin-left:4px}
+.leg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--ink2)}.leg span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+.pend{display:flex;flex-direction:column;gap:6px}.pend a{display:flex;gap:10px;align-items:center;padding:9px 12px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:inherit;font-size:13.5px}
+.pend a em{font-style:normal;font-weight:700;font-size:11px;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.sheet{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}.sheet .veil{position:absolute;inset:0;background:rgba(16,24,40,.5)}
+.sheet .in{position:relative;width:min(560px,100%);background:var(--bg);border-radius:20px 20px 0 0;max-height:90vh;overflow:auto;padding:16px 14px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 16px;border-radius:12px;font-size:14px;z-index:40}.toast.err{background:var(--err)}
+</style>
+</head>
+<body>
+<header>
+  <a class="hb" href="planes.html" aria-label="Volver">‹</a>
+  <div class="t"><b>Agenda del técnico</b><small>Jornadas de demostración y formación, visitas y seguimientos</small></div>
+</header>
+<main id="main"><p class="note">Cargando…</p></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="gip-config.js"></script>
+<script>
+const $=id=>document.getElementById(id), db=window.gipDB;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const hoy=()=>iso(new Date());
+const fd=d=>new Date(d+'T12:00').toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit'});
+function toast(t,err){document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast'+(err?' err':'');d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),err?6000:2600)}
+const movil=()=>window.innerWidth<700;
+const urlAccion=id=>movil()?'accion-movil.html?id='+id:'planes.html?id='+id;
+let LUNES=(()=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d})();
+let SOLO=localStorage.getItem('gipAgenda_solo')!=='0',NIVEL=0,TS=[],DATA={acciones:[],vehiculos:[]};
+
+async function cargar(){
+  const fin=new Date(LUNES);fin.setDate(fin.getDate()+5);
+  const {data,error}=await db.rpc('agenda_tecnica',{p_desde:iso(LUNES),p_hasta:iso(fin),p_solo_mias:SOLO});
+  if(error){$('main').innerHTML=`<div class="card">${esc(error.message)}</div>`;return}
+  DATA=data||{acciones:[],vehiculos:[]};pintar();
+}
+function pintar(){
+  const dias=[...Array(6)].map((_,i)=>{const d=new Date(LUNES);d.setDate(d.getDate()+i);return iso(d)});
+  const fin=dias[5],A=DATA.acciones,Vh=DATA.vehiculos,h=hoy();
+  // jornadas: acciones con informe de rentabilidad, agrupando sus vehículos por día
+  const eventos=Object.fromEntries(dias.map(d=>[d,[]]));
+  const jorDia=new Set();
+  Vh.forEach(v=>{const k=v.accion_id+'|'+v.fecha;if(jorDia.has(k)||!eventos[v.fecha])return;jorDia.add(k);
+    const vs=Vh.filter(x=>x.accion_id===v.accion_id&&x.fecha===v.fecha),a=A.find(x=>x.id===v.accion_id)||{};
+    const hora=vs.map(x=>x.hora).filter(Boolean).sort()[0];
+    eventos[v.fecha].push({o:hora||'00',html:`<a class="ev jor" href="rentabilidad-demo.html?accion=${v.accion_id}"><b>${hora?hora.slice(0,5)+' · ':''}${esc(v.taller)}</b>
+      <small>Jornada${a.producto?' · '+esc(a.producto):''} · ${vs.length} ${vs.length>1?'vehículos':'vehículo'} · ${vs.filter(x=>x.estado==='hecho').length} hechos</small></a>`})});
+  A.forEach(a=>{
+    if(eventos[a.fecha]&&!Vh.some(v=>v.accion_id===a.id&&v.fecha===a.fecha))
+      eventos[a.fecha].push({o:'50',html:`<a class="ev ${a.rentabilidad?'jor':'vis'}" href="${a.rentabilidad?'rentabilidad-demo.html?accion='+a.id:urlAccion(a.id)}"><b>${esc(a.taller)}</b><small>${a.rentabilidad?'Jornada'+(a.producto?' · '+esc(a.producto):'')+' · sin vehículos':'Visita técnica'}${a.objetivo?' · '+esc(a.objetivo.slice(0,50)):''}</small></a>`});
+    if(a.fecha_seguimiento&&eventos[a.fecha_seguimiento]&&a.estado!=='cerrada')
+      eventos[a.fecha_seguimiento].push({o:'90',html:`<a class="ev ${a.fecha_seguimiento<h?'venc':'seg_'}" href="${urlAccion(a.id)}"><b>Seguimiento · ${esc(a.taller)}</b><small>${esc(a.proxima_accion||'Revisar la acción técnica')}</small></a>`});
+  });
+  // pendientes
+  const P=[];
+  A.filter(a=>a.estado!=='cerrada'&&a.fecha_seguimiento&&a.fecha_seguimiento<h).forEach(a=>P.push([`<em style="background:var(--errbg);color:var(--err)">vencido ${fd(a.fecha_seguimiento)}</em>`,`Seguimiento de ${esc(a.taller)}: ${esc(a.proxima_accion||'sin detallar')}`,urlAccion(a.id)]));
+  A.filter(a=>a.rentabilidad&&a.check<6&&Vh.some(v=>v.accion_id===a.id&&v.fecha>=h)).forEach(a=>P.push([`<em style="background:var(--orbg);color:var(--or)">preparación ${a.check}/11</em>`,`Prepara la jornada de ${esc(a.taller)}: confirma fecha, vehículos, cabina y producto`,'rentabilidad-demo.html?accion='+a.id]));
+  const sinC=Vh.filter(v=>v.estado==='hecho'&&!v.con_consumo);
+  [...new Set(sinC.map(v=>v.accion_id))].forEach(id=>{const n=sinC.filter(v=>v.accion_id===id).length;P.push([`<em style="background:var(--vibg);color:var(--vi)">${n} sin consumo</em>`,`Informe de rentabilidad de ${esc(sinC.find(v=>v.accion_id===id).taller)}: faltan los consumos de vehículos ya pintados`,'rentabilidad-demo.html?accion='+id])});
+  const nJor=jorDia.size,nVeh=Vh.length,nVis=A.filter(a=>!a.rentabilidad&&a.fecha>=dias[0]&&a.fecha<=fin).length;
+  $('main').innerHTML=`
+  <div class="row" style="justify-content:space-between">
+    <div class="row"><button class="btn sec sm" id="ant">‹ Semana anterior</button><button class="btn sec sm" id="hoyB">Esta semana</button><button class="btn sec sm" id="sig">Semana siguiente ›</button>
+      <b style="font-family:'Space Grotesk',sans-serif;font-size:16px;margin-left:6px">${new Date(dias[0]+'T12:00').toLocaleDateString('es-ES',{day:'numeric',month:'long'})} – ${new Date(fin+'T12:00').toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'})}</b></div>
+    <div class="row"><span class="seg" id="solo"><button data-v="1" class="${SOLO?'on':''}">Solo las mías</button><button data-v="0" class="${!SOLO?'on':''}">Todo el equipo</button></span>
+      ${NIVEL>=2?'<button class="btn or" id="nueva">+ Planificar jornada</button><a class="btn sec" href="'+(movil()?'accion-movil.html':'planes.html')+'">+ Visita técnica</a>':''}</div></div>
+  <div class="row" style="justify-content:space-between"><div class="leg"><span style="--c:var(--or)">Jornada de demostración o formación</span><span style="--c:var(--bl)">Visita técnica</span><span style="--c:var(--vi)">Seguimiento</span><span style="--c:var(--err)">Seguimiento vencido</span></div>
+    <span class="note">${nJor} jornadas · ${nVeh} vehículos · ${nVis} visitas esta semana</span></div>
+  <div class="sem">${dias.map(d=>`<div class="dia ${d===h?'hoy':''}"><div class="c"><b>${new Date(d+'T12:00').toLocaleDateString('es-ES',{weekday:'long'})}</b><span>${fd(d)}</span></div>
+    <div class="l">${eventos[d].sort((a,b)=>a.o.localeCompare(b.o)).map(e=>e.html).join('')||'<span class="note" style="padding:4px">Libre</span>'}</div></div>`).join('')}</div>
+  <div class="card"><h2 style="margin-bottom:10px">Pendientes</h2><div class="pend">${P.map(([e,t,u])=>`<a href="${u}">${e}<span>${t}</span></a>`).join('')||'<p class="note">Nada pendiente. Buen trabajo.</p>'}</div></div>`;
+  const mover=n=>{LUNES.setDate(LUNES.getDate()+n);cargar()};
+  $('ant').onclick=()=>mover(-7);$('sig').onclick=()=>mover(7);
+  $('hoyB').onclick=()=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));LUNES=d;cargar()};
+  $('solo').querySelectorAll('button').forEach(b=>b.onclick=()=>{SOLO=b.dataset.v==='1';localStorage.setItem('gipAgenda_solo',SOLO?'1':'0');cargar()});
+  if($('nueva'))$('nueva').onclick=planificar;
+}
+function planificar(){
+  const s=document.createElement('div');s.className='sheet';
+  s.innerHTML=`<div class="veil"></div><div class="in"><h2 style="margin:0">Planificar jornada</h2>
+    <p class="note">Sirve para talleres de cualquier nivel: no hace falta que tengan planificador ni generador OT.</p>
+    <label>Taller<input id="pq" placeholder="Buscar taller" autocomplete="off"></label><div id="pl" style="display:flex;flex-direction:column;gap:6px;max-height:190px;overflow:auto"></div>
+    <div class="row"><label style="flex:1">Tipo<select id="pt"><option>Demostración</option><option>Formación</option><option>Demostración y formación</option></select></label><label style="flex:1">Primer día<input type="date" id="pf" value="${hoy()}"></label></div>
+    <label>Producto o sistema<input id="pp" placeholder="p. ej. Pinnacle Support"></label>
+    <button class="btn or" id="pok" style="height:46px">Crear la jornada y organizarla</button></div>`;
+  document.body.appendChild(s);s.querySelector('.veil').onclick=()=>s.remove();
+  let tid=null;
+  const lista=()=>{const q=s.querySelector('#pq').value.toLowerCase().trim();s.querySelector('#pl').innerHTML=TS.filter(t=>!q||t.nombre.toLowerCase().includes(q)).slice(0,30)
+    .map(t=>`<button class="btn ${t.id===tid?'':'sec'} sm" data-id="${t.id}" style="justify-content:flex-start;height:36px">${esc(t.nombre)}</button>`).join('')||'<p class="note">Sin resultados</p>';
+    s.querySelectorAll('#pl button').forEach(b=>b.onclick=()=>{tid=b.dataset.id;lista()})};
+  s.querySelector('#pq').oninput=lista;lista();
+  s.querySelector('#pok').onclick=async()=>{if(!tid){toast('Elige el taller',true);return}
+    const tipo=s.querySelector('#pt').value,prod=s.querySelector('#pp').value.trim(),f=s.querySelector('#pf').value||hoy();
+    const {data,error}=await db.from('acciones_tecnicas').insert({taller_id:tid,fecha:f,informe_rentabilidad:true,objetivo:`Jornada de ${tipo.toLowerCase()}${prod?' de '+prod:''}.`,demo:{producto:prod||null,tipo}}).select('id').single();
+    if(error){toast('No se ha podido crear: '+error.message,true);return}
+    localStorage.setItem('gipDemo_tab','jornadas');location.href='rentabilidad-demo.html?accion='+data.id};
+}
+(async()=>{
+  const {data:{session}}=await db.auth.getSession();if(!session){location.replace('index.html');return}
+  const [{data:n},{data:rc},{data:ts}]=await Promise.all([db.rpc('mi_nivel',{m:'planes_accion'}),db.rpc('soy_red_comercial'),db.rpc('mis_talleres_nivel')]);
+  NIVEL=n||0;if(!NIVEL||!rc){$('main').innerHTML='<div class="card">Tu perfil no tiene acceso a la agenda del técnico.</div>';return}
+  TS=(ts||[]).slice().sort((a,b)=>a.nombre.localeCompare(b.nombre));
+  cargar();
+})();
+</script>
+</body>
+</html>
