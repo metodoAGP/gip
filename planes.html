@@ -191,7 +191,7 @@ async function verInforme(a){
       <div class="blq">Objetivo / motivo</div><div class="caja">${esc(a.objetivo||'')}</div>
       <div class="blq">Realizado</div><div class="caja">${esc(a.realizado||'')}</div>
       <div class="blq">Resultado</div><div class="caja">${esc(a.resultado||'')}</div>
-      <p style="margin:6px 0 0">¿Realizado informe de rentabilidad? <b style="color:#3538CD">${a.informe_rentabilidad?'SÍ':'NO'}</b></p>
+      <p style="margin:6px 0 0">¿Realizado informe de rentabilidad? <b style="color:#3538CD">${a.informe_rentabilidad?'SÍ':'NO'}</b>${a.informe_rentabilidad?` <a class="noimp" href="rentabilidad-demo.html?accion=${a.id}" style="margin-left:8px;font-weight:600">Abrir el informe de rentabilidad →</a>`:''}</p>
       <div class="blq">Información complementaria</div><div class="caja">${esc(a.info||'')}</div>
       <div class="blq">Próximo paso</div><div class="caja">${esc(a.proxima_accion||'')}${a.fecha_seguimiento?`\nFecha de seguimiento: ${fd(a.fecha_seguimiento)}`:''}\nEstado: ${EST[a.estado]}</div>
       <div class="blq">Fotos</div>${F.length?`<div class="ifotos">${F.map(f=>`<img src="data:image/jpeg;base64,${f.b64}" alt="Foto de la intervención">`).join('')}</div>`:'<div class="caja muted">Sin fotos</div>'}
@@ -238,7 +238,8 @@ async function formAccion(a,tallerPre){
     <div class="blk"><h3>Objetivo / motivo</h3><textarea class="tx" id="a_obj" placeholder="Para qué es la visita">${esc(a.objetivo||'')}</textarea></div>
     <div class="blk"><h3>Realizado</h3><textarea class="tx" id="a_rea" style="min-height:120px" placeholder="Qué se hizo cada día">${esc(a.realizado||'')}</textarea></div>
     <div class="blk"><h3>Resultado</h3><textarea class="tx" id="a_res" placeholder="Qué se consiguió">${esc(a.resultado||'')}</textarea>
-      <div class="flex"><span style="font-size:13px">¿Realizado informe de rentabilidad?</span>${yn('rent',a.informe_rentabilidad)}</div></div>
+      <div class="flex"><span style="font-size:13px">¿Realizado informe de rentabilidad?</span>${yn('rent',a.informe_rentabilidad)}<span id="rentLink"></span></div>
+      <p class="note" id="rentNota" hidden>Al guardar la acción técnica se abre el informe de rentabilidad: vehículos, consumos de la báscula, tiempos y planificador de las jornadas.</p></div>
     <div class="blk"><h3>Información complementaria</h3><textarea class="tx" id="a_inf" placeholder="Datos del taller, precios de la competencia, oportunidades…">${esc(a.info||'')}</textarea></div>
     <div class="blk"><h3>Próximo paso</h3><div class="g2">
       <label class="f" style="grid-column:span 2">Próxima acción<input id="a_px" value="${esc(a.proxima_accion||'')}" placeholder="p. ej. cerrar acuerdo de suministro"></label>
@@ -252,7 +253,9 @@ async function formAccion(a,tallerPre){
   <aside class="side" id="a_side"><div class="card"><p class="note">Elige un taller para ver sus datos de GIP.</p></div></aside></div>`;
   window.scrollTo(0,0);
   $('volver').onclick=$('a_x').onclick=()=>volver();
-  document.querySelectorAll('[data-yn]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.onclick=()=>{g.querySelectorAll('button').forEach(x=>x.className='');b.className='on'+(b.dataset.v==='1'?' si':'')}));
+  const rentUI=()=>{const si=ynVal('rent');$('rentLink').innerHTML=si&&a.id?`<a class="btn sec sm" style="display:inline-flex;align-items:center;text-decoration:none" href="rentabilidad-demo.html?accion=${a.id}">Abrir informe de rentabilidad</a>`:'';$('rentNota').hidden=!(si&&!a.informe_rentabilidad)};
+  document.querySelectorAll('[data-yn]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.onclick=()=>{g.querySelectorAll('button').forEach(x=>x.className='');b.className='on'+(b.dataset.v==='1'?' si':'');rentUI()}));
+  rentUI();
   const tot=()=>{$('a_tot').textContent=fmt([...document.querySelectorAll('.a_dia')].reduce((s,i)=>s+(num(i.value)||0),0),1)+' h'};
   document.querySelectorAll('.a_dia').forEach(i=>i.oninput=tot);tot();
   $('a_f').onchange=()=>$('a_sem').value=`${semana($('a_f').value)} · ${diaSem($('a_f').value)}`;
@@ -289,7 +292,8 @@ async function formAccion(a,tallerPre){
     if(r.error){$('a_ok').disabled=false;toast('No se ha guardado: '+r.error.message,true);return}
     if(BORRAR.length){const b=await db.from('acciones_fotos').delete().in('id',BORRAR);if(b.error)toast('No se han podido quitar fotos: '+b.error.message,true)}
     for(const b64 of NUEVAS){const f=await db.from('acciones_fotos').insert({accion_id:id,b64});if(f.error){toast('Una foto no se ha guardado: '+f.error.message,true);break}}
-    toast('Acción técnica guardada');await cargar();const g=L.find(x=>x.id===id);if(g)verInforme(g);else volver();};
+    toast('Acción técnica guardada');if(fila.informe_rentabilidad&&!a.informe_rentabilidad){location.href='rentabilidad-demo.html?accion='+id;return}
+    await cargar();const g=L.find(x=>x.id===id);if(g)verInforme(g);else volver();};
 }
 
 /* ---------- Arranque ---------- */

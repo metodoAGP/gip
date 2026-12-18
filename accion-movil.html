@@ -182,6 +182,7 @@ function vAccion(){
     <div class="card"><div class="ttl"><h2>Estado</h2><span class="est ${A.estado}" id="estchip">${EST[A.estado]}</span></div>
       <div class="g2"><label>Estado<select id="f_estado" ${ed?'':'disabled'}>${Object.entries(EST).map(([k,t])=>`<option value="${k}" ${A.estado===k?'selected':''}>${t}</option>`).join('')}</select></label>
       <label>Fecha<input type="date" id="f_fecha" value="${A.fecha}" ${ed?'':'disabled'}></label></div></div>
+    ${A.informe_rentabilidad?`<a class="btn or" href="rentabilidad-demo.html?accion=${A.id}" style="height:50px">Informe de rentabilidad y jornadas</a>`:''}
     <div class="card"><div class="ttl"><h2>Horas de hoy (${diaHoy})</h2><span class="note">total ${fmt(hTot,1)} h</span></div>
       <div class="horas"><button id="hMenos" ${ed?'':'disabled'}>−</button><b id="hHoy">${fmt(hHoy,1)} h</b><button id="hMas" ${ed?'':'disabled'}>+</button><span class="note">de media en media hora</span></div></div>
     <div class="card"><div class="ttl"><h2>Apuntes de la visita</h2><span class="note" id="apn"></span></div>
@@ -203,7 +204,8 @@ function vAccion(){
       ${COMP.map(([k,t])=>`<label>Competencia en ${t.toLowerCase()}<input class="f_comp" data-k="${k}" value="${esc(((A.competencia||{})[k]||[]).join(', '))}" placeholder="marcas, separadas por comas"></label>`).join('')}
       <p class="note" style="margin-top:4px;font-weight:600;color:#344054">Productos de nuestra marca que utiliza</p>
       <div class="prods">${PRODS.map(([k,t])=>`<div>${t}<span class="yn" data-p="${k}"><button data-v="1" class="${(A.productos||{})[k]?'on si':''}">Sí</button><button data-v="0" class="${!(A.productos||{})[k]?'on':''}">No</button></span></div>`).join('')}</div>
-      <div class="row"><span style="font-size:14px;flex:2">¿Informe de rentabilidad?</span><span class="yn" data-r="1" style="flex:none"><button data-v="1" class="${A.informe_rentabilidad?'on si':''}">Sí</button><button data-v="0" class="${!A.informe_rentabilidad?'on':''}">No</button></span></div></div></details>
+      <div class="row"><span style="font-size:14px;flex:2">¿Informe de rentabilidad?</span><span class="yn" data-r="1" style="flex:none"><button data-v="1" class="${A.informe_rentabilidad?'on si':''}">Sí</button><button data-v="0" class="${!A.informe_rentabilidad?'on':''}">No</button></span></div>
+      <a class="btn or" id="rentBtn" href="rentabilidad-demo.html?accion=${A.id}" ${A.informe_rentabilidad?'':'hidden'}>Abrir informe de rentabilidad y jornadas</a></div></details>
     <details class="card"><summary>Información complementaria</summary><textarea id="f_info" placeholder="Datos del taller, precios de la competencia, oportunidades…">${esc(A.info||'')}</textarea><div class="interim" id="i_info"></div>
       <div class="fbar"><button class="btn sec sm mic" data-mic="info">${ICO.mic}Dictar</button>${ed?`<button class="btn sec sm" data-ia="info" data-ap="info">${ICO.ia}Mejorar con IA</button>`:''}</div><div id="ia_info"></div></details>
     <details class="card" ${A.proxima_accion||A.fecha_seguimiento?'open':''}><summary>Próximo paso</summary><div style="display:flex;flex-direction:column;gap:10px">
@@ -218,7 +220,7 @@ function vAccion(){
   $('f_fecha_seguimiento').onchange=()=>guardar('fecha_seguimiento',$('f_fecha_seguimiento').value||null);
   document.querySelectorAll('.f_comp').forEach(e=>e.oninput=()=>{const c={};document.querySelectorAll('.f_comp').forEach(x=>c[x.dataset.k]=x.value.split(',').map(s=>s.trim()).filter(Boolean));guardar('competencia',c)});
   document.querySelectorAll('.yn').forEach(g=>g.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(!ed)return;g.querySelectorAll('button').forEach(x=>x.className='');b.className='on'+(b.dataset.v==='1'?' si':'');
-    if(g.dataset.r)guardar('informe_rentabilidad',b.dataset.v==='1');else guardar('productos',{...(A.productos||{}),[g.dataset.p]:b.dataset.v==='1'})}));
+    if(g.dataset.r){guardar('informe_rentabilidad',b.dataset.v==='1');$('rentBtn').hidden=!A.informe_rentabilidad;if(A.informe_rentabilidad)volcar()}else guardar('productos',{...(A.productos||{}),[g.dataset.p]:b.dataset.v==='1'})}));
   // horas de hoy
   const ponH=dx=>{const dias=(A.dias||[]).slice();let x=dias.find(y=>y.dia===diaHoy);if(!x){x={dia:diaHoy,horas:0};dias.push(x)}x.horas=Math.max(0,Math.round(((+x.horas||0)+dx)*2)/2);
     guardar('dias',dias.filter(y=>y.horas>0||y.dia===diaHoy));$('hHoy').textContent=fmt(x.horas,1)+' h'};
