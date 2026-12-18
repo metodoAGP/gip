@@ -75,17 +75,36 @@ textarea.tx{font-family:Inter,sans-serif;font-size:14px;height:auto;min-height:8
 .fotos{display:flex;gap:8px;flex-wrap:wrap}.fotos figure{margin:0;position:relative;width:110px;height:82px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
 .fotos img{width:100%;height:100%;object-fit:cover;cursor:zoom-in}.fotos button{position:absolute;top:3px;right:3px;border:0;border-radius:6px;background:rgba(16,24,40,.7);color:#fff;font-size:11px;padding:2px 6px;cursor:pointer}
 /* Informe imprimible */
-.inf{background:#fff;border:1px solid var(--line);border-radius:14px;padding:28px 32px;max-width:900px;margin:0 auto;width:100%;font-size:12.5px}
-.inf h2{text-align:center;font-family:'Space Grotesk',sans-serif;font-size:22px;margin:0 0 18px;letter-spacing:.02em}
-.inf table{border-collapse:collapse;width:100%;margin-bottom:10px;font-size:12px}
-.inf th,.inf td{border:1px solid #98A2B3;padding:5px 8px;position:static}
-.inf th{background:#E4E7EC;color:#344054;text-align:center;font-weight:600;font-size:11px;text-transform:uppercase;white-space:nowrap}
-.inf td.v{color:#3538CD;text-align:center}
-.inf .blq{font-weight:700;font-size:11.5px;text-transform:uppercase;margin:12px 0 3px;color:#344054}
-.inf .caja{border:1px solid #98A2B3;padding:8px 10px;min-height:28px;white-space:pre-wrap;color:#1D2939}
-.inf .sem{font-family:'Space Grotesk',sans-serif;font-size:30px;font-weight:700;color:#1F4E79;text-align:center;vertical-align:middle}
-.inf .pie{margin-top:26px;font-size:12.5px}
-.inf .ifotos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.inf .ifotos img{width:100%;border:1px solid #D0D5DD}
+.inf{background:#fff;border:1px solid var(--line);border-radius:16px;padding:28px 32px;max-width:900px;margin:0 auto;width:100%;font-size:13.5px;color:#1D2939;display:flex;flex-direction:column;gap:16px}
+.i-cab{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;padding-bottom:16px;border-bottom:3px solid #DC6803}
+.i-eti{font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#DC6803}
+.i-cab h2{font-family:'Space Grotesk',sans-serif;font-size:26px;margin:4px 0 4px;color:#0B2545;line-height:1.15}.i-cab p{margin:0;color:#5B6576;font-size:13px}
+.i-fecha{flex:none;text-align:center;background:#0B2545;color:#fff;border-radius:14px;padding:10px 16px;min-width:120px}
+.i-fecha b{display:block;font-family:'Space Grotesk',sans-serif;font-size:34px;line-height:1}.i-fecha span{display:block;font-size:13px}.i-fecha small{display:block;font-size:11px;color:#C9D6E3;margin-top:4px}
+.i-kv{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.i-kv>div{background:#F9FAFB;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.i-kv span{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:#667085}.i-kv b{font-size:14.5px}.i-kv small{font-size:12px;color:#5B6576}
+.i-kv .est{font-size:12px}
+.i-dos{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.i-sec h3{margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#0B2545}
+.i-comp{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid #F0F2F5}.i-comp>span{width:60px;font-size:12.5px;color:#5B6576;font-weight:600}
+.i-comp em{font-style:normal;font-size:12.5px;background:#EEF4FF;color:#3538CD;border-radius:999px;padding:2px 10px;margin:2px 4px 2px 0;display:inline-block}
+.i-vac{color:#98A2B3}
+.i-prod{display:grid;grid-template-columns:1fr 1fr;gap:8px}.i-prod>div{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:#667085}
+.i-prod i{font-style:normal;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:#F2F4F7;font-weight:700;font-size:12px}
+.i-prod>div.si{border-color:#ABEFC6;background:#F0FDF4;color:#05603A;font-weight:600}.i-prod>div.si i{background:#12B76A;color:#fff}
+.i-rent{margin:10px 0 0;font-size:13px;color:#5B6576}.i-rent a{font-weight:600}
+.i-acc{border-left:4px solid #1F6FB2;padding:2px 0 2px 14px}.i-acc.ok{border-color:#12B76A}.i-acc.gris{border-color:#98A2B3}
+.i-txt{white-space:pre-wrap;line-height:1.55}
+.i-next{display:flex;gap:12px;background:#FEF0E2;border-radius:14px;padding:14px 16px;align-items:center;flex-wrap:wrap}
+.i-next>div{display:flex;flex-direction:column;gap:2px}.i-next>div:first-child{flex:1}.i-next span{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#B54708}.i-next b{font-size:15px}
+.i-seg{background:#fff;border-radius:10px;padding:6px 12px;text-align:center}
+.i-tab{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px}.i-tab th{font-size:11px;text-transform:uppercase;color:#667085;text-align:left;padding:5px 8px;border-bottom:1px solid var(--line)}
+.i-tab td{padding:6px 8px;border-bottom:1px solid #F0F2F5}.i-tab tr.act td{background:#FEF0E2;font-weight:600}
+.i-lit{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.i-lit>div{border-radius:12px;padding:10px 12px;background:#F9FAFB;border-top:3px solid var(--c,#0B2545)}.i-lit b{display:block;font-family:'Space Grotesk',sans-serif;font-size:18px;color:var(--c,#0B2545)}.i-lit span{font-size:12px;color:#5B6576}
+.inf .ifotos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.inf .ifotos img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;border:1px solid #D0D5DD;cursor:zoom-in}
+.i-pie{display:flex;gap:8px;align-items:center;font-size:12px;color:#5B6576;border-top:1px solid var(--line);padding-top:12px}
+@media(max-width:760px){.i-kv{grid-template-columns:1fr 1fr}.i-dos{grid-template-columns:1fr}.i-lit{grid-template-columns:1fr 1fr}.i-cab{flex-direction:column}.inf{padding:18px}}
+@media print{.inf{font-size:12px;gap:12px}.i-sec,.i-next,.i-kv{break-inside:avoid}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 .zoom{position:fixed;inset:0;background:rgba(16,24,40,.85);display:grid;place-items:center;z-index:50;cursor:zoom-out}.zoom img{max-width:92vw;max-height:92vh;border-radius:8px}
 @media print{header,.noimp,#filtros,#lista{display:none!important}body{background:#fff}main{padding:0;max-width:none}.inf{border:0;padding:0;max-width:none}}
 </style>
@@ -164,39 +183,44 @@ async function verInforme(a){
   $('lista').hidden=true;$('filtros').hidden=true;$('nueva').hidden=true;
   const F=a.fotos?await fotosDe(a.id):[];
   const [OT,PS]=await Promise.all([a.ot_id?db.rpc('accion_ot_detalle',{p_ot:a.ot_id}).then(r=>r.data):null,a.pesadas?db.rpc('accion_pesadas_lista',{p_accion:a.id}).then(r=>r.data):null]);
-  const otHtml=OT?`<div class="blq">Reparación asociada (planificador)</div>
-      <table><tr><th>Matrícula</th><td class="v">${esc(OT.matricula||'')}</td><th>Nº OR</th><td class="v">${esc(OT.numero||'')}</td><th>Vehículo</th><td class="v">${esc([OT.marca,OT.modelo].filter(Boolean).join(' '))}</td><th>Entrada</th><td class="v">${fd(OT.fecha_entrada)}</td></tr></table>
-      <table><tr><th>Fase</th><th>Horas asignadas</th><th>Horas imputadas</th><th>Estancia del coche</th></tr>
-      ${(OT.fases||[]).filter(f=>f.asignadas!=null||f.imputadas!=null||f.estancia!=null).map(f=>`<tr><td>${esc(f.nombre)}${f.actual?' (actual)':''}</td><td class="v">${f.asignadas!=null?fmt(f.asignadas,1)+' h':''}</td><td class="v">${f.imputadas!=null?fmt(f.imputadas,1)+' h':''}</td><td class="v">${f.estancia!=null?fmt(f.estancia,1)+' h':''}</td></tr>`).join('')}</table>`:'';
-  const psHtml=PS&&(PS.pesadas||[]).length?`<div class="blq">Pesadas asociadas (${PS.pesadas.length})</div>
-      <table><tr><th>Total L RFU</th><th>Color</th><th>Barniz</th><th>Fondo</th></tr><tr><td class="v">${fmt(PS.total,2)}</td><td class="v">${fmt(PS.color,2)}</td><td class="v">${fmt(PS.barniz,2)}</td><td class="v">${fmt(PS.fondo,2)}</td></tr></table>`:'';
-  const d=Object.fromEntries((a.dias||[]).map(x=>[x.dia,x.horas]));
-  const c=a.competencia||{},nmax=Math.max(4,...COMP.map(([k])=>(c[k]||[]).length));
-  const filasComp=[...Array(nmax)].map((_,i)=>COMP.map(([k])=>`<td class="v">${esc((c[k]||[])[i]||'')}</td>`).join(''));
-  const p=a.productos||{};
+  const dsem=x=>x[0].toUpperCase()+x.slice(1);
+  const diasH=(a.dias||[]).filter(x=>+x.horas>0);
+  const c=a.competencia||{},p=a.productos||{};
+  const vacio='<span class="i-vac">—</span>';
+  const txt=(t,ph)=>t?`<div class="i-txt">${esc(t)}</div>`:`<div class="i-txt i-vac">${ph}</div>`;
+  const otHtml=OT?`<section class="i-sec"><h3>Reparación asociada</h3>
+      <div class="i-kv"><div><span>Vehículo</span><b>${esc([OT.marca,OT.modelo].filter(Boolean).join(' ')||'—')}</b></div><div><span>Matrícula</span><b>${esc(OT.matricula||'—')}</b></div>
+        <div><span>Nº OR</span><b>${esc(OT.numero||'—')}</b></div><div><span>Entrada</span><b>${fd(OT.fecha_entrada)}</b></div></div>
+      <table class="i-tab"><tr><th>Fase</th><th>Asignadas</th><th>Imputadas</th><th>Estancia</th></tr>
+      ${(OT.fases||[]).filter(f=>f.asignadas!=null||f.imputadas!=null||f.estancia!=null).map(f=>`<tr${f.actual?' class="act"':''}><td>${esc(f.nombre)}${f.actual?' · fase actual':''}</td><td>${f.asignadas!=null?fmt(f.asignadas,1)+' h':'—'}</td><td>${f.imputadas!=null?fmt(f.imputadas,1)+' h':'—'}</td><td>${f.estancia!=null?fmt(f.estancia,1)+' h':'—'}</td></tr>`).join('')}</table></section>`:'';
+  const psHtml=PS&&(PS.pesadas||[]).length?`<section class="i-sec"><h3>Pesadas asociadas · ${PS.pesadas.length}</h3>
+      <div class="i-lit"><div><b>${fmt(PS.total,2)} L</b><span>Total RFU</span></div><div style="--c:#1F6FB2"><b>${fmt(PS.color,2)} L</b><span>Color</span></div><div style="--c:#0E9384"><b>${fmt(PS.barniz,2)} L</b><span>Barniz</span></div><div style="--c:#DC6803"><b>${fmt(PS.fondo,2)} L</b><span>Fondo</span></div></div></section>`:'';
   $('det').innerHTML=`<div class="flex noimp" style="justify-content:space-between;margin-bottom:12px"><button class="btn sec" id="volver">← Volver a la lista</button>
       <div class="flex"><a class="btn sec" style="display:inline-flex;align-items:center;text-decoration:none" href="accion-movil.html?id=${a.id}">Versión móvil</a>${a.editable?'<button class="btn sec" id="editar">Editar</button><button class="btn sec" id="borrar">Borrar</button>':''}<button class="btn" id="imprimir">Imprimir o guardar PDF</button></div></div>
-    <div class="inf">
-      <div class="flex" style="justify-content:space-between;margin-bottom:6px"><img src="favicon.svg" width="34" height="34" alt=""><span class="note">GIP · Gestión Integral Pintura</span></div>
-      <h2>INFORME ACCIÓN TÉCNICA</h2>
-      <table><tr><th style="width:18%">Distribuidor</th><td class="v">${esc(a.distribuidor||'')}</td><th style="width:10%">Fecha</th><td class="v">${flarga(a.fecha)}</td><td class="v" style="width:12%">${diaSem(a.fecha)}</td></tr></table>
-      <table><tr><th style="width:18%">Razón social</th><td class="v">${esc(a.taller)}</td><th>Población</th><td class="v">${esc(a.poblacion||'')}</td><th>Provincia</th><td class="v">${esc(a.provincia||'')}</td></tr></table>
-      <table><tr><th>Persona contacto</th><th>Cargo</th><th>Salesforce</th><th>Semana</th><th>Día</th><th>TI (h)</th>${COMP.map(([,t])=>`<th>Comp. ${t}</th>`).join('')}</tr>
-        ${DIAS.map((dia,i)=>`<tr>${i===0?`<td class="v" rowspan="5">${esc(a.contacto||'')}</td><td class="v" rowspan="5">${esc(a.cargo||'')}</td><td class="v" rowspan="5">${esc(a.salesforce||'')}</td><td class="sem" rowspan="5">${semana(a.fecha)}</td>`:''}
-          <td>${dia[0].toUpperCase()+dia.slice(1)}</td><td class="v">${d[dia]?fmt(d[dia],1)+' h':''}</td>${filasComp[i]||COMP.map(()=>'<td></td>').join('')}</tr>`).join('')}
-        ${filasComp.slice(5).map(f=>`<tr><td colspan="6" style="border:0"></td>${f}</tr>`).join('')}
-        <tr><th colspan="5" style="text-align:right">Total horas de intervención</th><td class="v"><b>${fmt(horas(a),1)} h</b></td><td colspan="3" style="border:0"></td></tr></table>
-      <table style="width:75%;margin:12px auto"><tr><th colspan="4">Productos de nuestra marca que utiliza</th></tr><tr>${PRODS.map(([,t])=>`<th>${t}</th>`).join('')}</tr><tr>${PRODS.map(([k])=>`<td class="v">${p[k]?'SÍ':'NO'}</td>`).join('')}</tr></table>
+    <article class="inf">
+      <div class="i-cab"><div><span class="i-eti">Informe de acción técnica</span><h2>${esc(a.taller)}</h2>
+          <p>${esc([a.poblacion,a.provincia].filter(Boolean).join(' · '))}${a.distribuidor?` · Distribuidor: <b>${esc(a.distribuidor)}</b>`:''}</p></div>
+        <div class="i-fecha"><b>${new Date(a.fecha+'T12:00').getDate()}</b><span>${new Date(a.fecha+'T12:00').toLocaleDateString('es-ES',{month:'long',year:'numeric'})}</span><small>${dsem(diaSem(a.fecha))} · semana ${semana(a.fecha)}</small></div></div>
+      <div class="i-kv i-kv4">
+        <div><span>Persona de contacto</span><b>${esc(a.contacto||'—')}</b>${a.cargo?`<small>${esc(a.cargo)}</small>`:''}</div>
+        <div><span>Técnico</span><b>${esc(a.tecnico||'—')}</b></div>
+        <div><span>Horas de intervención</span><b>${fmt(horas(a),1)} h</b>${diasH.length?`<small>${diasH.map(x=>`${dsem(x.dia)} ${fmt(x.horas,1)} h`).join(' · ')}</small>`:''}</div>
+        <div><span>Estado</span><b><span class="est ${a.estado}">${EST[a.estado]}</span></b>${a.salesforce?`<small>Salesforce: ${esc(a.salesforce)}</small>`:''}</div></div>
+      <div class="i-dos">
+        <section class="i-sec"><h3>Competencia en el taller</h3>
+          ${COMP.map(([k,t])=>`<div class="i-comp"><span>${t}</span><div>${(c[k]||[]).length?(c[k]).map(m=>`<em>${esc(m)}</em>`).join(''):vacio}</div></div>`).join('')}</section>
+        <section class="i-sec"><h3>Productos de nuestra marca que utiliza</h3>
+          <div class="i-prod">${PRODS.map(([k,t])=>`<div class="${p[k]?'si':''}"><i>${p[k]?'✓':'–'}</i>${t}</div>`).join('')}</div>
+          <p class="i-rent">Informe de rentabilidad: <b>${a.informe_rentabilidad?'sí':'no'}</b>${a.informe_rentabilidad?` <a class="noimp" href="rentabilidad-demo.html?accion=${a.id}">abrir →</a>`:''}</p></section></div>
       ${otHtml}${psHtml}
-      <div class="blq">Objetivo / motivo</div><div class="caja">${esc(a.objetivo||'')}</div>
-      <div class="blq">Realizado</div><div class="caja">${esc(a.realizado||'')}</div>
-      <div class="blq">Resultado</div><div class="caja">${esc(a.resultado||'')}</div>
-      <p style="margin:6px 0 0">¿Realizado informe de rentabilidad? <b style="color:#3538CD">${a.informe_rentabilidad?'SÍ':'NO'}</b>${a.informe_rentabilidad?` <a class="noimp" href="rentabilidad-demo.html?accion=${a.id}" style="margin-left:8px;font-weight:600">Abrir el informe de rentabilidad →</a>`:''}</p>
-      <div class="blq">Información complementaria</div><div class="caja">${esc(a.info||'')}</div>
-      <div class="blq">Próximo paso</div><div class="caja">${esc(a.proxima_accion||'')}${a.fecha_seguimiento?`\nFecha de seguimiento: ${fd(a.fecha_seguimiento)}`:''}\nEstado: ${EST[a.estado]}</div>
-      <div class="blq">Fotos</div>${F.length?`<div class="ifotos">${F.map(f=>`<img src="data:image/jpeg;base64,${f.b64}" alt="Foto de la intervención">`).join('')}</div>`:'<div class="caja muted">Sin fotos</div>'}
-      <div class="pie">Técnico: <b>${esc(a.tecnico||'')}</b></div>
-    </div>`;
+      <section class="i-sec i-acc"><h3>Objetivo</h3>${txt(a.objetivo,'Sin indicar')}</section>
+      <section class="i-sec i-acc"><h3>Realizado</h3>${txt(a.realizado,'Sin indicar')}</section>
+      <section class="i-sec i-acc ok"><h3>Resultado</h3>${txt(a.resultado,'Sin indicar')}</section>
+      ${a.info?`<section class="i-sec i-acc gris"><h3>Información complementaria</h3>${txt(a.info)}</section>`:''}
+      <section class="i-next"><div><span>Próximo paso</span><b>${esc(a.proxima_accion||'Sin definir')}</b></div>${a.fecha_seguimiento?`<div class="i-seg"><span>Seguimiento</span><b>${fd(a.fecha_seguimiento)}</b></div>`:''}</section>
+      ${F.length?`<section class="i-sec"><h3>Fotos · ${F.length}</h3><div class="ifotos">${F.map(f=>`<img src="data:image/jpeg;base64,${f.b64}" alt="Foto de la intervención">`).join('')}</div></section>`:''}
+      <div class="i-pie"><img src="favicon.svg" width="22" height="22" alt=""><span>GIP · Gestión Integral Pintura</span><span style="margin-left:auto">Técnico: <b>${esc(a.tecnico||'')}</b></span></div>
+    </article>`;
   window.scrollTo(0,0);
   $('volver').onclick=volver;$('imprimir').onclick=()=>window.print();
   $('det').querySelectorAll('.ifotos img').forEach(i=>i.onclick=()=>zoom(i.src));
