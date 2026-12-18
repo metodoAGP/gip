@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GIP · Pantalla KPIs</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<style>
+*{box-sizing:border-box;min-width:0}
+:root{--bg:#EEF1F6;--pn:#FFFFFF;--ln:#DCE2EB;--tx:#404041;--tx2:#76787A;--az:#00369C;--az2:#2F5DB8;--rj:#F5333F;--gr:#1E9E5A;--or:#E8890C;
+  --c:#00369C;--b:#F5333F;--f:#76787A}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font-family:Inter,sans-serif;overflow:hidden}
+.app{height:100vh;display:grid;grid-template-rows:auto 1fr auto;gap:1vh;padding:1.2vh 1.2vw}
+/* cabecera corporativa */
+.top{display:flex;align-items:center;gap:1.2vw;background:var(--az);color:#fff;border-radius:1vw;padding:1vh 1.4vw;border-bottom:.45vh solid var(--rj);box-shadow:0 4px 14px rgba(0,54,156,.18)}
+.top img{width:2.6vw;height:2.6vw;background:#fff;border-radius:.6vw;padding:.25vw}
+.top h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:1.7vw;letter-spacing:.02em}
+.top h1 small{display:block;font:500 .75vw Inter,sans-serif;color:#C9D6F0;letter-spacing:.08em;text-transform:uppercase}
+.live{display:flex;align-items:center;gap:.5vw;font:700 .8vw Inter,sans-serif;color:#fff;letter-spacing:.12em;background:var(--rj);border-radius:999px;padding:.35vw .9vw}
+.live i{width:.6vw;height:.6vw;border-radius:50%;background:#fff;animation:pulso 1.6s infinite}
+@keyframes pulso{0%{box-shadow:0 0 0 0 rgba(255,255,255,.8)}70%{box-shadow:0 0 0 .8vw rgba(255,255,255,0)}100%{box-shadow:0 0 0 0 rgba(255,255,255,0)}}
+#act{color:#C9D6F0!important}
+.reloj{margin-left:auto;text-align:right}
+.reloj b{display:block;font:700 2.4vw 'JetBrains Mono',monospace;letter-spacing:.04em;line-height:1}
+.reloj span{font-size:.8vw;color:#C9D6F0}
+.fs{background:transparent;border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:.6vw;padding:.4vw .8vw;font:600 .75vw Inter,sans-serif;cursor:pointer}
+/* rejilla */
+.main{display:grid;grid-template-columns:22vw 1fr 27vw;gap:1vw;min-height:0}
+.col{display:flex;flex-direction:column;gap:1vh;min-height:0}
+.pn{background:var(--pn);border:1px solid var(--ln);border-radius:1vw;padding:1vh 1vw;position:relative;overflow:hidden;min-height:0;box-shadow:0 2px 8px rgba(64,64,65,.06)}
+.pn h2{margin:0 0 .6vh;font:700 .72vw Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--tx2);display:flex;justify-content:space-between;align-items:center;gap:1vw}
+.pn h2 em{font-style:normal;color:var(--az);letter-spacing:.02em;text-transform:none;white-space:nowrap}
+/* KPI */
+.kpi{flex:1;display:flex;flex-direction:column;justify-content:center;border-left:.35vw solid var(--az)}
+.kpi:nth-child(even){border-left-color:var(--rj)}
+.kpi .v{font:700 2.6vw 'Space Grotesk',sans-serif;line-height:1.05;display:flex;align-items:baseline;gap:.5vw;color:var(--az)}
+.kpi .v small{font:600 .95vw Inter,sans-serif;color:var(--tx2)}
+.kpi .d{font:700 .8vw 'JetBrains Mono',monospace;margin-top:.3vh}.up{color:var(--gr)}.dn{color:var(--rj)}.eq{color:var(--tx2)}
+.kpi .sub{font-size:.72vw;color:var(--tx2);margin-top:.2vh}
+.kpi svg{position:absolute;right:.8vw;bottom:1vh;width:7vw;height:3.6vh}
+.mix{display:flex;gap:.4vw;margin-top:.5vh}.mix span{flex:1;font:700 .78vw 'JetBrains Mono',monospace;border-radius:.4vw;padding:.35vh .4vw;text-align:center;background:#F1F4F9}
+/* mapa */
+#mapa{position:absolute;inset:0;background:#E9EDF2}
+.leaflet-container{background:#E9EDF2;font-family:Inter,sans-serif}
+.leaflet-control-attribution{font-size:9px}
+.mtit{position:absolute;left:1vw;top:1vh;z-index:500}
+.mley{position:absolute;left:1vw;bottom:1.2vh;z-index:500;display:flex;gap:1vw;font-size:.7vw;color:var(--tx);background:rgba(255,255,255,.92);border:1px solid var(--ln);border-radius:.6vw;padding:.5vh .8vw}
+.mley span{display:flex;align-items:center;gap:.35vw}.mley i{display:inline-block;border-radius:50%}
+.pt{border-radius:50%;background:radial-gradient(circle at 35% 35%,rgba(47,93,184,.9),rgba(0,54,156,.75));border:2px solid #fff;box-shadow:0 2px 6px rgba(0,54,156,.35)}
+.pt.vivo{background:radial-gradient(circle at 35% 35%,#FF6B74,#F5333F);box-shadow:0 0 12px rgba(245,51,63,.6)}
+.anillo{position:absolute;inset:-6px;border-radius:50%;border:2px solid rgba(245,51,63,.9);animation:onda 1.8s ease-out infinite}
+@keyframes onda{0%{transform:scale(.6);opacity:1}100%{transform:scale(2.2);opacity:0}}
+.lg{width:26px;height:26px;border-radius:50%;background:#fff;border:2px solid var(--mc,#00369C);display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.leaflet-container .lg img{width:17px!important;height:17px!important;max-width:17px!important;max-height:17px!important;object-fit:contain}
+.lg b{font:800 9px Inter,sans-serif;color:var(--mc,#00369C)}
+.leaflet-tooltip{color:var(--tx);font-size:12px}
+.graf{position:relative;flex:1;min-height:0}
+/* ranking */
+.rk{display:flex;flex-direction:column;justify-content:space-between;gap:.2vh;flex:1;min-height:0}
+.rk div{display:grid;grid-template-columns:1.4vw 1fr 4.5vw 2.4vw;gap:.5vw;align-items:center;font-size:.78vw}
+.rk .n{font:700 .8vw 'JetBrains Mono',monospace;color:var(--rj)}
+.rk .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.rk .t u{display:block;height:.45vh;border-radius:2px;margin-top:.3vh;background:linear-gradient(90deg,var(--az),var(--az2));text-decoration:none}
+.rk .l{font:700 .8vw 'JetBrains Mono',monospace;text-align:right;color:var(--az)}
+.rk .a{font:700 .72vw 'JetBrains Mono',monospace;text-align:right}
+/* potencial */
+.pot .fila{display:grid;grid-template-columns:4.5vw 1fr 4vw;gap:.6vw;align-items:center;font-size:.85vw;margin:.9vh 0 0}
+.pot .sb{font-size:.68vw;color:var(--tx2);margin:.2vh 0 0 5.1vw}
+.pot i{display:block;height:1.1vh;border-radius:99px;background:#E6EAF1;overflow:hidden;position:relative}.pot i u{position:absolute;inset:0 auto 0 0;border-radius:99px}
+.pot b{font:700 .85vw 'JetBrains Mono',monospace;text-align:right}
+/* ticker */
+.tk{height:4.2vh;display:flex;align-items:center;border:1px solid var(--ln);border-radius:.8vw;background:#fff;overflow:hidden}
+.tk .lab{flex:none;height:100%;display:flex;align-items:center;gap:.5vw;padding:0 1vw;background:var(--rj);color:#fff;font:700 .78vw Inter,sans-serif;letter-spacing:.12em}
+.tk .cin{flex:1;overflow:hidden;white-space:nowrap}
+.tk .mov{display:inline-block;padding-left:100%;animation:rueda var(--dur,90s) linear infinite;font:500 .85vw 'JetBrains Mono',monospace;color:var(--tx2)}
+.tk .mov span{margin-right:2.6vw}.tk .mov b{color:var(--az)}.tk .mov em{font-style:normal;font-weight:700}
+@keyframes rueda{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+.aviso{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:999;font-size:1.2vw;color:var(--tx2);text-align:center;padding:2vw}
+</style>
+</head>
+<body>
+<div class="aviso" id="aviso">Cargando la Pantalla KPIs…</div>
+<div class="app">
+  <div class="top">
+    <img src="favicon.svg" alt="">
+    <h1>Pantalla KPIs<small>GIP · Gestión Integral Pintura · centro de control de consumos</small></h1>
+    <span class="live"><i></i>EN DIRECTO</span>
+    <span style="font-size:.75vw" id="act"></span>
+    <div class="reloj"><b id="hora">--:--:--</b><span id="fecha"></span></div>
+    <button class="fs" id="fs">Pantalla completa</button>
+  </div>
+  <div class="main">
+    <div class="col" id="kpis"></div>
+    <div class="pn" style="padding:0"><div id="mapa"></div>
+      <div class="mtit pn" style="background:rgba(255,255,255,.94);padding:.8vh 1vw"><h2 style="margin:0">Mapa de consumo <em id="mtxt"></em></h2></div>
+      <div class="mley"><span><i style="width:.8vw;height:.8vw;background:#00369C;border:2px solid #fff;box-shadow:0 0 0 1px #00369C"></i>Litros RFU del mes</span><span><i style="width:.8vw;height:.8vw;background:#F5333F;box-shadow:0 0 6px #F5333F"></i>Pesando en la última hora</span><span><i style="width:.9vw;height:.9vw;background:#fff;border:2px solid #00369C"></i>Distribuidor</span></div>
+    </div>
+    <div class="col">
+      <div class="pn" style="flex:1.25;display:flex;flex-direction:column"><h2>Ritmo de pesadas <em id="rtxt"></em></h2><div class="graf"><canvas id="ritmo"></canvas></div></div>
+      <div class="pn pot" style="flex:.8"><h2>Potencial del mes · método AGP <em id="ptxt"></em></h2><div id="pot"></div></div>
+      <div class="pn" style="flex:1.35;display:flex;flex-direction:column"><h2>Top talleres del mes <em>litros RFU · vs mes anterior</em></h2><div class="rk" id="rk"></div></div>
+    </div>
+  </div>
+  <div class="tk"><span class="lab">● ÚLTIMAS PESADAS</span><div class="cin"><div class="mov" id="tk"></div></div></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="gip-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+const $=id=>document.getElementById(id), db=window.gipDB;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f=(n,d=0)=>n==null||isNaN(n)?'—':Number(n).toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d});
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const H_INI=7,H_FIN=20;
+let TALL=[],DIST=[],MARC=[],REF={},mapa=null,capa=null,capaD=null,chart=null,primera=true;
+
+/* reloj */
+setInterval(()=>{const d=new Date();$('hora').textContent=d.toLocaleTimeString('es-ES');$('fecha').textContent=d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric'})},1000);
+$('fs').onclick=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})};
+document.addEventListener('fullscreenchange',()=>{$('fs').style.display=document.fullscreenElement?'none':'';document.body.style.cursor=document.fullscreenElement?'none':''});
+
+async function todo(q){let out=[],i=0;for(;;){const {data,error}=await q().range(i,i+999);if(error)throw error;out=out.concat(data||[]);if(!data||data.length<1000)break;i+=1000}return out}
+function spark(vals,col){if(vals.length<2)return '';const mx=Math.max(1,...vals),W=100,H=30;const p=vals.map((v,i)=>`${(i*W/(vals.length-1)).toFixed(1)},${(H-2-v/mx*(H-4)).toFixed(1)}`).join(' ');
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><linearGradient id="g${col.slice(1)}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".45"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+  <polygon points="0,${H} ${p} ${W},${H}" fill="url(#g${col.slice(1)})"/><polyline points="${p}" fill="none" stroke="${col}" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg>`}
+const delta=(a,b,txt)=>{if(!b)return `<div class="d eq">${txt||''}</div>`;const p=(a/b-1)*100;return `<div class="d ${p>=0.5?'up':p<=-0.5?'dn':'eq'}">${p>=0.5?'▲':p<=-0.5?'▼':'■'} ${f(Math.abs(p),0)} % ${txt||''}</div>`};
+
+async function cargar(){
+  const ahora=new Date(),hoy=iso(ahora),ay=new Date(ahora);ay.setDate(ay.getDate()-1);const ayer=iso(ay);
+  const m0=hoy.slice(0,7)+'-01',mp=new Date(ahora.getFullYear(),ahora.getMonth()-1,1),mAnt=iso(mp);
+  const dias7=new Date(ahora);dias7.setDate(dias7.getDate()-6);dias7.setHours(0,0,0,0);
+  const [rit,cons,ult,hoyP]=await Promise.all([
+    db.rpc('pesadas_ritmo',{p_desde:new Date(ay.getFullYear(),ay.getMonth(),ay.getDate()).toISOString(),p_paso:'hour',p_campo:'pesada'}),
+    todo(()=>db.from('v_consumo_taller_mes').select('taller_id,mes,litros_rfu,rfu_color,rfu_barniz,rfu_fondo,pesadas,ultima_pesada').gte('mes',mAnt)),
+    db.from('pesadas').select('fecha,job_id,taller_id,producto_rfu,litros_rfu').order('fecha',{ascending:false}).limit(40),
+    todo(()=>db.from('pesadas').select('taller_id,fecha,job_id,litros_rfu,producto_rfu').gte('fecha',dias7.toISOString()))]);
+  const R=rit.data||[],U=ult.data||[],P7=hoyP;
+  // por hora hoy y ayer
+  const porH=(dia,k)=>{const o=Array(24).fill(0);R.filter(x=>x.periodo.slice(0,10)===dia).forEach(x=>{o[+x.periodo.slice(11,13)]+=k==='n'?+x.n:(+x.lc||0)+(+x.lb||0)+(+x.lf||0)});return o};
+  const nHoy=porH(hoy,'n'),nAyer=porH(ayer,'n'),lHoy=porH(hoy,'l'),lAyer=porH(ayer,'l');
+  const hNow=ahora.getHours(),sum=a=>a.reduce((x,y)=>x+y,0),hasta=(a,h)=>sum(a.slice(0,h+1));
+  const prod=k=>R.filter(x=>x.periodo.slice(0,10)===hoy).reduce((s,x)=>s+(+x[k]||0),0);
+  const pHoy=sum(nHoy),pAyerMisma=hasta(nAyer,hNow),lH=sum(lHoy),lAyerMisma=hasta(lAyer,hNow);
+  // 7 días
+  const d7=[...Array(7)].map((_,i)=>{const d=new Date(dias7);d.setDate(d.getDate()+i);return iso(d)});
+  const pd=d7.map(d=>P7.filter(p=>iso(new Date(p.fecha))===d).length);
+  const ld=d7.map(d=>P7.filter(p=>iso(new Date(p.fecha))===d).reduce((s,p)=>s+(+p.litros_rfu||0),0));
+  const activosHoy=new Set(P7.filter(p=>iso(new Date(p.fecha))===hoy).map(p=>p.taller_id)).size;
+  const activos7=d7.map(d=>new Set(P7.filter(p=>iso(new Date(p.fecha))===d).map(p=>p.taller_id)).size);
+  const pHoyL=P7.filter(p=>iso(new Date(p.fecha))===hoy);const conOR=pHoyL.length?pHoyL.filter(p=>(p.job_id||'').trim()).length/pHoyL.length*100:null;
+  const orD=d7.map(d=>{const x=P7.filter(p=>iso(new Date(p.fecha))===d);return x.length?x.filter(p=>(p.job_id||'').trim()).length/x.length*100:0});
+  // mes
+  const cMes=cons.filter(x=>x.mes.slice(0,10)===m0),cAnt=cons.filter(x=>x.mes.slice(0,10)===mAnt);
+  const lMes=cMes.reduce((s,x)=>s+(+x.litros_rfu||0),0),lAnt=cAnt.reduce((s,x)=>s+(+x.litros_rfu||0),0);
+  const fr=ahora.getDate()/new Date(ahora.getFullYear(),ahora.getMonth()+1,0).getDate();
+  const ultTaller={};cons.forEach(x=>{if(x.ultima_pesada&&(!ultTaller[x.taller_id]||x.ultima_pesada>ultTaller[x.taller_id]))ultTaller[x.taller_id]=x.ultima_pesada});
+  const parados=TALL.filter(t=>t.estado==='activo'&&ultTaller[t.id]&&(ahora-new Date(ultTaller[t.id]))/864e5>7).length;
+  const nom=id=>(TALL.find(t=>t.id===id)||{}).nombre||'Taller';
+
+  /* KPIs */
+  const K=[
+    ['Pesadas hoy',f(pHoy),'',delta(pHoy,pAyerMisma,'vs ayer a esta hora'),`media ${f(sum(pd.slice(0,6))/6,0)} al día (6 días)`,spark(pd,'#00369C')],
+    ['Litros RFU hoy',f(lH,1),'L',delta(lH,lAyerMisma,'vs ayer a esta hora'),`<div class="mix"><span style="color:var(--c)">C ${f(prod('lc'),1)}</span><span style="color:var(--b)">B ${f(prod('lb'),1)}</span><span style="color:var(--f)">F ${f(prod('lf'),1)}</span></div>`,spark(ld,'#F5333F')],
+    ['Talleres pesando hoy',f(activosHoy),`/ ${TALL.filter(t=>t.estado==='activo').length}`,delta(activosHoy,activos7[5],'vs ayer'),'',spark(activos7,'#00369C')],
+    ['Litros RFU del mes',f(lMes,0),'L',delta(lMes,lAnt*fr,'vs mes anterior al mismo día'),`${f(cMes.reduce((s,x)=>s+(+x.pesadas||0),0))} pesadas este mes`,''],
+    ['Pesadas con nº de OR',conOR==null?'—':f(conOR,0),'%',`<div class="d ${conOR>=90?'up':conOR>=70?'eq':'dn'}">${conOR==null?'sin pesadas hoy':conOR>=90?'● trazabilidad excelente':conOR>=70?'● mejorable':'● revisar con los pintores'}</div>`,'hoy',spark(orD,'#F5333F')],
+    ['Talleres sin pesar +7 días',f(parados),'',`<div class="d ${parados?'dn':'up'}">${parados?'● requieren llamada':'● toda la red activa'}</div>`,'',''],
+  ];
+  $('kpis').innerHTML=K.map(([t,v,u,d,s,sp])=>`<div class="pn kpi"><h2>${t}</h2><div class="v">${v}<small>${u}</small></div>${d}<div class="sub">${s}</div>${sp}</div>`).join('');
+
+  /* Ritmo: hoy frente a ayer, horario productivo */
+  const hs=[...Array(H_FIN-H_INI)].map((_,i)=>H_INI+i);
+  const dHoy=hs.map(h=>h<=hNow?nHoy[h]:null),dAyer=hs.map(h=>nAyer[h]);
+  $('rtxt').textContent=`7–20 h · hoy ${f(pHoy)} · ayer ${f(sum(nAyer))}`;
+  if(!chart){const ctx=$('ritmo').getContext('2d');const g=ctx.createLinearGradient(0,0,0,300);g.addColorStop(0,'rgba(0,54,156,.30)');g.addColorStop(1,'rgba(0,54,156,0)');
+    chart=new Chart(ctx,{type:'line',data:{labels:hs.map(h=>h+'h'),datasets:[
+      {label:'Hoy',data:dHoy,borderColor:'#00369C',backgroundColor:g,fill:true,borderWidth:3,tension:.35,cubicInterpolationMode:'monotone',pointRadius:0,pointHoverRadius:4},
+      {label:'Ayer',data:dAyer,borderColor:'#F5333F',borderDash:[6,5],borderWidth:2,tension:.35,cubicInterpolationMode:'monotone',pointRadius:0,fill:false}]},
+      options:{responsive:true,maintainAspectRatio:false,animation:{duration:900},interaction:{mode:'index',intersect:false},
+        plugins:{legend:{labels:{color:'#76787A',boxWidth:18,font:{size:11}}},tooltip:{backgroundColor:'#404041'}},
+        scales:{x:{grid:{color:'rgba(118,120,122,.15)'},ticks:{color:'#76787A',font:{size:11}}},y:{beginAtZero:true,grid:{color:'rgba(118,120,122,.15)'},ticks:{color:'#76787A',precision:0,font:{size:11}}}}}})}
+  else{chart.data.datasets[0].data=dHoy;chart.data.datasets[1].data=dAyer;chart.update()}
+
+  /* Potencial del mes (método AGP) */
+  const pint=TALL.filter(t=>t.estado==='activo').reduce((s,t)=>s+(+t.num_pintores||0),0),hMes=(+REF.horas_anuales_operario||1760)/12,horas=pint*hMes*fr;
+  const lh={c:+(REF.litros_color_hora??0.06),b:+(REF.litros_barniz_hora??0.12),f:+(REF.litros_fondo_hora??0.04)};
+  const real={c:cMes.reduce((s,x)=>s+(+x.rfu_color||0),0),b:cMes.reduce((s,x)=>s+(+x.rfu_barniz||0),0),f:cMes.reduce((s,x)=>s+(+x.rfu_fondo||0),0)};
+  const col=p=>p==null?'#76787A':p>=90?'#1E9E5A':p>=70?'#00369C':p>=50?'#E8890C':'#F5333F';
+  $('ptxt').textContent=`${f(pint)} pintores · ${f(horas)} h`;
+  $('pot').innerHTML=[['c','Color','--c'],['b','Barniz','--b'],['f','Fondo','--f']].map(([k,t,v])=>{const pot=horas*lh[k],p=pot>0?real[k]/pot*100:null;
+    return `<div class="fila"><span style="color:var(${v});font-weight:600">${t}</span><i><u style="width:${Math.min(100,p||0)}%;background:linear-gradient(90deg,var(${v}),${col(p)})"></u></i><b style="color:${col(p)}">${p==null?'—':f(p,0)+' %'}</b></div>
+      <div class="sb">${f(real[k],1)} L reales de ${f(pot,1)} L de potencial</div>`}).join('');
+
+  /* Ranking */
+  const top=cMes.slice().sort((a,b)=>b.litros_rfu-a.litros_rfu).slice(0,10),mx=Math.max(1,...top.map(x=>+x.litros_rfu||0));
+  $('rk').innerHTML=top.map((x,i)=>{const prev=(cAnt.find(y=>y.taller_id===x.taller_id)||{}).litros_rfu*fr,p=prev?(x.litros_rfu/prev-1)*100:null;
+    return `<div><span class="n">${String(i+1).padStart(2,'0')}</span><span class="t">${esc(nom(x.taller_id))}<u style="width:${x.litros_rfu/mx*100}%"></u></span><span class="l">${f(x.litros_rfu,1)} L</span>
+      <span class="a ${p==null?'eq':p>=0?'up':'dn'}">${p==null?'nuevo':(p>=0?'▲':'▼')+f(Math.abs(p),0)+'%'}</span></div>`}).join('')||'<span style="color:var(--tx2)">Sin consumo este mes</span>';
+
+  /* Mapa */
+  const lit={};cMes.forEach(x=>lit[x.taller_id]=(lit[x.taller_id]||0)+(+x.litros_rfu||0));
+  const vivos=new Set(P7.filter(p=>ahora-new Date(p.fecha)<36e5).map(p=>p.taller_id));
+  const mxl=Math.max(1,...Object.values(lit));
+  capa.clearLayers();
+  TALL.filter(t=>t.lat&&t.lng&&t.estado==='activo').sort((a,b)=>(lit[b.id]||0)-(lit[a.id]||0)).forEach(t=>{const l=lit[t.id]||0,d=Math.round(8+30*Math.sqrt(l/mxl)),v=vivos.has(t.id);
+    L.marker([t.lat,t.lng],{icon:L.divIcon({className:'',html:`<div style="position:relative;width:${d}px;height:${d}px"><div class="pt ${v?'vivo':''}" style="width:${d}px;height:${d}px;opacity:${l?1:.45}"></div>${v?'<div class="anillo"></div>':''}</div>`,iconSize:[d,d],iconAnchor:[d/2,d/2]}),zIndexOffset:v?800:0})
+      .bindTooltip(`<b>${esc(t.nombre)}</b><br>${f(l,1)} L RFU este mes${v?'<br><span style="color:#F5333F">● pesando ahora</span>':''}`).addTo(capa)});
+  $('mtxt').textContent=`${f(lMes,0)} L este mes · ${vivos.size} ${vivos.size===1?'taller pesando':'talleres pesando'} ahora`;
+  if(primera){const pts=TALL.filter(t=>t.lat&&t.lng).map(t=>[t.lat,t.lng]);if(pts.length)mapa.fitBounds(pts,{padding:[50,50],maxZoom:7})}
+
+  /* Ticker */
+  const PROD={color:['Color','var(--c)'],barniz:['Barniz','var(--b)'],fondo:['Fondo','var(--f)']};
+  const items=U.map(p=>{const pr=PROD[p.producto_rfu]||[p.producto_rfu||'Mezcla','var(--tx2)'];return `<span>${new Date(p.fecha).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})} · <b>${esc(nom(p.taller_id))}</b>${p.job_id?' · OR '+esc(p.job_id):''} · <em style="color:${pr[1]}">${pr[0]} ${f(p.litros_rfu,2)} L</em></span>`}).join('');
+  const tk=$('tk');if(tk.dataset.k!==String(U[0]?.fecha)){tk.innerHTML=items;tk.dataset.k=String(U[0]?.fecha);tk.style.setProperty('--dur',Math.max(40,U.length*4)+'s')}
+  $('act').textContent='Actualizado '+ahora.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+  primera=false;
+}
+(async()=>{
+  const {data:{session}}=await db.auth.getSession();if(!session){location.replace('index.html');return}
+  const [t,d,m,r]=await Promise.all([todo(()=>db.from('talleres').select('id,nombre,lat,lng,estado,distribuidor_id,num_pintores')),db.from('distribuidores').select('id,nombre,lat,lng,marca_id'),db.from('marcas').select('*'),db.rpc('parametros_referencia')]);
+  TALL=t;DIST=d.data||[];MARC=m.data||[];REF=r.data||{};
+  mapa=L.map('mapa',{zoomControl:false,attributionControl:true,zoomSnap:.25}).setView([40.2,-3.7],6);
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',{attribution:'Mapa © Esri',maxZoom:16}).addTo(mapa);
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}',{maxZoom:16}).addTo(mapa);
+  capa=L.layerGroup().addTo(mapa);capaD=L.layerGroup().addTo(mapa);
+  DIST.filter(x=>x.lat&&x.lng).forEach(x=>{const mk=MARC.find(z=>z.id===x.marca_id);
+    const html=`<div class="lg" style="--mc:${mk?.color_hex||'#00369C'}">${mk?.logo?`<img src="${mk.logo}" alt="">`:`<b>${esc((mk?.nombre||'D').slice(0,2).toUpperCase())}</b>`}</div>`;
+    L.marker([x.lat,x.lng],{icon:L.divIcon({className:'',html,iconSize:[26,26],iconAnchor:[13,13]}),zIndexOffset:1000}).bindTooltip('Distribuidor · '+esc(x.nombre)).addTo(capaD)});
+  try{await cargar();$('aviso').remove()}catch(e){$('aviso').textContent='No se han podido cargar los datos: '+(e.message||e)}
+  setInterval(()=>cargar().catch(()=>{}),60000);           // cada minuto
+  setInterval(()=>location.reload(),6*3600*1000);          // recarga completa cada 6 horas (pantalla siempre encendida)
+})();
+</script>
+</body>
+</html>
