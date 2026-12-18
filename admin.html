@@ -543,7 +543,7 @@ function fichaUsuario(u){
       <div class="row2" style="margin-top:8px"><select id="n_rol"><option value="">Añadir perfil…</option>${rolesPermitidos.map(r=>opt(r,ROLES[r])).join('')}</select><select id="n_amb" hidden></select><button type="button" class="btn sec sm" id="n_add">Añadir</button></div>
       <p class="note" style="margin-top:8px">El Técnico SW se asigna a su zona (y por tanto a su Gestor de zona); sus distribuidores se marcan en la ficha de cada distribuidor. El Comercial se asigna a su distribución; sus talleres se marcan en la ficha de cada taller.</p></fieldset>
     <fieldset><legend>Acceso a GIP</legend><div id="acceso"></div></fieldset>`,
-  {extra:'',guardar:async()=>{
+  {extra:esGeneral&&!nuevo&&!(YO&&YO.id===u.id)?'<button type="button" class="btn sec" id="eliminarU" style="color:#B42318;border-color:#F4B8B2">Eliminar usuario</button>':'',guardar:async()=>{
     const fila={nombre:v('f_nombre'),email:v('f_email')?.toLowerCase()||null,telefono:v('f_tel'),pais_id:+v('f_pais'),nick:v('f_nick'),activo:v('f_activo')==='true'};
     if(!fila.nombre)throw new Error('El nombre es obligatorio');
     if(!nickOk(fila.nick))throw new Error('El nick debe tener exactamente 6 letras');
@@ -555,6 +555,13 @@ function fichaUsuario(u){
     const nuevas=asig.filter(a=>!a.id).map(({rol,pais_id,zona_id,grupo_distribucion_id,distribuidor_id,grupo_talleres_id,taller_id,red_id})=>({usuario_id:id,rol,pais_id,zona_id,grupo_distribucion_id,distribuidor_id,grupo_talleres_id,taller_id,red_id}));
     if(nuevas.length){const r=await db.from('asignaciones').insert(nuevas);if(r.error)throw r.error}
   }});
+  if($('eliminarU'))$('eliminarU').onclick=async()=>{
+    const nAsig=C.asig.filter(a=>a.usuario_id===u.id).length;
+    if(!confirm(`¿Eliminar a ${u.nombre} de GIP?\n\nSe borran su ficha, sus ${nAsig} perfiles y su acceso (correo y contraseña). Lo que hizo se conserva, pero sin su nombre (por ejemplo, el comercial de sus talleres queda vacío).\n\nNo se puede deshacer. Si solo quieres que no entre, pon su Estado en «Inactivo».`))return;
+    if(prompt(`Para confirmar, escribe ELIMINAR`)?.trim().toUpperCase()!=='ELIMINAR'){toast('No se ha eliminado');return}
+    const {data,error}=await db.rpc('admin_eliminar_usuario',{p_usuario:u.id});
+    if(error)return fallo(error);
+    $('capa').hidden=true;$('capa').innerHTML='';toast(data||'Usuario eliminado');await cargarTodo();pintar();};
   const pintaAsig=()=>{$('asigs').innerHTML=asig.map((a,i)=>`<div class="chips" style="margin:0 0 6px"><span>${esc(ROLES[a.rol])}${ambitoTxt(a)?' · '+esc(ambitoTxt(a)):''}<button data-i="${i}" title="Quitar">×</button></span></div>`).join('')||'<p class="note">Sin perfiles: podrá entrar pero no verá nada.</p>';
     $('asigs').querySelectorAll('button').forEach(b=>b.onclick=()=>{asig.splice(+b.dataset.i,1);pintaAsig()});};
   const ambOpts={pais:C.paises.map(p=>[p.id,p.nombre]),zona:C.zonas.map(z=>[z.id,zonaTxt(z.id)]),grupo_distribucion:C.gdist.map(g=>[g.id,g.nombre]),
