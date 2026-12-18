@@ -204,6 +204,23 @@ function recomendaciones(r){const R=[];
   if(r.cl==='fiel')R.push(['v','Taller fiel: buen momento para proponer formación, nuevos productos o el siguiente nivel de gestión en GIP.']);
   if(r.tendencia!=null&&r.tendencia>=10)R.push(['v',`El consumo crece un ${fmt(r.tendencia,0)} %: refuerza la relación y comprueba que el stock acompaña.`]);
   return R}
+// Potencial y realización del taller en el periodo elegido arriba (método AGP, litros RFU)
+function potTaller(r){
+  const MP=mesesPeriodo(PER),meq=Object.values(MP).reduce((a,b)=>a+b,0),per=PERS.find(p=>p[0]===PER)[1].toLowerCase();
+  const pint=+r.pintores||0,hMes=(+REF.horas_anuales_operario||1760)/12,horas=pint*hMes*meq;
+  const lh={c:+(REF.litros_color_hora??0.06),b:+(REF.litros_barniz_hora??0.12),f:+(REF.litros_fondo_hora??0.04)};
+  const real={c:0,b:0,f:0};(r.serie||[]).forEach(x=>{if(MP[String(x.mes).slice(0,7)]!=null){real.c+=+x.c||0;real.b+=+x.b||0;real.f+=+x.f||0}});
+  if(!pint)return `<div class="card"><h2 style="margin-bottom:6px">Potencial y realización (litros RFU)</h2><p class="note">La ficha del taller no tiene pintores: complétala para calcular su potencial en litros.</p></div>`;
+  const filas=[['c','Color','#1F6FB2'],['b','Barniz','#0E9384'],['f','Fondo','#DC6803']].map(([k,t,col])=>{const pot=horas*lh[k],pct=pot>0?real[k]/pot*100:null;
+    return `<div class="comp" style="margin-bottom:8px;grid-template-columns:150px 1fr 150px"><span>${t}</span><i title="${fmt(pct,0)} %"><u style="width:${Math.min(100,pct||0)}%;background:${colIdx(pct)}"></u></i>
+      <span class="note" style="text-align:right"><b style="color:var(--ink)">${fmt(real[k],1)}</b> / ${fmt(pot,1)} L · <b style="color:${colIdx(pct)}">${pct==null?'—':fmt(pct,0)+' %'}</b></span></div>`}).join('');
+  const tr=real.c+real.b+real.f,tp=horas*(lh.c+lh.b+lh.f),tpc=tp>0?tr/tp*100:null;
+  return `<div class="card"><div class="flex" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Potencial y realización (litros RFU)</h2><span class="note">${per}</span></div>
+    ${filas}
+    <div class="comp" style="grid-template-columns:150px 1fr 150px;border-top:1px solid #F0F2F5;padding-top:8px"><span><b>Total</b></span><i><u style="width:${Math.min(100,tpc||0)}%;background:${colIdx(tpc)}"></u></i>
+      <span class="note" style="text-align:right"><b style="color:var(--ink)">${fmt(tr,1)}</b> / ${fmt(tp,1)} L · <b style="color:${colIdx(tpc)}">${tpc==null?'—':fmt(tpc,0)+' %'}</b></span></div>
+    <p class="note" style="margin-top:6px">${pint} ${pint>1?'pintores':'pintor'} × ${fmt(hMes,1)} h/mes × ${fmt(meq,2)} ${meq===1?'mes':'meses'} = ${fmt(horas)} h · color ${fmt(lh.c,3)}, barniz ${fmt(lh.b,3)} y fondo ${fmt(lh.f,3)} L/h. El periodo se cambia arriba, en «Potencial de venta en litros».</p></div>`;
+}
 function ficha(r){
   const c=CL[r.cl],P=r.puntos||{},sinPot=r.cuota==null;
   const comp=[['Cuota sobre potencial',P.cuota,40],['Tendencia',P.tendencia,20],['Regularidad',P.regularidad,20],['Actividad reciente',P.actividad,10],['Calidad de los datos',P.datos,10]];
@@ -220,6 +237,7 @@ function ficha(r){
         <p class="note" style="margin-top:4px">${fmt(r.litros12,1)} L RFU · última pesada ${r.ultima_pesada?fd(r.ultima_pesada):'—'}</p></div></div>
     <div class="card"><h2 style="margin-bottom:10px">De dónde salen los puntos</h2>${comp.map(([t,p,m])=>`<div class="comp" style="margin-bottom:8px"><span>${t}</span><i><u style="width:${p==null?0:p/m*100}%"></u></i><span class="note" style="text-align:right">${p==null?'sin dato':fmt(p,0)+' / '+m}</span></div>`).join('')}
       ${sinPot?'<p class="note">Sin potencial en la ficha: el índice se calcula sobre 60 puntos y se pasa a escala de 100.</p>':''}</div>
+    ${potTaller(r)}
     <div class="card"><h2>Consumo mensual (litros RFU)</h2>${S.length?`<svg viewBox="0 0 ${W} ${H+20}" width="100%">${[0,.5,1].map(f=>`<line x1="34" x2="${W}" y1="${H-f*(H-10)}" y2="${H-f*(H-10)}" stroke="#EEF1F5"/><text x="30" y="${H-f*(H-10)+4}" text-anchor="end">${fmt(mx*f,0)}</text>`).join('')}
       ${S.map((s,i)=>{const h=(+s.litros||0)/mx*(H-10);return `<rect x="${40+i*bw+2}" y="${H-h}" width="${bw-6}" height="${Math.max(h,1)}" rx="3" fill="${i>=S.length-4?c[1]:'#B2CCFF'}"><title>${new Date(s.mes+'T12:00').toLocaleDateString('es-ES',{month:'long',year:'numeric'})}: ${fmt(s.litros,1)} L · ${eur(s.importe)}</title></rect><text x="${40+i*bw+bw/2}" y="${H+14}" text-anchor="middle">${new Date(s.mes+'T12:00').toLocaleDateString('es-ES',{month:'short'})}</text>`}).join('')}</svg>
       <p class="note">En color, los 3 últimos meses cerrados y el mes en curso.</p>`:'<p class="note">Sin consumo registrado.</p>'}</div>
