@@ -53,37 +53,47 @@ window.GIP_ROLES = {
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',comprobar);else comprobar();
 })();
 
-// Logo del grupo de distribución: todos los usuarios de un grupo ven su logo en lugar del de GIP
+// Logos de marca y de grupo: cada usuario ve el logo de la marca con la que trabaja
+// (y el de su grupo de distribución, si lo tiene) en lugar del de GIP
 (function(){
   var pag=(location.pathname.split('/').pop()||'index.html').toLowerCase();
   if(['index.html','nueva-clave.html','404.html'].indexOf(pag)>=0)return;
-  var G=null,obs=null;
+  var LOGOS=[],obs=null;
   var css='.gip-glogo{background:transparent!important;border-radius:0!important;object-fit:contain;padding:0!important;box-shadow:none!important}'+
-    '.gip-gcab{display:block;max-height:54px;max-width:170px;object-fit:contain;margin-left:auto}'+
+    '.gip-g2{margin-left:12px}'+
+    '.gip-gcab{display:block;max-height:54px;max-width:170px;object-fit:contain;margin-left:12px}'+
+    '.gip-gcabw{margin-left:auto;display:flex;align-items:center}'+
     'header .gip-gmini{height:40px;max-width:160px;object-fit:contain;margin-right:10px;flex:none}';
+  function img(L,cls){var im=document.createElement('img');im.src=L.logo;im.alt=L.nombre||'';im.className=cls;im.setAttribute('data-gip-g','1');return im}
   function aplicar(){
-    if(!G||!G.logo)return;
-    // Todas las imágenes del logo de GIP (cabeceras, Pantalla KPIs, portadas de informes)
+    if(!LOGOS.length)return;
+    var P=LOGOS[0],S=LOGOS[1];
+    // Logo de GIP (cabeceras, Pantalla KPIs, portadas de informes) → logo de la marca; al lado, el del grupo
     document.querySelectorAll('img[src="favicon.svg"]:not([data-gip-g])').forEach(function(im){
       if(im.closest('.i-pie'))return;   // el pie de los informes sigue diciendo GIP
-      im.setAttribute('data-gip-g','1');im.src=G.logo;im.alt=G.nombre||'';im.classList.add('gip-glogo');
+      im.setAttribute('data-gip-g','1');im.src=P.logo;im.alt=P.nombre||'';im.classList.add('gip-glogo');
       var h=+im.getAttribute('height')||im.clientHeight||40;   // mismo alto, ancho según el logo (apaisado)
-      im.removeAttribute('width');im.style.width='auto';im.style.height=Math.round(h*1.2)+'px';im.style.maxWidth=(h*4)+'px';});
-    // Cabecera normal: solo el logo del grupo y «con GIP»
+      im.removeAttribute('width');im.style.width='auto';im.style.height=Math.round(h*1.2)+'px';im.style.maxWidth=(h*4)+'px';
+      if(S){var s2=img(S,'gip-glogo gip-g2');s2.style.height=im.style.height;s2.style.width='auto';s2.style.maxWidth=im.style.maxWidth;im.insertAdjacentElement('afterend',s2)}});
+    // Cabecera normal: solo logos y «con GIP»
     document.querySelectorAll('a.brand:not([data-gip-g])').forEach(function(a){
       a.setAttribute('data-gip-g','1');var b=a.querySelector('b'),s=a.querySelector('span');
-      if(b)b.style.display='none';   // solo el logo, sin el nombre del grupo
+      if(b)b.style.display='none';
       if(s)s.textContent='con GIP · Gestión Integral Pintura';});
-    // Páginas con cabecera propia sin logo: se añade a la izquierda
+    // Páginas con cabecera propia sin logo: se añaden a la izquierda
     var h=document.querySelector('body > header, header.top');
-    if(h&&!h.querySelector('[data-gip-g]')){var im=document.createElement('img');im.src=G.logo;im.alt=G.nombre||'';im.className='gip-gmini';im.setAttribute('data-gip-g','1');
-      var w=h.querySelector('.wrap')||h;w.insertBefore(im,w.firstChild);if(getComputedStyle(w).display!=='flex'){w.style.display='flex';w.style.alignItems='center'}}
+    if(h&&!h.querySelector('[data-gip-g]')){var w=h.querySelector('.wrap')||h;
+      LOGOS.slice().reverse().forEach(function(L){w.insertBefore(img(L,'gip-gmini'),w.firstChild)});
+      if(getComputedStyle(w).display!=='flex'){w.style.display='flex';w.style.alignItems='center'}}
     // Informe de acción técnica
     document.querySelectorAll('.i-cab:not([data-gip-g])').forEach(function(c){c.setAttribute('data-gip-g','1');
-      var im=document.createElement('img');im.src=G.logo;im.alt=G.nombre||'';im.className='gip-gcab';c.appendChild(im)});
+      var d=document.createElement('div');d.className='gip-gcabw';LOGOS.forEach(function(L){d.appendChild(img(L,'gip-gcab'))});c.appendChild(d)});
   }
-  function arrancar(g){
-    G=g;if(!G||!G.logo)return;
+  function arrancar(id){
+    LOGOS=[];if(!id)return;
+    if(id.marca&&id.marca.logo)LOGOS.push(id.marca);
+    if(id.grupo&&id.grupo.logo)LOGOS.push(id.grupo);
+    if(!LOGOS.length)return;
     var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
     aplicar();
     if(!obs){obs=new MutationObserver(function(){aplicar()});obs.observe(document.body,{childList:true,subtree:true})}
@@ -91,14 +101,17 @@ window.GIP_ROLES = {
   function ir(){
     window.gipDB.auth.getSession().then(function(s){
       if(!s.data||!s.data.session)return;
-      var k='gipGrupo:'+s.data.session.user.id,c=null;
+      var k='gipId:'+s.data.session.user.id,c=null;
       try{c=JSON.parse(localStorage.getItem(k)||'null')}catch(e){}
       if(c)arrancar(c);                                   // al instante, con lo guardado
-      return window.gipDB.rpc('mi_grupo_marca').then(function(r){
-        if(r.error)return;                                 // sin el SQL instalado: GIP normal
-        var n=r.data||null;
+      return window.gipDB.rpc('mi_identidad').then(function(r){
+        if(!r.error)return r.data||null;
+        // Sin gip_marca_usuario.sql todavía: solo el logo del grupo, como antes
+        return window.gipDB.rpc('mi_grupo_marca').then(function(r2){return r2.error?undefined:{grupo:r2.data||null}});
+      }).then(function(n){
+        if(n===undefined)return;                           // sin ningún SQL instalado: GIP normal
         try{n?localStorage.setItem(k,JSON.stringify(n)):localStorage.removeItem(k)}catch(e){}
-        if(JSON.stringify(n)!==JSON.stringify(c)){if(c)location.reload();else arrancar(n)}   // si cambió el logo, se recarga una vez
+        if(JSON.stringify(n)!==JSON.stringify(c)){if(c)location.reload();else arrancar(n)}   // si cambió algún logo, se recarga una vez
       });
     }).catch(function(){});
   }
