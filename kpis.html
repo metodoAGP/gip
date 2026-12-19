@@ -30,17 +30,17 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font-family:
 .main{display:grid;grid-template-columns:22vw 1fr 27vw;gap:1vw;min-height:0}
 .col{display:flex;flex-direction:column;gap:1vh;min-height:0}
 .pn{background:var(--pn);border:1px solid var(--ln);border-radius:1vw;padding:1vh 1vw;position:relative;overflow:hidden;min-height:0;box-shadow:0 2px 8px rgba(64,64,65,.06)}
-.pn h2{margin:0 0 .6vh;font:700 .72vw Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--tx2);display:flex;justify-content:space-between;align-items:center;gap:1vw}
+.pn h2{margin:0 0 .3vh;font:700 min(.72vw,1.25vh) Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--tx2);display:flex;justify-content:space-between;align-items:center;gap:1vw}
 .pn h2 em{font-style:normal;color:var(--az);letter-spacing:.02em;text-transform:none;white-space:nowrap}
 /* KPI */
 .kpi{flex:1;display:flex;flex-direction:column;justify-content:center;border-left:.35vw solid var(--az)}
 .kpi:nth-child(even){border-left-color:var(--rj)}
-.kpi .v{font:700 2.6vw 'Space Grotesk',sans-serif;line-height:1.05;display:flex;align-items:baseline;gap:.5vw;color:var(--az)}
+.kpi .v{font:700 min(2.6vw,4.2vh) 'Space Grotesk',sans-serif;line-height:1.05;display:flex;align-items:baseline;gap:.5vw;color:var(--az)}
 .kpi .v small{font:600 .95vw Inter,sans-serif;color:var(--tx2)}
-.kpi .d{font:700 .8vw 'JetBrains Mono',monospace;margin-top:.3vh}.up{color:var(--gr)}.dn{color:var(--rj)}.eq{color:var(--tx2)}
-.kpi .sub{font-size:.72vw;color:var(--tx2);margin-top:.2vh}
-.kpi svg{position:absolute;right:.8vw;bottom:1vh;width:7vw;height:3.6vh}
-.mix{display:flex;gap:.4vw;margin-top:.5vh}.mix span{flex:1;font:700 .78vw 'JetBrains Mono',monospace;border-radius:.4vw;padding:.35vh .4vw;text-align:center;background:#F1F4F9}
+.kpi .d{font:700 min(.8vw,1.35vh) 'JetBrains Mono',monospace;margin-top:.2vh}.up{color:var(--gr)}.dn{color:var(--rj)}.eq{color:var(--tx2)}
+.kpi .sub{font-size:min(.72vw,1.25vh);color:var(--tx2);margin-top:.1vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100% - 7.5vw)}
+.kpi svg{position:absolute;right:.8vw;bottom:1vh;width:7vw;height:3.6vh;opacity:.85}
+.mix{display:flex;gap:.4vw;margin-top:.3vh;max-width:calc(100% - 7.5vw)}.mix span{flex:none;font:700 min(.78vw,1.3vh) 'JetBrains Mono',monospace;border-radius:.4vw;padding:.2vh .4vw;text-align:center;background:#F1F4F9}
 /* mapa */
 #mapa{position:absolute;inset:0;background:#E9EDF2}
 .leaflet-container{background:#E9EDF2;font-family:Inter,sans-serif}
@@ -130,6 +130,7 @@ function spark(vals,col){if(vals.length<2)return '';const mx=Math.max(1,...vals)
 const delta=(a,b,txt)=>{if(!b)return `<div class="d eq">${txt||''}</div>`;const p=(a/b-1)*100;return `<div class="d ${p>=0.5?'up':p<=-0.5?'dn':'eq'}">${p>=0.5?'▲':p<=-0.5?'▼':'■'} ${f(Math.abs(p),0)} % ${txt||''}</div>`};
 
 async function cargar(){
+  try{TALL=await todo(()=>db.from('talleres').select('id,nombre,lat,lng,estado,distribuidor_id,num_pintores'))}catch(e){}   // fichas al día: ubicación, pintores, estado
   const ahora=new Date(),hoy=iso(ahora),ay=new Date(ahora);ay.setDate(ay.getDate()-1);const ayer=iso(ay);
   const m0=hoy.slice(0,7)+'-01',mp=new Date(ahora.getFullYear(),ahora.getMonth()-1,1),mAnt=iso(mp);
   const dias7=new Date(ahora);dias7.setDate(dias7.getDate()-6);dias7.setHours(0,0,0,0);
