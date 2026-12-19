@@ -154,7 +154,7 @@ function vTalleres(){
     <select id="bd"><option value="">Todos los distribuidores</option>${C.dists.map(d=>opt(d.id,d.nombre)).join('')}</select>
     <select id="bt"><option value="">Todos los tipos</option>${opt('taller','Talleres')}${opt('venta_color','Venta de color')}</select>
     <span style="flex:1"></span>${puedeAlta?`<button class="btn" id="nuevo">${esAdmin?'+ Nuevo taller':'+ Solicitar alta de taller'}</button>`:''}</div>
-    <div class="tablewrap"><table id="tt"></table></div></div>`;
+    <div class="tablewrap"><table id="tt"></table></div></div>${esGeneral?'<div class="card" id="papelera" hidden style="margin-top:16px"></div>':''}`;
   const pinta=()=>{const q=$('bq').value.toLowerCase(),d=$('bd').value,t=$('bt').value;
     const rows=C.talleres.filter(x=>(!d||x.distribuidor_id===d)&&(!t||x.tipo===t)&&(!q||[x.nombre,x.codigo_gip,x.cif,x.nick,x.poblacion].join(' ').toLowerCase().includes(q)));
     $('tt').innerHTML=`<thead><tr><th>Código</th><th>Nombre</th><th>Tipo</th><th>Distribuidor</th><th>Zona</th><th>Comercial</th><th>Plantilla</th><th>Estado</th></tr></thead><tbody>`+
@@ -164,6 +164,30 @@ function vTalleres(){
     $('tt').querySelectorAll('tr.click').forEach(r=>r.onclick=()=>fichaTaller(C.byId('talleres',r.dataset.id)));};
   $('bq').oninput=pinta;$('bd').onchange=pinta;$('bt').onchange=pinta;if($('nuevo'))$('nuevo').onclick=()=>fichaTaller(null);pinta();
   if(esAdmin)pintarSinTaller();
+  if(esGeneral)pintarPapelera();
+}
+
+// Papelera: talleres eliminados en los últimos 90 días, con todos sus datos, listos para restaurar
+async function pintarPapelera(){
+  const box=$('papelera');if(!box)return;
+  const {data,error}=await db.rpc('admin_papelera_talleres');
+  if(error||!data||!data.length){box.hidden=true;return}         // sin SQL instalado o sin talleres eliminados: no se muestra
+  const fecha=d=>new Date(d).toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'});
+  box.hidden=false;
+  box.innerHTML=`<h3 style="margin:0 0 4px;font-size:15px">Papelera de talleres</h3>
+    <p class="muted" style="margin:0 0 10px">Talleres eliminados en los últimos 90 días. Se guardan con todos sus datos y se pueden restaurar tal como estaban.</p>
+    <div class="tablewrap"><table><thead><tr><th>Taller</th><th>Eliminado</th><th>Por</th><th>Datos guardados</th><th>Se borra</th><th></th></tr></thead><tbody>${data.map(x=>`<tr>
+      <td><b>${esc(x.nombre)}</b></td><td>${fecha(x.eliminado)}</td><td>${esc(x.eliminado_por||'—')}</td>
+      <td class="muted">${Number(x.resumen?.pesadas||0).toLocaleString('es-ES')} pesadas · ${Number(x.resumen?.liquidaciones||0).toLocaleString('es-ES')} liquidaciones</td>
+      <td>${fecha(x.caduca)}</td>
+      <td>${x.existe?'<span class="muted">ya existe en GIP</span>':`<button class="btn sec sm" data-rest="${x.id}">Restaurar</button>`}</td></tr>`).join('')}</tbody></table></div>`;
+  box.querySelectorAll('[data-rest]').forEach(b=>b.onclick=async()=>{
+    const x=data.find(y=>y.id===b.dataset.rest);
+    if(!confirm(`¿Restaurar el taller ${x.nombre} con todos sus datos (pesadas, liquidaciones, planificador, stock…)?`))return;
+    b.disabled=true;b.textContent='Restaurando…';
+    const r=await db.rpc('admin_restaurar_taller',{p_id:x.id});
+    if(r.error){b.disabled=false;b.textContent='Restaurar';return fallo(r.error)}
+    toast(r.data||'Taller restaurado');await cargarTodo();pintar();});
 }
 
 async function pintarSinTaller(){
@@ -358,7 +382,7 @@ function fichaTaller(t,pre){
   }});
   if($('eliminarT'))$('eliminarT').onclick=async()=>{
     const {data:n,error:e1}=await db.rpc('admin_taller_borrable',{p_taller:t.id});if(e1)return fallo(e1);
-    if(!confirm(`¿Eliminar el taller ${t.nombre} de GIP?\n\nSe borra el taller y TODO lo suyo:\n· ${n.pesadas} pesadas\n· ${n.liquidaciones} liquidaciones${n.facturadas?` (${n.facturadas} ya FACTURADAS)`:''}\n· ${n.ots} OT del planificador\n· ${n.acciones} acciones técnicas\n· ${n.perfiles} perfiles de usuario de este taller (las fichas de los usuarios se conservan)\n\nNo se puede deshacer. Si solo quieres que deje de aparecer, pon su Estado en «Baja».`))return;
+    if(!confirm(`¿Eliminar el taller ${t.nombre} de GIP?\n\nSe borra el taller y TODO lo suyo:\n· ${n.pesadas} pesadas\n· ${n.liquidaciones} liquidaciones${n.facturadas?` (${n.facturadas} ya FACTURADAS)`:''}\n· ${n.ots} OT del planificador\n· ${n.acciones} acciones técnicas\n· ${n.perfiles} perfiles de usuario de este taller (las fichas de los usuarios se conservan)\n\nSe guarda una copia en la Papelera de talleres durante 90 días, desde donde se puede restaurar. Si solo quieres que deje de aparecer, pon su Estado en «Baja».`))return;
     if(prompt('Para confirmar, escribe ELIMINAR')?.trim().toUpperCase()!=='ELIMINAR'){toast('No se ha eliminado');return}
     const {data,error}=await db.rpc('admin_eliminar_taller',{p_taller:t.id});
     if(error)return fallo(error);

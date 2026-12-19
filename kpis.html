@@ -132,12 +132,19 @@ async function cargar(){
   const ahora=new Date(),hoy=iso(ahora),ay=new Date(ahora);ay.setDate(ay.getDate()-1);const ayer=iso(ay);
   const m0=hoy.slice(0,7)+'-01',mp=new Date(ahora.getFullYear(),ahora.getMonth()-1,1),mAnt=iso(mp);
   const dias7=new Date(ahora);dias7.setDate(dias7.getDate()-6);dias7.setHours(0,0,0,0);
-  const [rit,cons,ult,hoyP]=await Promise.all([
+  const [rit,cons,ult,dias,vivosQ]=await Promise.all([
     db.rpc('pesadas_ritmo',{p_desde:new Date(ay.getFullYear(),ay.getMonth(),ay.getDate()).toISOString(),p_paso:'hour',p_campo:'pesada'}),
     todo(()=>db.from('v_consumo_taller_mes').select('taller_id,mes,litros_rfu,rfu_color,rfu_barniz,rfu_fondo,pesadas,ultima_pesada').gte('mes',mAnt)),
     db.from('pesadas').select('fecha,job_id,taller_id,producto_rfu,litros_rfu').order('fecha',{ascending:false}).limit(40),
-    todo(()=>db.from('pesadas').select('taller_id,fecha,job_id,litros_rfu,producto_rfu').gte('fecha',dias7.toISOString()))]);
-  const R=rit.data||[],U=ult.data||[],P7=hoyP;
+    db.rpc('kpis_dias',{p_dias:7}),
+    db.from('pesadas').select('taller_id').gte('fecha',new Date(ahora-36e5).toISOString()).limit(1000)]);
+  const R=rit.data||[],U=ult.data||[];
+  // Totales por día calculados en la base de datos (kpis_dias). Si aún no se ha ejecutado el SQL, se calculan aquí como antes.
+  let DD=dias.error?null:dias.data;
+  if(!DD){const P7=await todo(()=>db.from('pesadas').select('taller_id,fecha,litros_rfu,anulada').gte('fecha',dias7.toISOString()));
+    DD=[...Array(7)].map((_,k)=>{const d=new Date(dias7);d.setDate(d.getDate()+k);const dd=iso(d),x=P7.filter(p=>!p.anulada&&iso(new Date(p.fecha))===dd),ts=new Set(x.map(p=>p.taller_id).filter(Boolean));
+      return {dia:dd,pesadas:x.length,litros:x.reduce((s,p)=>s+(+p.litros_rfu||0),0),talleres:ts.size,pintores:[...ts].reduce((s,id)=>s+(+(TALL.find(t=>t.id===id)||{}).num_pintores||0),0)}})}
+  const porDia=Object.fromEntries(DD.map(r=>[String(r.dia).slice(0,10),r]));
   // por hora hoy y ayer
   const porH=(dia,k)=>{const o=Array(24).fill(0);R.filter(x=>x.periodo.slice(0,10)===dia).forEach(x=>{o[+x.periodo.slice(11,13)]+=k==='n'?+x.n:(+x.lc||0)+(+x.lb||0)+(+x.lf||0)});return o};
   const nHoy=porH(hoy,'n'),nAyer=porH(ayer,'n'),lHoy=porH(hoy,'l'),lAyer=porH(ayer,'l');
@@ -146,12 +153,12 @@ async function cargar(){
   const pHoy=sum(nHoy),pAyerMisma=hasta(nAyer,hNow),lH=sum(lHoy),lAyerMisma=hasta(lAyer,hNow);
   // 7 días
   const d7=[...Array(7)].map((_,i)=>{const d=new Date(dias7);d.setDate(d.getDate()+i);return iso(d)});
-  const pd=d7.map(d=>P7.filter(p=>iso(new Date(p.fecha))===d).length);
-  const ld=d7.map(d=>P7.filter(p=>iso(new Date(p.fecha))===d).reduce((s,p)=>s+(+p.litros_rfu||0),0));
-  const activosHoy=new Set(P7.filter(p=>iso(new Date(p.fecha))===hoy).map(p=>p.taller_id)).size;
-  const activos7=d7.map(d=>new Set(P7.filter(p=>iso(new Date(p.fecha))===d).map(p=>p.taller_id)).size);
-  const pintDe=ids=>[...ids].reduce((s,id)=>s+(+(TALL.find(t=>t.id===id)||{}).num_pintores||0),0);
-  const pint7=d7.map(d=>pintDe(new Set(P7.filter(p=>iso(new Date(p.fecha))===d).map(p=>p.taller_id))));
+  const dia=d=>porDia[d]||{},pd=d7.map(d=>+dia(d).pesadas||0);
+  const ld=d7.map(d=>+dia(d).litros||0);
+  const activosHoy=+dia(hoy).talleres||0;
+  const activos7=d7.map(d=>+dia(d).talleres||0);
+
+  const pint7=d7.map(d=>+dia(d).pintores||0);
   const pintHoy=pint7[6],pintTot=TALL.filter(t=>t.estado==='activo').reduce((s,t)=>s+(+t.num_pintores||0),0);
   // mes
   const cMes=cons.filter(x=>x.mes.slice(0,10)===m0),cAnt=cons.filter(x=>x.mes.slice(0,10)===mAnt);
@@ -203,7 +210,7 @@ async function cargar(){
 
   /* Mapa */
   const lit={};cMes.forEach(x=>lit[x.taller_id]=(lit[x.taller_id]||0)+(+x.litros_rfu||0));
-  const vivos=new Set(P7.filter(p=>ahora-new Date(p.fecha)<36e5).map(p=>p.taller_id));
+  const vivos=new Set((vivosQ.data||[]).map(p=>p.taller_id).filter(Boolean));
   const mxl=Math.max(1,...Object.values(lit));
   capa.clearLayers();
   TALL.filter(t=>t.lat&&t.lng&&t.estado==='activo').sort((a,b)=>(lit[b.id]||0)-(lit[a.id]||0)).forEach(t=>{const l=lit[t.id]||0,d=Math.round(8+30*Math.sqrt(l/mxl)),v=vivos.has(t.id);
