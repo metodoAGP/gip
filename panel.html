@@ -8,9 +8,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;min-width:0}
-body{margin:0;font-family:Inter,system-ui,sans-serif;color:#101828;background:#F6F7F9}
-a{color:#0B2545}
-header{background:#0B2545;color:#fff;padding:14px 28px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#404041;background:#F6F7F9}
+a{color:#00369C}
+header{background:#00369C;color:#fff;padding:14px 28px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none}
 .brand b{font-family:'Space Grotesk',sans-serif;font-size:24px}
 .brand span{font-size:12px;color:#C9D6E3;display:block}
@@ -19,20 +19,20 @@ header{background:#0B2545;color:#fff;padding:14px 28px;display:flex;align-items:
 .out{background:transparent;border:1px solid #3B5878;color:#fff;border-radius:8px;padding:8px 14px;font:500 14px Inter,sans-serif;cursor:pointer}
 main{max-width:1120px;margin:0 auto;padding:32px 24px 60px;display:flex;flex-direction:column;gap:28px}
 h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:30px;font-weight:600}
-.sub{margin:6px 0 0;color:#5B6576;font-size:15px}
+.sub{margin:6px 0 0;color:#686A6C;font-size:15px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.chip{background:#E6EDF5;color:#0B2545;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:500}
+.chip{background:#E6EDF5;color:#00369C;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:500}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
 .kpi{background:#fff;border:1px solid #E4E7EC;border-radius:14px;padding:18px}
 .kpi b{display:block;font-family:'Space Grotesk',sans-serif;font-size:30px}
-.kpi span{font-size:13px;color:#5B6576}
+.kpi span{font-size:13px;color:#686A6C}
 h2{margin:0 0 12px;font-size:17px;font-weight:600}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
 .mod{background:#fff;border:1px solid #E4E7EC;border-radius:14px;padding:18px;text-decoration:none;color:inherit;display:flex;flex-direction:column;gap:6px;min-height:112px}
-a.mod:hover{border-color:#0B2545}
+a.mod:hover{border-color:#00369C}
 .mod b{font-size:15px}
-.mod span{font-size:13px;color:#5B6576}
-.tag{align-self:flex-start;margin-top:auto;font-size:11px;font-weight:600;border-radius:6px;padding:3px 8px;background:#F2F4F7;color:#667085}
+.mod span{font-size:13px;color:#686A6C}
+.tag{align-self:flex-start;margin-top:auto;font-size:11px;font-weight:600;border-radius:6px;padding:3px 8px;background:#F2F4F7;color:#686A6C}
 .tag.on{background:#E7F6EC;color:#05603A}
 .mod{position:relative;transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease}
 a.mod:hover{transform:translateY(-2px);box-shadow:0 8px 20px -10px rgba(16,24,40,.25);border-color:var(--c)}
@@ -40,30 +40,31 @@ a.mod:hover{transform:translateY(-2px);box-shadow:0 8px 20px -10px rgba(16,24,40
 a.mod:hover .ico{transform:scale(1.08) rotate(-4deg)}
 .mod .ico svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .mod::before{content:'';position:absolute;left:18px;right:18px;top:0;height:3px;border-radius:0 0 3px 3px;background:var(--c);opacity:.85}
-.fila-t{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#667085;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+.fila-t{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#686A6C;margin:0 0 8px;display:flex;align-items:center;gap:8px}
 .fila-t i{width:8px;height:8px;border-radius:50%;background:var(--c)}
 
 .box{background:#fff;border:1px solid #E4E7EC;border-radius:14px;padding:22px}
 .msg{background:#FFF4E0;color:#8A5300;border-radius:12px;padding:16px;font-size:15px}
-#carga{color:#5B6576}
+#carga{color:#686A6C}
 .ritmo{background:#fff;border:1px solid #E4E7EC;border-radius:14px;padding:20px 22px}
 .rhead{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
-.rhead p{margin:2px 0 0;font-size:13px;color:#5B6576}
+.rhead p{margin:2px 0 0;font-size:13px;color:#686A6C}
 .seg{display:inline-flex;background:#F2F4F7;border-radius:10px;padding:3px;gap:2px}
-.seg button{border:0;background:transparent;font:600 13px Inter,sans-serif;color:#5B6576;padding:6px 11px;border-radius:8px;cursor:pointer}
-.seg button.on{background:#0B2545;color:#fff}
+.seg button{border:0;background:transparent;font:600 13px Inter,sans-serif;color:#686A6C;padding:6px 11px;border-radius:8px;cursor:pointer}
+.seg button.on{background:#00369C;color:#fff}
 .dchips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
-.dtog{border:1px dashed #98A2B3;background:#F9FAFB;border-radius:999px;padding:5px 12px;font:600 13px Inter,sans-serif;color:#0B2545;cursor:pointer}
-.dchip{border:1px solid #D0D5DD;background:#fff;border-radius:999px;padding:5px 12px;font:500 13px Inter,sans-serif;color:#344054;cursor:pointer}
-.dchip.on{background:#E6EDF5;border-color:#0B2545;color:#0B2545}
-.dchip small{color:#667085;margin-left:4px}
+.dtog{border:1px dashed #98A2B3;background:#F9FAFB;border-radius:999px;padding:5px 12px;font:600 13px Inter,sans-serif;color:#00369C;cursor:pointer}
+.dchip{border:1px solid #D0D5DD;background:#fff;border-radius:999px;padding:5px 12px;font:500 13px Inter,sans-serif;color:#404041;cursor:pointer}
+.dchip.on{background:#E6EDF5;border-color:#00369C;color:#00369C}
+.dchip small{color:#686A6C;margin-left:4px}
 .rkpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin:12px 0}
-.rkpi{background:#F9FAFB;border-radius:10px;padding:10px 12px}.rkpi b{display:block;font-family:'Space Grotesk',sans-serif;font-size:20px}.rkpi span{font-size:12px;color:#5B6576}
+.rkpi{background:#F9FAFB;border-radius:10px;padding:10px 12px}.rkpi b{display:block;font-family:'Space Grotesk',sans-serif;font-size:20px}.rkpi span{font-size:12px;color:#686A6C}
 .rchart{position:relative;height:300px}
 .ropts{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-top:10px}
 .rvacio[hidden]{display:none}
-.rvacio{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#5B6576;font-size:14px}
+.rvacio{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#686A6C;font-size:14px}
 </style>
+<link rel="stylesheet" href="gip-tema.css">
 </head>
 <body>
 <header>
@@ -83,13 +84,13 @@ a.mod:hover .ico{transform:scale(1.08) rotate(-4deg)}
     <div style="height:28px"></div>
     <section class="ritmo" id="ritmo" hidden>
       <div class="rhead">
-        <div><h2 style="margin:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap">Ritmo de carga de pesadas <a href="kpis.html" target="_blank" rel="noopener" style="font:600 12px Inter,sans-serif;color:#fff;background:#0B2545;border-radius:999px;padding:4px 12px;text-decoration:none">Abrir Pantalla KPIs ↗</a></h2><p id="rsub">Pesadas según el día en que se hicieron en la báscula del taller. Pulsa un distribuidor para filtrar.</p></div>
+        <div><h2 style="margin:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap">Ritmo de carga de pesadas <a href="kpis.html" target="_blank" rel="noopener" style="font:600 12px Inter,sans-serif;color:#fff;background:#00369C;border-radius:999px;padding:4px 12px;text-decoration:none">Abrir Pantalla KPIs ↗</a></h2><p id="rsub">Pesadas según el día en que se hicieron en la báscula del taller. Pulsa un distribuidor para filtrar.</p></div>
         <div class="seg" id="rango"></div>
       </div>
       <div class="dchips" id="dchips"></div>
       <div class="rkpis" id="rkpis"></div>
       <div class="rchart"><canvas id="rgraf" role="img" aria-label="Pesadas cargadas por periodo"></canvas><div class="rvacio" id="rvacio" hidden>No hay pesadas en este periodo.</div></div>
-      <p id="rfuera" style="margin:6px 0 0;font-size:12px;color:#667085" hidden></p>
+      <p id="rfuera" style="margin:6px 0 0;font-size:12px;color:#686A6C" hidden></p>
       <div class="ropts">
         <div class="seg" id="rcampo"><button data-v="pesada" class="on">Fecha de pesada en el taller</button><button data-v="carga">Fecha de carga en GIP</button></div>
         <div class="seg" id="rhor" title="Horario productivo: de 7:00 a 20:00"><button data-v="prod">Horario productivo 7–20 h</button><button data-v="todo">24 horas</button></div>
@@ -204,7 +205,7 @@ function pintarRitmo(){
   const fl=v=>v.toLocaleString('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1})+' L';
   $('rkpis').innerHTML=[[suma.toLocaleString('es-ES'),R.campo==='carga'?'XML cargados en el periodo':'Pesadas hechas en el periodo'],[(suma/dias).toLocaleString('es-ES',{maximumFractionDigits:1}),'Media por día'],
     [pico.toLocaleString('es-ES'),'Máximo en '+({hour:'una hora',day:'un día',week:'una semana'}[paso])],[R.ultimo||'—','Último XML cargado'],
-    [fl(LT.c),'Color pesado (RFU)','#1F6FB2'],[fl(LT.b),'Barniz pesado (RFU)','#0E9384'],[fl(LT.f),'Fondo pesado (RFU)','#DC6803']]
+    [fl(LT.c),'Color pesado (RFU)','#00369C'],[fl(LT.b),'Barniz pesado (RFU)','#F5333F'],[fl(LT.f),'Fondo pesado (RFU)','#76787A']]
     .map(([v,l,c])=>`<div class="rkpi" ${c?`style="border-top:3px solid ${c}"`:''}><b ${c?`style="color:${c}"`:''}>${v}</b><span>${l}</span></div>`).join('');
   $('rvacio').hidden=suma>0;
   if(R.chart)R.chart.destroy();
@@ -213,11 +214,11 @@ function pintarRitmo(){
   // Raya discontinua entre un día y otro en el horario productivo
   const sep={id:'sepDias',afterDatasetsDraw(ch){if(!prod)return;const {ctx:c,chartArea:ar,scales:{x}}=ch;c.save();c.strokeStyle='#98A2B3';c.setLineDash([4,4]);c.lineWidth=1;
     keys.forEach((k,i)=>{if(k===null){const px=x.getPixelForValue(i);c.beginPath();c.moveTo(px,ar.top);c.lineTo(px,ar.bottom);c.stroke()}});c.restore()}};
-  R.chart=new Chart(ctx,{type:'line',plugins:[sep],data:{labels:etq,datasets:[{data:vals,borderColor:'#2F6FB0',backgroundColor:g,fill:true,borderWidth:2,tension:.25,cubicInterpolationMode:'monotone',pointRadius:0,pointHoverRadius:5,pointHoverBackgroundColor:'#2F6FB0',pointHoverBorderColor:'#fff',pointHoverBorderWidth:2}]},
+  R.chart=new Chart(ctx,{type:'line',plugins:[sep],data:{labels:etq,datasets:[{data:vals,borderColor:'#00369C',backgroundColor:g,fill:true,borderWidth:2,tension:.25,cubicInterpolationMode:'monotone',pointRadius:0,pointHoverRadius:5,pointHoverBackgroundColor:'#00369C',pointHoverBorderColor:'#fff',pointHoverBorderWidth:2}]},
     options:{maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},
       plugins:{legend:{display:false},tooltip:{displayColors:false,filter:c=>c.parsed.y!=null,callbacks:{title:c=>{const k=keys[c[0].dataIndex];return k?etiqueta(k,paso):''},label:c=>`${c.parsed.y.toLocaleString('es-ES')} ${R.modo==='acum'?'XML acumulados':'XML'}`}}},
-      scales:{x:{grid:{display:false},ticks:prod&&R.rango!=='24h'?{autoSkip:false,maxRotation:0,color:'#667085',callback:(v,i)=>etq[i]&&etq[i].includes('/')?etq[i].split(' ')[0]:''}:{maxTicksLimit:8,maxRotation:0,color:'#667085'}},
-              y:{beginAtZero:true,position:'right',border:{display:false},grid:{color:'#EEF1F4'},ticks:{precision:0,color:'#667085',callback:v=>v.toLocaleString('es-ES')}}}}});
+      scales:{x:{grid:{display:false},ticks:prod&&R.rango!=='24h'?{autoSkip:false,maxRotation:0,color:'#686A6C',callback:(v,i)=>etq[i]&&etq[i].includes('/')?etq[i].split(' ')[0]:''}:{maxTicksLimit:8,maxRotation:0,color:'#686A6C'}},
+              y:{beginAtZero:true,position:'right',border:{display:false},grid:{color:'#EEF1F4'},ticks:{precision:0,color:'#686A6C',callback:v=>v.toLocaleString('es-ES')}}}}});
 }
 async function iniciarRitmo(){
   const {data:nv}=await db.rpc('mi_nivel',{m:'consumos'});if(!nv)return;
@@ -257,10 +258,10 @@ async function iniciarRitmo(){
   if(ic>=0){const reg={codigo:'registro',nombre:'Consumos por reparación',n:lista[ic].n};if(soloEq&&!lista.some(m=>m.codigo==='equipo'))lista[ic]=reg;else lista.splice(ic+1,0,reg)}
   // Orden del panel, por filas, cada fila con su color
   const FILAS=[
-    {t:'Red comercial y catálogo',c:'#1F6FB2',bg:'#E8F1FA',m:['altas','articulos','tarifas','inventario']},
-    {t:'Consumo y facturación',c:'#0E9384',bg:'#E3F6F3',m:['consumos','registro','liquidaciones','rappels']},
-    {t:'Fidelización y herramientas',c:'#DC6803',bg:'#FEF0E2',m:['informes','planes_accion','generador_ot','mapa']},
-    {t:'Gestión del taller y otros',c:'#7A5AF8',bg:'#F1EEFE',m:null}];
+    {t:'Red comercial y catálogo',c:'#00369C',bg:'#E6ECF7',m:['altas','articulos','tarifas','inventario']},
+    {t:'Consumo y facturación',c:'#F5333F',bg:'#FEECEE',m:['consumos','registro','liquidaciones','rappels']},
+    {t:'Fidelización y herramientas',c:'#404041',bg:'#EEEEEF',m:['informes','planes_accion','generador_ot','mapa']},
+    {t:'Gestión del taller y otros',c:'#76787A',bg:'#F2F2F3',m:null}];
   const tarjeta=m=>{const url=LISTO[m.codigo], tag=url?`<span class="tag on">Disponible · ${NIVEL[m.n]}</span>`:`<span class="tag">Próximamente · ${NIVEL[m.n]}</span>`;
     const ico=`<div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[m.codigo]||ICON_DEF}</svg></div>`;
     return url?`<a class="mod" href="${url}">${ico}<b>${m.nombre}</b><span>${DESC[m.codigo]||''}</span>${tag}</a>`

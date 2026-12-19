@@ -1,0 +1,24 @@
+/* =====================================================================
+   GIP · Tema corporativo Sherwin-Williams
+   Fuente única de los colores de marca: si cambian, se cambian aquí.
+   Azul y rojo: colores principales · Grises: secundarios.
+   ===================================================================== */
+:root{
+  --sw-azul:#00369C;       /* principal: cabeceras, botones, enlaces, cifras */
+  --sw-rojo:#F5333F;       /* acento: franja de cabecera, destacados (no para texto pequeño) */
+  --sw-gris-osc:#404041;   /* texto principal */
+  --sw-gris:#76787A;       /* líneas, iconos, texto grande */
+  --sw-gris-txt:#686A6C;   /* el mismo gris un punto más oscuro para texto pequeño (contraste AA) */
+
+  /* variables que ya usan las páginas de GIP */
+  --navy:var(--sw-azul);
+  --ink:var(--sw-gris-osc);
+  --ink2:var(--sw-gris-txt);
+}
+/* Cabecera: azul con la franja roja de la marca */
+body > header{background:var(--sw-azul)!important;border-bottom:3px solid var(--sw-rojo)}
+/* Enlaces y foco del teclado */
+a{color:var(--sw-azul)}
+header a, .mod, a.btn, a.brand{color:inherit}
+:focus-visible{outline:2px solid var(--sw-rojo);outline-offset:2px}
+::selection{background:#D6E0F3}

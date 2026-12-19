@@ -9,7 +9,7 @@
 <style>
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-:root{--bg:#F6F7F9;--line:#E4E7EC;--ink:#101828;--ink2:#5B6576;--navy:#0B2545;--ok:#05603A;--okbg:#E7F6EC;--warn:#8A5300;--warnbg:#FFF4E0;--err:#9B1C1C}
+:root{--bg:#F6F7F9;--line:#E4E7EC;--ink:#404041;--ink2:#686A6C;--navy:#00369C;--ok:#05603A;--okbg:#E7F6EC;--warn:#8A5300;--warnbg:#FFF4E0;--err:#9B1C1C}
 body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg)}
 header{background:var(--navy);color:#fff;padding:14px 28px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none}
@@ -22,7 +22,7 @@ h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:60
 .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}
 .card h2{margin:0 0 4px;font-size:16px}
 .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
-.bar label,label.f{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:500;color:#344054}
+.bar label,label.f{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:500;color:#404041}
 input,select,textarea{height:38px;border:1px solid #D0D5DD;border-radius:8px;padding:0 10px;font:14px Inter,sans-serif;background:#fff;color:var(--ink)}
 textarea{height:110px;padding:8px 10px;font-family:ui-monospace,Menlo,monospace;font-size:12px}
 .btn{height:38px;border:0;border-radius:8px;background:var(--navy);color:#fff;font:600 14px Inter,sans-serif;padding:0 16px;cursor:pointer;white-space:nowrap}
@@ -30,7 +30,7 @@ textarea{height:110px;padding:8px 10px;font-family:ui-monospace,Menlo,monospace;
 .btn:disabled{opacity:.5;cursor:not-allowed}
 .tablewrap{overflow:auto;max-height:560px}
 table{width:100%;border-collapse:collapse;font-size:13px}
-th{position:sticky;top:0;background:#F9FAFB;text-align:left;font-weight:600;color:#344054;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:1}
+th{position:sticky;top:0;background:#F9FAFB;text-align:left;font-weight:600;color:#404041;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:1}
 td{padding:6px 10px;border-bottom:1px solid #F0F2F5;vertical-align:middle}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 tr.click{cursor:pointer}tr.click:hover td{background:#F5F8FC}
@@ -45,6 +45,7 @@ td input.p{width:90px;height:30px;text-align:right}
 .msg{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:16px;font-size:15px}
 .empty{color:var(--ink2);text-align:center;padding:20px}
 </style>
+<link rel="stylesheet" href="gip-tema.css">
 </head>
 <body>
 <header>

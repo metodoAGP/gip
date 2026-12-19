@@ -10,7 +10,7 @@
 <style>
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-:root{--bg:#F6F7F9;--line:#E4E7EC;--ink:#101828;--ink2:#5B6576;--navy:#0B2545;--ok:#05603A;--okbg:#E7F6EC;--warn:#8A5300;--warnbg:#FFF4E0;--err:#9B1C1C}
+:root{--bg:#F6F7F9;--line:#E4E7EC;--ink:#404041;--ink2:#686A6C;--navy:#00369C;--ok:#05603A;--okbg:#E7F6EC;--warn:#8A5300;--warnbg:#FFF4E0;--err:#9B1C1C}
 body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg)}
 header{background:var(--navy);color:#fff;padding:14px 28px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none}
@@ -23,7 +23,7 @@ h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:60
 .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}
 .card h2{margin:0 0 4px;font-size:16px}
 .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
-.bar label,label.f{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:500;color:#344054}
+.bar label,label.f{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:500;color:#404041}
 input,select,textarea{height:38px;border:1px solid #D0D5DD;border-radius:8px;padding:0 10px;font:14px Inter,sans-serif;background:#fff;color:var(--ink)}
 textarea{height:110px;padding:8px 10px;font-family:ui-monospace,Menlo,monospace;font-size:12px}
 .btn{height:38px;border:0;border-radius:8px;background:var(--navy);color:#fff;font:600 14px Inter,sans-serif;padding:0 16px;cursor:pointer;white-space:nowrap}
@@ -31,7 +31,7 @@ textarea{height:110px;padding:8px 10px;font-family:ui-monospace,Menlo,monospace;
 .btn:disabled{opacity:.5;cursor:not-allowed}
 .tablewrap{overflow:auto;max-height:560px}
 table{width:100%;border-collapse:collapse;font-size:13px}
-th{position:sticky;top:0;background:#F9FAFB;text-align:left;font-weight:600;color:#344054;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:1}
+th{position:sticky;top:0;background:#F9FAFB;text-align:left;font-weight:600;color:#404041;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:1}
 td{padding:6px 10px;border-bottom:1px solid #F0F2F5;vertical-align:middle}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 tr.click{cursor:pointer}tr.click:hover td{background:#F5F8FC}
@@ -46,8 +46,8 @@ td input.p{width:90px;height:30px;text-align:right}
 .msg{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:16px;font-size:15px}
 .empty{color:var(--ink2);text-align:center;padding:20px}
 .seg{display:inline-flex;background:#F2F4F7;border-radius:10px;padding:3px;gap:2px}
-.seg button{border:0;background:transparent;font:600 13px Inter,sans-serif;color:#5B6576;padding:7px 11px;border-radius:8px;cursor:pointer}
-.seg button.on{background:#0B2545;color:#fff}
+.seg button{border:0;background:transparent;font:600 13px Inter,sans-serif;color:#686A6C;padding:7px 11px;border-radius:8px;cursor:pointer}
+.seg button.on{background:#00369C;color:#fff}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
 .kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px}.kpi b{display:block;font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:600}.kpi span{font-size:12px;color:var(--ink2)}
 .kpi a{font-size:12px}
@@ -57,17 +57,19 @@ td input.p{width:90px;height:30px;text-align:right}
 .side{display:flex;flex-direction:column;gap:18px}
 .side .card{padding:14px}
 .side td.n{white-space:nowrap}
-.barra{height:6px;border-radius:3px;background:#2F6FB0;display:inline-block;vertical-align:middle}
-.leyenda{background:#fff;border-radius:10px;padding:10px 12px;font:12px Inter,sans-serif;color:#344054;box-shadow:0 1px 4px rgba(16,24,40,.15);line-height:1.6}
-.leyenda i{display:inline-block;border-radius:50%;background:#2F6FB0;opacity:.8;vertical-align:middle;margin-right:6px}
+.barra{height:6px;border-radius:3px;background:#00369C;display:inline-block;vertical-align:middle}
+.leyenda{background:rgba(255,255,255,.94);border-radius:10px;padding:6px 12px;font:12px Inter,sans-serif;color:#404041;box-shadow:0 1px 4px rgba(16,24,40,.15);display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;max-width:calc(100vw - 90px)}
+.leyenda b{margin-right:2px}.leyenda span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.leyenda i{display:inline-block;border-radius:50%;background:#00369C;opacity:.8;flex:none}
 .pop{font:13px Inter,sans-serif;min-width:230px}.pop b{font-size:14px}.pop table{margin-top:6px;font-size:12px}.pop td{padding:2px 6px 2px 0;border:0}.pop td.n{text-align:right}
-.dist-logo{width:32px;height:32px;border-radius:50%;background:#fff;border:2px solid var(--mc,#0B2545);box-shadow:0 2px 6px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;overflow:hidden;box-sizing:border-box}
+.dist-logo{width:32px;height:32px;border-radius:50%;background:#fff;border:2px solid var(--mc,#00369C);box-shadow:0 2px 6px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;overflow:hidden;box-sizing:border-box}
 /* Leaflet quita los límites de tamaño a las imágenes de los marcadores: se fijan aquí */
 .leaflet-container .dist-logo img{width:20px!important;height:20px!important;max-width:20px!important;max-height:20px!important;object-fit:contain;display:block;margin:0}
-.dist-logo b{font:800 10.5px Inter,sans-serif;color:var(--mc,#0B2545);letter-spacing:-.02em}
-.dist-ic{background:#0B2545;color:#fff;border:2px solid #fff;border-radius:6px;font:700 11px Inter,sans-serif;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.dist-logo b{font:800 10.5px Inter,sans-serif;color:var(--mc,#00369C);letter-spacing:-.02em}
+.dist-ic{background:#00369C;color:#fff;border:2px solid #fff;border-radius:6px;font:700 11px Inter,sans-serif;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.3)}
 .leaflet-container{font-family:Inter,sans-serif}
 </style>
+<link rel="stylesheet" href="gip-tema.css">
 </head>
 <body>
 <header>
@@ -96,7 +98,7 @@ td input.p{width:90px;height:30px;text-align:right}
         <div class="card"><h2>Talleres que más consumen</h2><p class="note" style="margin-bottom:8px">Pulsa uno para verlo en el mapa.</p><div class="tablewrap" style="max-height:250px"><table id="ttop"></table></div></div>
       </div>
     </div>
-    <div class="card" id="csinubicar" hidden><h2>Talleres sin ubicar</h2><p class="note" style="margin-bottom:8px">No salen en el mapa. Abre su ficha en Altas → Talleres y pega su dirección de Google en «Ubicación».</p><div id="sinubicar" class="note" style="font-size:13px;color:#344054;line-height:1.9"></div></div>
+    <div class="card" id="csinubicar" hidden><h2>Talleres sin ubicar</h2><p class="note" style="margin-bottom:8px">No salen en el mapa. Abre su ficha en Altas → Talleres y pega su dirección de Google en «Ubicación».</p><div id="sinubicar" class="note" style="font-size:13px;color:#404041;line-height:1.9"></div></div>
   </div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -115,7 +117,7 @@ async function todo(q){let out=[],i=0;while(true){const {data,error}=await q().r
 let TALL=[],DIST=[],DAT={},M={metrica:'litros',vista:'burbujas'},mapa,capaPuntos,capaCalor,capaDist,marcas={},primeraVez=true;
 const MET={litros:['Litros RFU',v=>fmt(v,1)+' L'],importe:['Importe neto',v=>fmt(v,0)+' €'],pesadas:['Pesadas',v=>fmt(v,0)]};
 const valor=d=>!d?0:M.metrica==='litros'?d.litros:M.metrica==='importe'?d.importe:d.pesadas;
-const color=f=>f>.66?'#0B2545':f>.33?'#2F6FB0':'#7FB0DE';
+const color=f=>f>.66?'#00369C':f>.33?'#00369C':'#7FB0DE';
 
 function seg(id,key){$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{$(id).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));M[key]=b.dataset.v;pintar()})}
 
@@ -187,13 +189,13 @@ function pintar(){
   capaDist.clearLayers();
   DIST.filter(d=>d.lat!=null&&(!$('fdist').value||d.id===$('fdist').value)).forEach(d=>{
     const mk=MARCAS.find(m=>m.id===d.marca_id);
-    const html=mk?`<div class="dist-logo" style="--mc:${mk.color_hex||'#0B2545'}">${mk.logo?`<img src="${mk.logo}" alt="">`:`<b>${esc((mk.nombre||'').slice(0,2).toUpperCase())}</b>`}</div>`:'<div class="dist-ic" style="width:24px;height:24px">D</div>';
+    const html=mk?`<div class="dist-logo" style="--mc:${mk.color_hex||'#00369C'}">${mk.logo?`<img src="${mk.logo}" alt="">`:`<b>${esc((mk.nombre||'').slice(0,2).toUpperCase())}</b>`}</div>`:'<div class="dist-ic" style="width:24px;height:24px">D</div>';
     const sz=mk?32:24;
     L.marker([d.lat,d.lng],{icon:L.divIcon({className:'',html,iconSize:[sz,sz],iconAnchor:[sz/2,sz/2]}),zIndexOffset:1000})
      .bindTooltip('Distribuidor · '+esc(d.nombre)+(mk?' · '+esc(mk.nombre):''),{direction:'top',offset:[0,-sz/2]}).addTo(capaDist)});
   // leyenda
-  const ley=document.querySelector('.leyenda');if(ley)ley.style.display=ubic.length?'':'none';if(ley&&ubic.length)ley.innerHTML=`<b>${MET[M.metrica][0]}</b><br>`+[1,.25,.04].map(f=>`<i style="width:${2*(6+24*Math.sqrt(f))}px;height:${2*(6+24*Math.sqrt(f))}px;background:${color(f)}"></i>${MET[M.metrica][1](max*f)}`).join('<br>')+
-    `<br><i style="width:8px;height:8px;background:#98A2B3"></i>Sin consumo<br><span class="dist-ic" style="display:inline-flex;width:16px;height:16px;font-size:9px;margin-right:6px;vertical-align:middle">D</span>Distribuidor (con el logo de su marca)`;
+  const ley=document.querySelector('.leyenda');if(ley)ley.style.display=ubic.length?'':'none';if(ley&&ubic.length)ley.innerHTML=`<b>${MET[M.metrica][0]}</b>`+[1,.25,.04].map(f=>{const d=Math.round(8+12*Math.sqrt(f));return `<span><i style="width:${d}px;height:${d}px;background:${color(f)}"></i>${MET[M.metrica][1](max*f)}</span>`}).join('')+
+    `<span><i style="width:8px;height:8px;background:#98A2B3"></i>Sin consumo</span><span><span class="dist-ic" style="display:inline-flex;width:16px;height:16px;font-size:9px">D</span>Distribuidor (logo de su marca)</span>`;
   if(primeraVez){const pts=ubic.map(t=>[t.lat,t.lng]).concat(DIST.filter(d=>d.lat!=null).map(d=>[d.lat,d.lng]));
     if(pts.length)mapa.fitBounds(L.latLngBounds(pts).pad(.15),{maxZoom:12});primeraVez=false;}
 }
@@ -218,7 +220,7 @@ function pintar(){
   const calles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:19});
   L.control.layers({'Gris claro':gris,'Callejero':calles},null,{position:'topright'}).addTo(mapa);
   capaPuntos=L.featureGroup();capaDist=L.featureGroup().addTo(mapa);
-  capaCalor=L.heatLayer([],{radius:38,blur:28,maxZoom:11,minOpacity:.35,gradient:{.2:'#7FB0DE',.5:'#2F6FB0',.75:'#F4A340',1:'#D64545'}});
+  capaCalor=L.heatLayer([],{radius:38,blur:28,maxZoom:11,minOpacity:.35,gradient:{.2:'#7FB0DE',.5:'#00369C',.75:'#F4A340',1:'#D64545'}});
   const ley=L.control({position:'bottomleft'});ley.onAdd=()=>{const d=L.DomUtil.create('div','leyenda');return d};ley.addTo(mapa);
   seg('metrica','metrica');seg('vista','vista');$('aplicar').onclick=cargar;
   await cargar();

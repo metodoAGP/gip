@@ -9,7 +9,7 @@
 <style>
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-:root{--bg:#F6F7F9;--line:#E4E7EC;--ink:#101828;--ink2:#5B6576;--navy:#0B2545;--ok:#05603A;--okbg:#E7F6EC;--warn:#8A5300;--warnbg:#FFF4E0;--err:#9B1C1C;--errbg:#FDECEC}
+:root{--bg:#F6F7F9;--line:#E4E7EC;--ink:#404041;--ink2:#686A6C;--navy:#00369C;--ok:#05603A;--okbg:#E7F6EC;--warn:#8A5300;--warnbg:#FFF4E0;--err:#9B1C1C;--errbg:#FDECEC}
 body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg)}
 header{background:var(--navy);color:#fff;padding:14px 28px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none}
@@ -36,15 +36,15 @@ h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:60
 .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}
 .tablewrap{overflow:auto}
 table{width:100%;border-collapse:collapse;font-size:13px}
-th{text-align:left;font-weight:600;color:#344054;padding:9px 10px;border-bottom:1px solid var(--line);background:#F9FAFB;white-space:nowrap}
+th{text-align:left;font-weight:600;color:#404041;padding:9px 10px;border-bottom:1px solid var(--line);background:#F9FAFB;white-space:nowrap}
 td{padding:9px 10px;border-bottom:1px solid #F0F2F5;vertical-align:middle}
 tbody tr.click{cursor:pointer}
 tbody tr.click:hover td{background:#F5F8FC}
 .chip{display:inline-block;font-size:11px;font-weight:600;border-radius:6px;padding:2px 8px;margin:1px 4px 1px 0;background:#E6EDF5;color:var(--navy);white-space:nowrap}
-.chip.vc{background:#EEE8FB;color:#4B2FB0}
+.chip.vc{background:#EEEEEF;color:#00369C}
 .st{font-size:11px;font-weight:600;border-radius:6px;padding:2px 8px}
 .st.activo{background:var(--okbg);color:var(--ok)}.st.pendiente{background:var(--warnbg);color:var(--warn)}
-.st.baja,.st.rechazado{background:#F2F4F7;color:#667085}
+.st.baja,.st.rechazado{background:#F2F4F7;color:#686A6C}
 .muted{color:var(--ink2)}
 .empty{color:var(--ink2);text-align:center;padding:24px}
 /* Panel lateral de ficha */
@@ -56,7 +56,7 @@ tbody tr.click:hover td{background:#F5F8FC}
 .dfoot{padding:14px 22px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .grid .full{grid-column:1/-1}
-label.f{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:500;color:#344054}
+label.f{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:500;color:#404041}
 label.f input,label.f select{height:38px;border:1px solid #D0D5DD;border-radius:8px;padding:0 10px;font:14px Inter,sans-serif;background:#fff;color:var(--ink)}
 label.f small{font-weight:400;color:var(--ink2)}
 fieldset{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0}
@@ -65,7 +65,7 @@ legend{font-size:13px;font-weight:600;padding:0 6px}
 .checks label{display:flex;gap:6px;align-items:center}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 .chips span{display:inline-flex;gap:6px;align-items:center;background:#F2F4F7;border-radius:6px;padding:4px 8px;font-size:12px}
-.chips button{border:0;background:none;cursor:pointer;color:#667085;font-size:14px;padding:0}
+.chips button{border:0;background:none;cursor:pointer;color:#686A6C;font-size:14px;padding:0}
 .row2{display:flex;gap:8px}
 .row2 input,.row2 select{flex:1;height:36px;border:1px solid #D0D5DD;border-radius:8px;padding:0 10px;font:13px Inter,sans-serif}
 .note{font-size:12px;color:var(--ink2);margin:0}
@@ -76,15 +76,16 @@ legend{font-size:13px;font-weight:600;padding:0 6px}
 .mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
 .mini h3{margin:0 0 10px;font-size:15px}
 .mini .it{display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap}
-.c_dist{flex-basis:100%;font-size:12.5px;color:#475467;margin:-2px 0 6px}.c_dist summary{cursor:pointer;list-style:none;padding:2px 0}.c_dist summary::-webkit-details-marker{display:none}
+.c_dist{flex-basis:100%;font-size:12.5px;color:#404041;margin:-2px 0 6px}.c_dist summary{cursor:pointer;list-style:none;padding:2px 0}.c_dist summary::-webkit-details-marker{display:none}
 .c_dist summary b{color:var(--navy);font-weight:600}.c_dist summary .sin{color:#B54708}
 .c_dist .ld{display:grid;grid-template-columns:1fr;gap:4px;max-height:200px;overflow:auto;border:1px solid #EAECF0;border-radius:8px;padding:8px;margin-top:4px;background:#fff}
-.mini .it .c_dist .ld label{display:flex;gap:8px;align-items:center;justify-content:flex-start;font-size:13px;color:#101828;font-weight:400}.mini .it .c_dist .ld input{flex:none;height:16px;width:16px;padding:0}
+.mini .it .c_dist .ld label{display:flex;gap:8px;align-items:center;justify-content:flex-start;font-size:13px;color:#404041;font-weight:400}.mini .it .c_dist .ld input{flex:none;height:16px;width:16px;padding:0}
 .mini .it input,.mini .it select{flex:1;height:34px;border:1px solid #D0D5DD;border-radius:8px;padding:0 8px;font:13px Inter,sans-serif}
 .perm select{height:30px;border:1px solid #D0D5DD;border-radius:6px;font:12px Inter,sans-serif}
 .perm select.l0{color:#98A2B3}.perm select.l3{font-weight:600;color:var(--navy)}
 @media(max-width:700px){.grid{grid-template-columns:1fr}main{padding:18px 12px}}
 </style>
+<link rel="stylesheet" href="gip-tema.css">
 </head>
 <body>
 <header>
@@ -652,9 +653,9 @@ function vEstructura(){
     const mc=document.createElement('div');mc.className='card';mc.style.marginTop='14px';
     mc.innerHTML=`<h3 style="margin:0 0 4px;font-size:15px">Marcas</h3><p class="note" style="margin-bottom:10px">El logo y el color de cada marca se ven en el mapa, en el punto de cada distribuidor. Usa una imagen cuadrada o apaisada, mejor con fondo blanco o transparente (PNG, JPG o SVG).</p>
       <div style="display:flex;flex-direction:column;gap:8px">${C.marcas.map(m=>`<div class="flex" data-m="${m.id}" style="gap:12px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 12px">
-        <span style="width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#fff;display:grid;place-items:center;overflow:hidden;flex:none">${m.logo?`<img src="${m.logo}" alt="" style="max-width:36px;max-height:36px">`:`<b style="color:${m.color_hex||'#0B2545'};font-size:13px">${esc((m.nombre||'').slice(0,2).toUpperCase())}</b>`}</span>
+        <span style="width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#fff;display:grid;place-items:center;overflow:hidden;flex:none">${m.logo?`<img src="${m.logo}" alt="" style="max-width:36px;max-height:36px">`:`<b style="color:${m.color_hex||'#00369C'};font-size:13px">${esc((m.nombre||'').slice(0,2).toUpperCase())}</b>`}</span>
         <b style="flex:1">${esc(m.nombre)}</b>
-        <label class="f" style="flex-direction:row;align-items:center;gap:6px">Color<input type="color" class="m_col" value="${m.color_hex||'#0B2545'}" style="width:44px;height:34px;padding:2px"></label>
+        <label class="f" style="flex-direction:row;align-items:center;gap:6px">Color<input type="color" class="m_col" value="${m.color_hex||'#00369C'}" style="width:44px;height:34px;padding:2px"></label>
         <label class="btn sec sm" style="cursor:pointer">${m.logo?'Cambiar logo':'Subir logo'}<input type="file" class="m_logo" accept="image/*" hidden></label>
         ${m.logo?'<button class="btn sec sm m_quitar">Quitar logo</button>':''}</div>`).join('')}</div>`;
     $('vista').appendChild(mc);

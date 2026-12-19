@@ -11,8 +11,8 @@
 [hidden]{display:none!important}
 .stack{display:flex;flex-direction:column;gap:22px}
 :root{
-  --surface:#fff;--bg:#F6F7F9;--line:#E4E7EC;--ink:#101828;--ink2:#5B6576;--navy:#0B2545;
-  --s-color:#257de0;--s-barniz:#f47230;--s-fondo:#00b894;--s-otros:#f2a600;
+  --surface:#fff;--bg:#F6F7F9;--line:#E4E7EC;--ink:#404041;--ink2:#686A6C;--navy:#00369C;
+  --s-color:#00369C;--s-barniz:#F5333F;--s-fondo:#76787A;--s-otros:#f2a600;
   --warn-bg:#FFF4E0;--warn-ink:#8A5300;
 }
 body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg)}
@@ -28,7 +28,7 @@ main{max-width:1240px;margin:0 auto;padding:28px 24px 60px;display:flex;flex-dir
 h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:600}
 .sub{margin:4px 0 0;color:var(--ink2);font-size:14px}
 .filters{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
-.filters label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:500;color:#344054}
+.filters label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:500;color:#404041}
 .filters input,.filters select{height:38px;border:1px solid #D0D5DD;border-radius:8px;padding:0 10px;font:14px Inter,sans-serif;background:#fff;color:var(--ink)}
 .filters select{min-width:200px}
 .btn{height:38px;border:0;border-radius:8px;background:var(--navy);color:#fff;font:600 14px Inter,sans-serif;padding:0 16px;cursor:pointer}
@@ -46,21 +46,22 @@ h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:60
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .tablewrap{overflow:auto;max-height:520px}
 table{width:100%;border-collapse:collapse;font-size:13px}
-th{position:sticky;top:0;background:#F9FAFB;text-align:left;font-weight:600;color:#344054;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer}
+th{position:sticky;top:0;background:#F9FAFB;text-align:left;font-weight:600;color:#404041;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer}
 td{padding:8px 10px;border-bottom:1px solid #F0F2F5;white-space:nowrap}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 tr:hover td{background:#F9FAFB}
 .bar{display:inline-block;height:8px;border-radius:4px;background:var(--s-color);vertical-align:middle;margin-left:6px}
 .pc{color:var(--ink2);font-size:11px;margin-left:4px}
-.vc{display:inline-block;font-size:11px;font-weight:600;border-radius:6px;padding:2px 7px;background:#E6EDF5;color:#0B2545;margin-left:6px}
+.vc{display:inline-block;font-size:11px;font-weight:600;border-radius:6px;padding:2px 7px;background:#E6EDF5;color:#00369C;margin-left:6px}
 .tag{display:inline-block;font-size:11px;font-weight:600;border-radius:6px;padding:3px 8px;background:var(--warn-bg);color:var(--warn-ink)}
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
-.chk{font-size:13px;color:#344054;display:flex;gap:6px;align-items:center}
+.chk{font-size:13px;color:#404041;display:flex;gap:6px;align-items:center}
 .msg{background:var(--warn-bg);color:var(--warn-ink);border-radius:12px;padding:16px;font-size:15px}
 .empty{color:var(--ink2);font-size:14px;padding:20px 0;text-align:center}
 #carga{color:var(--ink2)}
 @media(max-width:700px){header{padding:12px 16px}main{padding:20px 14px}}
 </style>
+<link rel="stylesheet" href="gip-tema.css">
 </head>
 <body>
 <header>
@@ -174,7 +175,7 @@ function pintar(){
     data:meses.map(m=>resumen.filter(r=>r.mes.startsWith(m)).reduce((a,r)=>a+Number(r['rfu_'+k]||0),0))}));
   if(chart) chart.destroy();
   const vacio=!meses.length;$('grafico').hidden=vacio;
-  let av=$('grafico').parentNode.querySelector('.vacio');if(!av){av=document.createElement('p');av.className='vacio';av.style.cssText='color:#5B6576;text-align:center;padding-top:120px;margin:0';av.textContent='No hay consumo con estos filtros.';$('grafico').parentNode.appendChild(av)}
+  let av=$('grafico').parentNode.querySelector('.vacio');if(!av){av=document.createElement('p');av.className='vacio';av.style.cssText='color:#686A6C;text-align:center;padding-top:120px;margin:0';av.textContent='No hay consumo con estos filtros.';$('grafico').parentNode.appendChild(av)}
   av.hidden=!vacio;$('leyenda').hidden=vacio;if(vacio){chart=null;}else
   chart=new Chart($('grafico'),{type:'bar',data:{labels:meses.map(mesTxt),datasets},
     options:{maintainAspectRatio:false,interaction:{mode:'index',intersect:false},

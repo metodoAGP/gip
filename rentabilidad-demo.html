@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0B2545">
+<meta name="theme-color" content="#00369C">
 <title>GIP · Informe de rentabilidad</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-:root{--bg:#F6F7F9;--line:#E4E7EC;--ink:#101828;--ink2:#5B6576;--navy:#0B2545;--blue:#1F6FB2;--teal:#0E9384;--or:#DC6803;--orbg:#FEF0E2;--ok:#05603A;--okbg:#E7F6EC;--err:#B42318;--errbg:#FDECEC;--warn:#8A5300;--warnbg:#FFF4E0}
+:root{--bg:#F6F7F9;--line:#E4E7EC;--ink:#404041;--ink2:#686A6C;--navy:#00369C;--blue:#00369C;--teal:#F5333F;--or:#DC6803;--orbg:#FEF0E2;--ok:#05603A;--okbg:#E7F6EC;--err:#B42318;--errbg:#FDECEC;--warn:#8A5300;--warnbg:#FFF4E0}
 html,body{margin:0;background:var(--bg);font-family:Inter,system-ui,sans-serif;color:var(--ink);font-size:14.5px}
 header{position:sticky;top:0;z-index:10;background:var(--navy);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:12px}
 header .t{flex:1;min-width:0}header b{display:block;font-family:'Space Grotesk',sans-serif;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -19,15 +19,15 @@ header small{color:#C9D6E3;font-size:12px}
 #guard{font-size:11.5px;color:#9FE2BF;white-space:nowrap}
 main{padding:14px 14px 60px;max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
 .tabs{display:flex;gap:4px;background:#E9ECF1;border-radius:12px;padding:4px;position:sticky;top:calc(58px + env(safe-area-inset-top));z-index:9}
-.tabs button{flex:1;border:0;background:none;border-radius:9px;padding:10px 8px;font:600 14px Inter,sans-serif;color:#475467;cursor:pointer}
+.tabs button{flex:1;border:0;background:none;border-radius:9px;padding:10px 8px;font:600 14px Inter,sans-serif;color:#404041;cursor:pointer}
 .tabs button.on{background:#fff;color:var(--navy);box-shadow:0 1px 3px rgba(16,24,40,.12)}
 .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px}
 .card h2{margin:0;font-size:15.5px}.card h3{margin:0;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--or)}
 .ttl{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;flex-wrap:wrap}
-label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:#344054}
+label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:#404041}
 input,select,textarea{width:100%;border:1px solid #D0D5DD;border-radius:10px;padding:9px 11px;font:15px Inter,sans-serif;background:#fff;color:var(--ink)}
 textarea{min-height:70px;resize:vertical;line-height:1.45}
-input:disabled,textarea:disabled,select:disabled{background:#F9FAFB;color:#475467}
+input:disabled,textarea:disabled,select:disabled{background:#F9FAFB;color:#404041}
 .g{display:grid;gap:10px}.g2{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}.g6{grid-template-columns:repeat(6,1fr)}
 @media(max-width:760px){.g4,.g6{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:1fr 1fr}}
 .btn{border:0;border-radius:10px;background:var(--navy);color:#fff;font:600 14px Inter,sans-serif;padding:0 14px;height:40px;display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;text-decoration:none;white-space:nowrap}
@@ -37,7 +37,7 @@ input:disabled,textarea:disabled,select:disabled{background:#F9FAFB;color:#47546
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .note{font-size:12.5px;color:var(--ink2);margin:0}.muted{color:var(--ink2)}
 .chip{font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 9px;white-space:nowrap;display:inline-block}
-.chip.previsto{background:#EEF4FF;color:#3538CD}.chip.pintando{background:var(--warnbg);color:var(--warn)}.chip.hecho{background:var(--okbg);color:var(--ok)}.chip.anulado{background:#F2F4F7;color:#667085}
+.chip.previsto{background:#E6ECF7;color:#00369C}.chip.pintando{background:var(--warnbg);color:var(--warn)}.chip.hecho{background:var(--okbg);color:var(--ok)}.chip.anulado{background:#F2F4F7;color:#686A6C}
 /* agenda */
 .dia{border:1px solid var(--line);border-radius:14px;overflow:hidden}.dia>header{position:static;background:#F9FAFB;color:var(--ink);padding:10px 14px;display:flex;justify-content:space-between;align-items:center}
 .dia>header b{font-family:'Space Grotesk',sans-serif;font-size:15px;color:var(--navy)}
@@ -57,7 +57,7 @@ details.vc[open]>summary{border-bottom:1px solid var(--line)}
 .sect{display:flex;flex-direction:column;gap:10px}
 .vb h3{margin:0;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--or)}
 .res b span{font-size:inherit}
-.cons{width:100%;border-collapse:collapse;font-size:13.5px}.cons th{font-size:11.5px;color:#667085;text-align:center;padding:4px;font-weight:600}.cons td{padding:3px}.cons td:first-child{font-weight:600;font-size:12.5px;color:#344054;width:70px}
+.cons{width:100%;border-collapse:collapse;font-size:13.5px}.cons th{font-size:11.5px;color:#686A6C;text-align:center;padding:4px;font-weight:600}.cons td{padding:3px}.cons td:first-child{font-weight:600;font-size:12.5px;color:#404041;width:70px}
 .cons input{text-align:right;padding:7px 8px}
 .res{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}@media(max-width:760px){.res{grid-template-columns:1fr 1fr}}
 .res div{background:#F9FAFB;border-radius:12px;padding:10px}.res b{display:block;font-family:'Space Grotesk',sans-serif;font-size:19px}.res span{font-size:11.5px;color:var(--ink2)}
@@ -74,27 +74,28 @@ details.vc[open]>summary{border-bottom:1px solid var(--line)}
 .zoom{position:fixed;inset:0;background:rgba(16,24,40,.92);display:grid;place-items:center;z-index:50}.zoom img{max-width:96vw;max-height:90vh;border-radius:8px}
 .msgbox{white-space:pre-wrap;background:#F0FDF4;border:1px solid #ABEFC6;border-radius:12px;padding:12px;font-size:13.5px;line-height:1.5}
 /* ---------- Informe imprimible ---------- */
-.pag{background:#fff;border:1px solid var(--line);border-radius:12px;padding:30px 34px;font-size:11.5px;color:#1D2939}
-.pag .cab{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.pag .cab span{font-size:11px;color:#667085}
+.pag{background:#fff;border:1px solid var(--line);border-radius:12px;padding:30px 34px;font-size:11.5px;color:#404041}
+.pag .cab{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.pag .cab span{font-size:11px;color:#686A6C}
 .pag .bn{background:var(--navy);color:#fff;text-align:center;font-weight:700;padding:6px;font-size:13px;letter-spacing:.03em}
 .pag .bt{background:#E8EEF6;color:var(--navy);text-align:center;font-weight:700;padding:5px;margin-top:10px;font-size:12px;border:1px solid #98A2B3;border-bottom:0}
 .pag table{width:100%;border-collapse:collapse}.pag th,.pag td{border:1px solid #98A2B3;padding:5px 7px;text-align:center}
-.pag th{background:#F2F4F7;font-weight:600;font-size:10.5px;text-transform:uppercase;color:#344054}
+.pag th{background:#F2F4F7;font-weight:600;font-size:10.5px;text-transform:uppercase;color:#404041}
 .pag td.l{text-align:left;font-weight:600;background:#F9FAFB;width:20%}
 .pag .caja{border:1px solid #98A2B3;padding:8px 10px;margin-top:10px;white-space:pre-wrap;min-height:30px}
 .pag .pf{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.pag .pf img{width:100%;aspect-ratio:4/3;object-fit:cover;border:1px solid #D0D5DD}
 .pag .portada{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:620px;gap:14px}
 .pag .portada h1{font-family:'Space Grotesk',sans-serif;font-size:34px;margin:0;color:var(--navy)}
-.pag .portada .s{font-size:16px;color:#344054}.pag .portada .k{font-size:22px;font-weight:700;color:var(--or)}
+.pag .portada .s{font-size:16px;color:#404041}.pag .portada .k{font-size:22px;font-weight:700;color:var(--or)}
 .pag .ok{color:var(--ok);font-weight:700}.pag .ko{color:var(--err);font-weight:700}
 .pag .bars{display:flex;flex-direction:column;gap:8px;margin-top:10px}.pag .bars div{display:grid;grid-template-columns:90px 1fr 120px;gap:8px;align-items:center;font-size:11.5px}
-.pag .bars i{height:12px;border-radius:3px;background:#EEF1F5;position:relative;display:block}.pag .bars i u{position:absolute;inset:0 auto 0 0;border-radius:3px}.pag .bars i s{position:absolute;top:-3px;bottom:-3px;width:2px;background:#101828}
+.pag .bars i{height:12px;border-radius:3px;background:#EEF1F5;position:relative;display:block}.pag .bars i u{position:absolute;inset:0 auto 0 0;border-radius:3px}.pag .bars i s{position:absolute;top:-3px;bottom:-3px;width:2px;background:#404041}
 @media print{
   @page{size:A4;margin:12mm}
   header,.tabs,.noimp{display:none!important}html,body{background:#fff}main{padding:0;max-width:none;gap:0}
   .pag{border:0;border-radius:0;padding:0;page-break-after:always;break-after:page}.pag:last-child{page-break-after:auto}
 }
 </style>
+<link rel="stylesheet" href="gip-tema.css">
 </head>
 <body>
 <header>
@@ -121,7 +122,7 @@ const ICO={mic:'<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11"
   up:'<svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg>',dn:'<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>'};
 const EST={previsto:'Previsto',pintando:'Pintando',hecho:'Hecho',anulado:'Anulado'};
 const CAL=['Sólido monocapa','Sólido bicapa','Metalizado bicapa','Perlado bicapa','Perlado tricapa','Color especial'];
-const PR=[['color','Color','#1F6FB2'],['barniz','Barniz','#0E9384'],['fondo','Fondo','#DC6803']];
+const PR=[['color','Color','#00369C'],['barniz','Barniz','#F5333F'],['fondo','Fondo','#DC6803']];
 const TT=[['t1','T1 · Aplicación'],['t2','T2 · Evaporación'],['t3','T3 · Secado']];
 const CHECK=[['Antes de la jornada',[['fecha','Fecha confirmada con el taller'],['veh','Vehículos elegidos y aparejados'],['cabina','Cabina reservada para la jornada'],['producto','Producto preparado: color, barniz, fondo, endurecedor y diluyente'],['equipo','Equipo: pistolas, báscula, protección y lijas'],['fichas','Fichas técnicas impresas o en el móvil']]],
   ['Durante la jornada',[['fotos','Fotos de cada vehículo antes y después'],['bascula','Cada mezcla pesada en la báscula con el nº de OR'],['tiempos','Tiempos T1, T2 y T3 anotados']]],
@@ -220,10 +221,10 @@ function vJornadas(){
 async function nuevoVehiculo(){
   const s=hoja(`<h2 style="margin:0">Añadir vehículo</h2>
     <div class="g g2"><label>Día de la jornada<input type="date" id="nv_f" value="${dias().slice(-1)[0]||hoy()}"></label><label>Hora prevista<input type="time" id="nv_h"></label></div>
-    <button class="btn" id="nv_gen" style="height:46px;background:#6941C6">Valorar con el Generador OT del técnico</button>
+    <button class="btn" id="nv_gen" style="height:46px;background:#404041">Valorar con el Generador OT del técnico</button>
     <p class="note">Calcula horas, piezas, calidad del color y consumo previsto. Sirve aunque el taller no tenga planificador.</p>
     <button class="btn sec" id="nv_man">Escribirlo a mano</button>
-    <p class="note" style="font-weight:600;color:#344054;margin-top:6px">O traerlo del planificador del taller (talleres con nivel Rentabilidad o Ciclo)</p><input id="nv_q" placeholder="Buscar por matrícula o nº de OR" autocomplete="off">
+    <p class="note" style="font-weight:600;color:#404041;margin-top:6px">O traerlo del planificador del taller (talleres con nivel Rentabilidad o Ciclo)</p><input id="nv_q" placeholder="Buscar por matrícula o nº de OR" autocomplete="off">
     <div id="nv_l" style="display:flex;flex-direction:column;gap:8px"><p class="note">Cargando…</p></div>`);
   s.querySelector('#nv_gen').onclick=async()=>{await volcar();location.href=`generador-ot.html?accion=${A.id}&fecha=${s.querySelector('#nv_f').value||hoy()}&hora=${s.querySelector('#nv_h').value||''}`};
   const crear=async(extra)=>{const {data,error}=await db.from('demo_vehiculos').insert({accion_id:A.id,fecha:s.querySelector('#nv_f').value||hoy(),hora:s.querySelector('#nv_h').value||null,orden:V.length+1,...extra}).select('*').single();
@@ -255,7 +256,7 @@ function fichaV(v){
   const box=$('vb_'+v.id),dis=EDIT?'':'disabled';
   const inp=(k,t,o={})=>`<label ${o.span?`style="grid-column:span ${o.span}"`:''}>${t}<input data-f="${k}" ${o.num?'inputmode="decimal" data-n="1"':''} ${o.type?`type="${o.type}"`:''} value="${o.num?vIn(v[k]):esc(o.type==='time'&&v[k]?v[k].slice(0,5):v[k]??'')}" ${o.ph?`placeholder="${o.ph}"`:''} ${dis} ${o.list?`list="${o.list}"`:''}></label>`;
   box.innerHTML=`
-    ${EDIT?`<div class="row"><a class="btn sm" style="background:#6941C6" href="generador-ot.html?demo=${v.id}">${v.generador?'Abrir su valoración en el Generador OT':'Valorar con el Generador OT'}</a><button class="btn sec sm" data-a="ot">Traer del planificador del taller</button>${v.ot_id?'<span class="note">Datos traídos de la OT del planificador</span>':v.generador?'<span class="note">Valorado con el Generador OT del técnico</span>':''}
+    ${EDIT?`<div class="row"><a class="btn sm" style="background:#404041" href="generador-ot.html?demo=${v.id}">${v.generador?'Abrir su valoración en el Generador OT':'Valorar con el Generador OT'}</a><button class="btn sec sm" data-a="ot">Traer del planificador del taller</button>${v.ot_id?'<span class="note">Datos traídos de la OT del planificador</span>':v.generador?'<span class="note">Valorado con el Generador OT del técnico</span>':''}
       <span style="flex:1"></span><select data-f="estado" style="width:auto">${Object.entries(EST).map(([k,t])=>`<option value="${k}" ${v.estado===k?'selected':''}>${t}</option>`).join('')}</select>
       <button class="btn sec sm" data-a="borrar">Borrar</button></div>`:''}
     <div class="sect"><h3>Valores en peritación</h3><div class="g g4">
@@ -370,7 +371,7 @@ async function vInforme(){
       <tr style="font-weight:700;background:#E8EEF6"><td colspan="3">TOTAL</td><td>${vs.reduce((s,v)=>s+(+v.piezas||0),0)}</td><td>${fmt(tot.h,1)}</td><td>${fmt(tLt,2)}</td><td>${fmt(tot.mat,2)}</td><td>${fmt(tot.et,2)}</td><td>${tot.mat?`<span class="${tot.mat-tot.et>=0?'ok':'ko'}">${fmt(tot.mat-tot.et,2)} €</span>`:'—'}</td></tr></table>
     <div class="bt">MATERIAL DE PINTURA POR HORA FACTURADA</div><table><tr><th>Facturación hora</th><th>Coste hora</th><th>Beneficio hora</th><th>Margen</th></tr>
       <tr><td>${tfh!=null?fmt(tfh,2)+' €/h':'—'}</td><td>${tch!=null?fmt(tch,2)+' €/h':'—'}</td><td>${tfh!=null?`<span class="${tfh-tch>=0?'ok':'ko'}">${fmt(tfh-tch,2)} €/h</span>`:'—'}</td><td>${tot.mat?fmt((tot.mat-tot.et)/tot.mat*100,0)+' %':'—'}</td></tr></table>
-    <div class="bt">CONSUMO POR HORA FRENTE AL MÉTODO AGP</div><div class="caja"><div class="bars">${bars}</div><p style="margin:8px 0 0;color:#667085">La raya negra marca la referencia AGP. En verde, por debajo o igual a la referencia; en rojo, por encima.</p></div>
+    <div class="bt">CONSUMO POR HORA FRENTE AL MÉTODO AGP</div><div class="caja"><div class="bars">${bars}</div><p style="margin:8px 0 0;color:#686A6C">La raya negra marca la referencia AGP. En verde, por debajo o igual a la referencia; en rojo, por encima.</p></div>
     <div class="caja"><b>CONCLUSIONES:</b>\n${esc(D.conclusiones||'')}</div>
     <p style="margin-top:20px">Asesor técnico: <b>${esc(A.tecnico||'')}</b></p></section>`:''}`;
 }

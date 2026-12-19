@@ -9,7 +9,7 @@
 <style>
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-:root{--bg:#F6F7F9;--line:#E4E7EC;--ink:#101828;--ink2:#5B6576;--navy:#0B2545;--ok:#05603A;--okbg:#E7F6EC;--warn:#8A5300;--warnbg:#FFF4E0;--err:#9B1C1C}
+:root{--bg:#F6F7F9;--line:#E4E7EC;--ink:#404041;--ink2:#686A6C;--navy:#00369C;--ok:#05603A;--okbg:#E7F6EC;--warn:#8A5300;--warnbg:#FFF4E0;--err:#9B1C1C}
 body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg)}
 header{background:var(--navy);color:#fff;padding:14px 28px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none}
@@ -22,7 +22,7 @@ h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:60
 .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}
 .card h2{margin:0 0 4px;font-size:16px}
 .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
-.bar label,label.f{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:500;color:#344054}
+.bar label,label.f{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:500;color:#404041}
 input,select,textarea{height:38px;border:1px solid #D0D5DD;border-radius:8px;padding:0 10px;font:14px Inter,sans-serif;background:#fff;color:var(--ink)}
 textarea{height:110px;padding:8px 10px;font-family:ui-monospace,Menlo,monospace;font-size:12px}
 .btn{height:38px;border:0;border-radius:8px;background:var(--navy);color:#fff;font:600 14px Inter,sans-serif;padding:0 16px;cursor:pointer;white-space:nowrap}
@@ -30,7 +30,7 @@ textarea{height:110px;padding:8px 10px;font-family:ui-monospace,Menlo,monospace;
 .btn:disabled{opacity:.5;cursor:not-allowed}
 .tablewrap{overflow:auto;max-height:560px}
 table{width:100%;border-collapse:collapse;font-size:13px}
-th{position:sticky;top:0;background:#F9FAFB;text-align:left;font-weight:600;color:#344054;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:1}
+th{position:sticky;top:0;background:#F9FAFB;text-align:left;font-weight:600;color:#404041;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:1}
 td{padding:6px 10px;border-bottom:1px solid #F0F2F5;vertical-align:middle}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 tr.click{cursor:pointer}tr.click:hover td{background:#F5F8FC}
@@ -50,22 +50,22 @@ td input.p{width:90px;height:30px;text-align:right}
 .flex{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
 .kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px}.kpi b{display:block;font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:600;white-space:nowrap}.kpi span{font-size:12px;color:var(--ink2)}
-.chip{display:inline-block;font-size:11.5px;font-weight:600;border-radius:6px;padding:2px 8px;background:#F2F4F7;color:#344054}
-.chip.pendiente{background:#FFF8EC;color:#B54708}.chip.liquidado{background:#EEF4FF;color:#3538CD}.chip.facturado{background:var(--okbg);color:var(--ok)}
-.chip.manual{background:#F4EBFF;color:#6941C6}.chip.anulado{background:#FDECEC;color:var(--err)}
+.chip{display:inline-block;font-size:11.5px;font-weight:600;border-radius:6px;padding:2px 8px;background:#F2F4F7;color:#404041}
+.chip.pendiente{background:#FFF8EC;color:#B54708}.chip.liquidado{background:#E6ECF7;color:#00369C}.chip.facturado{background:var(--okbg);color:var(--ok)}
+.chip.manual{background:#EEEEEF;color:#404041}.chip.anulado{background:#FDECEC;color:var(--err)}
 tr.anulada td{color:#98A2B3;text-decoration:line-through}tr.anulada td.nl{text-decoration:none}
 tr.sub td{background:#F9FAFB;font-size:12.5px}
 .reg{background:#F9FAFB;border:1px solid var(--line);border-radius:12px;padding:14px}
 
 .cl{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;border-radius:999px;padding:3px 10px;white-space:nowrap}
-.cl.fiel{background:#E7F6EC;color:#05603A}.cl.estable{background:#E8F1FA;color:#175CD3}.cl.riesgo{background:#FFF4E0;color:#8A5300}.cl.perdiendo{background:#FDECEC;color:#9B1C1C}.cl.inactivo{background:#F2F4F7;color:#667085}
+.cl.fiel{background:#E7F6EC;color:#05603A}.cl.estable{background:#E6ECF7;color:#00369C}.cl.riesgo{background:#FFF4E0;color:#8A5300}.cl.perdiendo{background:#FDECEC;color:#9B1C1C}.cl.inactivo{background:#F2F4F7;color:#686A6C}
 .idx{display:flex;align-items:center;gap:8px}.idx b{font-family:'Space Grotesk',sans-serif;font-size:17px;width:30px;text-align:right}
 .idx i{display:block;height:6px;width:70px;border-radius:3px;background:#EEF1F5;position:relative;overflow:hidden}.idx i u{position:absolute;inset:0 auto 0 0;border-radius:3px}
 .dist{display:flex;height:14px;border-radius:7px;overflow:hidden;gap:2px}.dist div{min-width:3px}
 .legd{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--ink2);margin-top:8px}.legd span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
 th.s{cursor:pointer;user-select:none}th.s:hover{color:var(--navy)}th.s.on::after{content:' ▾'}th.s.on.asc::after{content:' ▴'}
 .seg{display:inline-flex;background:#F2F4F7;border-radius:10px;padding:3px;gap:2px;flex-wrap:wrap}
-.seg button{border:0;background:none;border-radius:8px;padding:7px 14px;font:600 13px Inter,sans-serif;color:#475467;cursor:pointer}
+.seg button{border:0;background:none;border-radius:8px;padding:7px 14px;font:600 13px Inter,sans-serif;color:#404041;cursor:pointer}
 .seg button.on{background:var(--navy);color:#fff}
 .pot{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px}
 .pp{border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px;border-top:4px solid var(--c)}
@@ -77,12 +77,13 @@ th.s{cursor:pointer;user-select:none}th.s:hover{color:var(--navy)}th.s.on::after
 .capa{position:fixed;inset:0;z-index:40}.veil{position:absolute;inset:0;background:rgba(16,24,40,.45)}
 .drawer{position:absolute;top:0;right:0;bottom:0;width:min(620px,100%);background:var(--bg);overflow:auto;padding:22px;display:flex;flex-direction:column;gap:14px;box-shadow:-10px 0 30px rgba(16,24,40,.2)}
 .gauge{display:flex;align-items:center;gap:18px}.gauge svg{flex:none}
-.comp{display:grid;grid-template-columns:150px 1fr 60px;gap:8px;align-items:center;font-size:13px}.comp i{height:8px;background:#EEF1F5;border-radius:4px;position:relative;overflow:hidden}.comp i u{position:absolute;inset:0 auto 0 0;border-radius:4px;background:#1F6FB2}
+.comp{display:grid;grid-template-columns:150px 1fr 60px;gap:8px;align-items:center;font-size:13px}.comp i{height:8px;background:#EEF1F5;border-radius:4px;position:relative;overflow:hidden}.comp i u{position:absolute;inset:0 auto 0 0;border-radius:4px;background:#00369C}
 .rec{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;line-height:1.45;padding:8px 0;border-bottom:1px solid #F0F2F5}.rec:last-child{border:0}
 .rec em{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:12px}
 .rec em.r{background:#FDECEC;color:#9B1C1C}.rec em.a{background:#FFF4E0;color:#8A5300}.rec em.v{background:#E7F6EC;color:#05603A}
-svg text{font:10.5px Inter,sans-serif;fill:#667085}
+svg text{font:10.5px Inter,sans-serif;fill:#686A6C}
 </style>
+<link rel="stylesheet" href="gip-tema.css">
 </head>
 <body>
 <header>
@@ -126,7 +127,7 @@ const fmt=(n,d=0)=>n==null||isNaN(n)?'—':Number(n).toLocaleString('es-ES',{min
 const eur=n=>n==null?'—':fmt(n)+' €';
 const fd=d=>d?new Date(String(d).length>10?d:d+'T12:00').toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit',year:'numeric'}):'—';
 $('salir').onclick=async()=>{await db.auth.signOut();location.replace('index.html')};
-const CL={fiel:['Fiel','#12B76A'],estable:['Estable','#2E90FA'],riesgo:['En riesgo','#F79009'],perdiendo:['Perdiendo','#F04438'],inactivo:['Sin actividad','#98A2B3']};
+const CL={fiel:['Fiel','#12B76A'],estable:['Estable','#00369C'],riesgo:['En riesgo','#F79009'],perdiendo:['Perdiendo','#F04438'],inactivo:['Sin actividad','#98A2B3']};
 const clase=r=>(!r.ultima_pesada||r.dias_sin>365)&&!(r.litros12>0)?'inactivo':r.indice>=75?'fiel':r.indice>=50?'estable':r.indice>=30?'riesgo':'perdiendo';
 let D=[],orden={k:'indice',asc:false},NIVEL=0,PER=localStorage.getItem('gipFid_per')||'12',REF={};
 const PERS=[['mes','Este mes'],['ant','Mes anterior'],['3','Últimos 3 meses'],['ano','Este año'],['12','Últimos 12 meses']];
@@ -138,7 +139,7 @@ function mesesPeriodo(k){const d=new Date(),y=d.getFullYear(),m=d.getMonth(),key
   else if(k==='ano'){for(let i=0;i<m;i++)out[key(y,i)]=1;out[key(y,m)]=fr}
   else for(let i=1;i<=12;i++)out[key(y,m-i)]=1;
   return out}
-const colIdx=x=>x==null?'#98A2B3':x>=90?'#12B76A':x>=70?'#2E90FA':x>=50?'#F79009':'#F04438';
+const colIdx=x=>x==null?'#98A2B3':x>=90?'#12B76A':x>=70?'#00369C':x>=50?'#F79009':'#F04438';
 function pintarPot(v){
   $('per').innerHTML=PERS.map(([k,t])=>`<button class="${k===PER?'on':''}" data-p="${k}">${t}</button>`).join('');
   $('per').querySelectorAll('button').forEach(b=>b.onclick=()=>{PER=b.dataset.p;localStorage.setItem('gipFid_per',PER);pintar()});
@@ -147,7 +148,7 @@ function pintarPot(v){
   const real={c:0,b:0,f:0};conP.forEach(r=>(r.serie||[]).forEach(x=>{if(MP[String(x.mes).slice(0,7)]!=null){real.c+=+x.c||0;real.b+=+x.b||0;real.f+=+x.f||0}}));
   const lh={c:+(REF.litros_color_hora??0.06),b:+(REF.litros_barniz_hora??0.12),f:+(REF.litros_fondo_hora??0.04)};
   const hMes=(+REF.horas_anuales_operario||1760)/12,horas=pint*hMes*meq;
-  const P=[['c','Color','#1F6FB2'],['b','Barniz','#0E9384'],['f','Fondo','#DC6803']].map(([k,t,c])=>{const pot=horas*lh[k],idx=pot>0?real[k]/pot*100:null;return {k,t,c,pot,real:real[k],idx}});
+  const P=[['c','Color','#00369C'],['b','Barniz','#F5333F'],['f','Fondo','#76787A']].map(([k,t,c])=>{const pot=horas*lh[k],idx=pot>0?real[k]/pot*100:null;return {k,t,c,pot,real:real[k],idx}});
   const compras=v.reduce((s,r)=>s+(r.serie||[]).filter(x=>MP[String(x.mes).slice(0,7)]!=null).reduce((a,x)=>a+(+x.importe||0),0),0);
   $('pot').innerHTML=`<div class="pinth" style="margin-top:10px"><span class="muted">Potencial de</span><b>${fmt(pint)}</b><span class="muted">pintores × ${fmt(hMes,1)} h/mes × ${fmt(meq,2)} ${meq===1?'mes':'meses'} =</span><b>${fmt(horas)}</b><span class="muted">horas</span></div>
     <div class="pinth" style="margin-top:2px">
@@ -162,7 +163,7 @@ function pintarPot(v){
 
 function spark(serie){const m0=new Date().toISOString().slice(0,7);const S=(serie||[]).filter(x=>String(x.mes).slice(0,7)<m0).slice(-12);if(S.length<2)return '<span class="note">—</span>';const W=90,H=24,mx=Math.max(1,...S.map(s=>+s.litros||0));
   const pts=S.map((s,i)=>`${(i*(W-4)/(S.length-1)+2).toFixed(1)},${(H-2-(+s.litros||0)/mx*(H-4)).toFixed(1)}`).join(' ');
-  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline fill="none" stroke="#1F6FB2" stroke-width="1.6" points="${pts}"/></svg>`}
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline fill="none" stroke="#00369C" stroke-width="1.6" points="${pts}"/></svg>`}
 function filtrados(){const di=$('fdi').value,co=$('fco').value,cl=$('fcl').value,q=$('fq').value.toLowerCase().trim();
   return D.filter(r=>(!di||r.distribuidor_id===di)&&(!co||(r.comercial||'')===co)&&(!cl||r.cl===cl)&&(!q||[r.taller,r.poblacion,r.provincia].join(' ').toLowerCase().includes(q)))}
 function pintar(){
@@ -211,7 +212,7 @@ function potTaller(r){
   const lh={c:+(REF.litros_color_hora??0.06),b:+(REF.litros_barniz_hora??0.12),f:+(REF.litros_fondo_hora??0.04)};
   const real={c:0,b:0,f:0};(r.serie||[]).forEach(x=>{if(MP[String(x.mes).slice(0,7)]!=null){real.c+=+x.c||0;real.b+=+x.b||0;real.f+=+x.f||0}});
   if(!pint)return `<div class="card"><h2 style="margin-bottom:6px">Potencial y realización (litros RFU)</h2><p class="note">La ficha del taller no tiene pintores: complétala para calcular su potencial en litros.</p></div>`;
-  const filas=[['c','Color','#1F6FB2'],['b','Barniz','#0E9384'],['f','Fondo','#DC6803']].map(([k,t,col])=>{const pot=horas*lh[k],pct=pot>0?real[k]/pot*100:null;
+  const filas=[['c','Color','#00369C'],['b','Barniz','#F5333F'],['f','Fondo','#76787A']].map(([k,t,col])=>{const pot=horas*lh[k],pct=pot>0?real[k]/pot*100:null;
     return `<div class="comp" style="margin-bottom:8px;grid-template-columns:150px 1fr 150px"><span>${t}</span><i title="${fmt(pct,0)} %"><u style="width:${Math.min(100,pct||0)}%;background:${colIdx(pct)}"></u></i>
       <span class="note" style="text-align:right"><b style="color:var(--ink)">${fmt(real[k],1)}</b> / ${fmt(pot,1)} L · <b style="color:${colIdx(pct)}">${pct==null?'—':fmt(pct,0)+' %'}</b></span></div>`}).join('');
   const tr=real.c+real.b+real.f,tp=horas*(lh.c+lh.b+lh.f),tpc=tp>0?tr/tp*100:null;
@@ -232,14 +233,14 @@ function ficha(r){
     <div class="flex" style="justify-content:space-between"><div><h2 style="margin:0;font-size:20px">${esc(r.taller)}</h2><p class="note">${esc([r.poblacion,r.provincia,r.distribuidor,r.comercial&&'comercial: '+r.comercial].filter(Boolean).join(' · '))}</p></div><button class="btn sec sm" id="cerrar">Cerrar</button></div>
     <div class="card gauge"><svg width="100" height="100" viewBox="0 0 100 100"><circle cx="50" cy="50" r="${R2}" fill="none" stroke="#EEF1F5" stroke-width="10"/>
       <circle cx="50" cy="50" r="${R2}" fill="none" stroke="${c[1]}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C*val/100} ${C}" transform="rotate(-90 50 50)"/>
-      <text x="50" y="57" text-anchor="middle" style="font:700 24px 'Space Grotesk',sans-serif;fill:#101828">${r.cl==='inactivo'?'—':val}</text></svg>
+      <text x="50" y="57" text-anchor="middle" style="font:700 24px 'Space Grotesk',sans-serif;fill:#404041">${r.cl==='inactivo'?'—':val}</text></svg>
       <div><span class="cl ${r.cl}">${c[0]}</span><p style="margin:8px 0 0;font-size:13.5px">Compras de los últimos 12 meses: <b>${eur(r.compras12)}</b>${r.potencial?` de un potencial de <b>${eur(r.potencial)}</b>`:''}.</p>
         <p class="note" style="margin-top:4px">${fmt(r.litros12,1)} L RFU · última pesada ${r.ultima_pesada?fd(r.ultima_pesada):'—'}</p></div></div>
     <div class="card"><h2 style="margin-bottom:10px">De dónde salen los puntos</h2>${comp.map(([t,p,m])=>`<div class="comp" style="margin-bottom:8px"><span>${t}</span><i><u style="width:${p==null?0:p/m*100}%"></u></i><span class="note" style="text-align:right">${p==null?'sin dato':fmt(p,0)+' / '+m}</span></div>`).join('')}
       ${sinPot?'<p class="note">Sin potencial en la ficha: el índice se calcula sobre 60 puntos y se pasa a escala de 100.</p>':''}</div>
     ${potTaller(r)}
     <div class="card"><h2>Consumo mensual (litros RFU)</h2>${S.length?`<svg viewBox="0 0 ${W} ${H+20}" width="100%">${[0,.5,1].map(f=>`<line x1="34" x2="${W}" y1="${H-f*(H-10)}" y2="${H-f*(H-10)}" stroke="#EEF1F5"/><text x="30" y="${H-f*(H-10)+4}" text-anchor="end">${fmt(mx*f,0)}</text>`).join('')}
-      ${S.map((s,i)=>{const h=(+s.litros||0)/mx*(H-10);return `<rect x="${40+i*bw+2}" y="${H-h}" width="${bw-6}" height="${Math.max(h,1)}" rx="3" fill="${i>=S.length-4?c[1]:'#B2CCFF'}"><title>${new Date(s.mes+'T12:00').toLocaleDateString('es-ES',{month:'long',year:'numeric'})}: ${fmt(s.litros,1)} L · ${eur(s.importe)}</title></rect><text x="${40+i*bw+bw/2}" y="${H+14}" text-anchor="middle">${new Date(s.mes+'T12:00').toLocaleDateString('es-ES',{month:'short'})}</text>`}).join('')}</svg>
+      ${S.map((s,i)=>{const h=(+s.litros||0)/mx*(H-10);return `<rect x="${40+i*bw+2}" y="${H-h}" width="${bw-6}" height="${Math.max(h,1)}" rx="3" fill="${i>=S.length-4?c[1]:'#B8C9EC'}"><title>${new Date(s.mes+'T12:00').toLocaleDateString('es-ES',{month:'long',year:'numeric'})}: ${fmt(s.litros,1)} L · ${eur(s.importe)}</title></rect><text x="${40+i*bw+bw/2}" y="${H+14}" text-anchor="middle">${new Date(s.mes+'T12:00').toLocaleDateString('es-ES',{month:'short'})}</text>`}).join('')}</svg>
       <p class="note">En color, los 3 últimos meses cerrados y el mes en curso.</p>`:'<p class="note">Sin consumo registrado.</p>'}</div>
     <div class="card"><h2 style="margin-bottom:4px">Diagnóstico y qué hacer</h2>${R.map(([k,t])=>`<div class="rec"><em class="${k}">${k==='r'?'!':k==='a'?'•':'✓'}</em><span>${t}</span></div>`).join('')||'<p class="note">Sin observaciones.</p>'}</div>
     <div class="flex">${NIVEL_PA>=2?`<a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="planes.html?nuevo=1&taller=${r.taller_id}">+ Crear acción técnica</a>`:''}
