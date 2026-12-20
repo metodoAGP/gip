@@ -133,6 +133,8 @@ const dm=t=>new Date(t).toLocaleDateString('es-ES',{day:'numeric',month:'short'}
 // Mismas fases que el planificador, en el orden del viaje del coche
 const FASES=[['stk','Recepción','En espera'],['des','Desmontaje'],['cha','Chapa'],['pp','Prep. pintura'],['cab','Cabina'],['mon','Montaje'],['ctl','Calidad'],['aca','Acabado']];
 const NOMF=Object.fromEntries(FASES.map(x=>[x[0],x[1]]));
+const LEG={pch:'des',pin:'pp',apr:'val',pie:'des',esp:'des',ecb:'cab'};   // estados antiguos del planificador → actuales
+const fase=c=>{const k=LEG[c.estado]||c.estado;return NOMF[k]?k:'stk'};   // lo que no es una fase de trabajo cuenta como recepción
 const ICON={
   ot:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9z"/><path d="M14 3v6h6M12 12v6M9 15h6"/></svg>',
   plan:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="10" rx="1.5"/><rect x="17" y="4" width="4" height="13" rx="1.5"/></svg>',
@@ -159,9 +161,9 @@ function pintar(D){
   const h=ahora.getHours(),saludo=h<6?'Buenas noches':h<14?'Buenos días':h<21?'Buenas tardes':'Buenas noches';
   const lnk=u=>u+'?t='+encodeURIComponent(T);
   // coches
-  const enTaller=D.cars.filter(c=>!c.entregada),entHoy=D.cars.filter(c=>c.entregada&&iso(new Date(c.entregada))===hoyS);
+  const enTaller=D.cars.filter(c=>!c.entregada&&c.estado!=='entregada'),entHoy=D.cars.filter(c=>c.entregada&&iso(new Date(c.entregada))===hoyS);
   const listos=enTaller.filter(c=>c.listo_entrega),enFase=enTaller.filter(c=>!c.listo_entrega);
-  const porF={};FASES.forEach(x=>porF[x[0]]=enFase.filter(c=>(c.estado||'stk')===x[0]));
+  const porF={};FASES.forEach(x=>porF[x[0]]=enFase.filter(c=>fase(c)===x[0]));
   const trabajo=FASES.slice(1).map(x=>[x[0],porF[x[0]].length]).sort((a,b)=>b[1]-a[1]);
   const cuello=trabajo[0]&&trabajo[0][1]>=2&&trabajo[0][1]>(trabajo[1]?trabajo[1][1]:0)?trabajo[0][0]:null;
   const paraHoy=enTaller.filter(c=>c.fecha_entrega===hoyS),bloq=enTaller.filter(c=>c.bloqueada);
@@ -175,10 +177,10 @@ function pintar(D){
   // avisos
   const riesgo=+D.cfg.dias_riesgo||3,avisos=[];
   bloq.forEach(c=>avisos.push(['#F5333F',`<b>${esc(c.matricula||c.numero||'OT')}</b> bloqueado${c.motivo_bloqueo?' · '+esc(c.motivo_bloqueo):''}`]));
-  enTaller.filter(c=>c.fecha_entrega&&c.fecha_entrega<hoyS).forEach(c=>avisos.push(['#F5333F',`<b>${esc(c.matricula||c.numero)}</b> debía entregarse el ${dm(c.fecha_entrega)} · sigue en ${esc(NOMF[c.estado]||'taller')}`]));
-  paraHoy.filter(c=>!c.listo_entrega).forEach(c=>avisos.push(['#E8890C',`<b>${esc(c.matricula||c.numero)}</b> se entrega hoy y está en ${esc(NOMF[c.estado]||'taller')}`]));
-  enFase.filter(c=>c.estado&&c.estado!=='stk'&&c.estado_desde&&(ahora-new Date(c.estado_desde))/864e5>riesgo)
-    .forEach(c=>avisos.push(['#76787A',`<b>${esc(c.matricula||c.numero)}</b> lleva ${f((ahora-new Date(c.estado_desde))/864e5)} días en ${esc(NOMF[c.estado])}`]));
+  enTaller.filter(c=>c.fecha_entrega&&c.fecha_entrega<hoyS).forEach(c=>avisos.push(['#F5333F',`<b>${esc(c.matricula||c.numero)}</b> debía entregarse el ${dm(c.fecha_entrega)} · sigue en ${esc(NOMF[fase(c)])}`]));
+  paraHoy.filter(c=>!c.listo_entrega).forEach(c=>avisos.push(['#E8890C',`<b>${esc(c.matricula||c.numero)}</b> se entrega hoy y está en ${esc(NOMF[fase(c)])}`]));
+  enFase.filter(c=>fase(c)!=='stk'&&c.estado_desde&&(ahora-new Date(c.estado_desde))/864e5>riesgo)
+    .forEach(c=>avisos.push(['#76787A',`<b>${esc(c.matricula||c.numero)}</b> lleva ${f((ahora-new Date(c.estado_desde))/864e5)} días en ${esc(NOMF[fase(c)])}`]));
 
   const tool=(k,c,tit,dato,url,on,i,nivel)=>`<a class="tool ${on?'':'off'}" style="--c:${c}" href="${lnk(url)}"><kbd>Alt ${i}</kbd><span class="ic">${ICON[k]}</span><b>${tit}</b><span class="dato">${on?dato:'Se activa con el nivel '+nivel}</span></a>`;
   const nivelDe=c=>((info&&info.modulos_nivel&&info.modulos_nivel[c])||{}).nivel||3;
@@ -216,9 +218,9 @@ function pintar(D){
       ${info&&info.coach?'':`<div class="card"><h2>Pintura de hoy <small>${f(D.pes.length)} ${D.pes.length===1?'mezcla':'mezclas'} en la báscula${D.pes[0]?' · última a las '+hm(D.pes[0].fecha):''}</small></h2>
         <div class="pint">${[['color','Color','#00369C'],['barniz','Barniz','#F5333F'],['fondo','Fondo','#76787A']].map(([k,t,c])=>`<div style="--c:${c}"><small>${t}</small><b>${f(L[k],2)} L</b><u style="width:${Math.max(4,L[k]/mxL*100)}%"></u></div>`).join('')}</div>
         <p class="muted" style="margin:10px 0 0;font-size:12px">Litros listos para usar (RFU) pesados hoy en la báscula del taller.</p></div>`}
+      ${tarjetaCoach(D.coach)}
     </div>
     <div class="col">
-      ${tarjetaCoach(D.coach)}
       ${D.conPlan?`<div class="card"><h2>Necesita atención <small>${avisos.length?avisos.length+(avisos.length===1?' aviso':' avisos'):''}</small></h2>
         ${avisos.length?`<ul class="av-l">${avisos.slice(0,8).map(([k,t])=>`<li style="--k:${k}"><i></i><span>${t}</span></li>`).join('')}</ul>${avisos.length>8?`<p class="muted" style="margin:8px 0 0">y ${avisos.length-8} más en el planificador.</p>`:''}`
         :'<div class="ok">✓ Todo en orden: ningún coche bloqueado, atrasado ni parado.</div>'}</div>`:''}
