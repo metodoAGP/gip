@@ -93,6 +93,24 @@ a{color:var(--t-azul)}
 .pint u{display:block;height:5px;border-radius:5px;background:var(--c);margin-top:6px;text-decoration:none;opacity:.85}
 
 .vacio{color:var(--t-gris-txt);font-size:13px;padding:6px 0}
+.coach{border-top:4px solid var(--t-azul)}
+.coach .who{display:flex;align-items:center;gap:12px}
+.coach .who .av{width:44px;height:44px;font-size:15px;background:var(--t-azul)}
+.coach .who .av::after{display:none}
+.coach .est{font-size:11.5px;font-weight:700;border-radius:6px;padding:3px 8px;background:#E7F6EC;color:#05603A}
+.coach .est.pend{background:#FFF4E0;color:#8A5300}
+.coach .acr{margin:8px 0 0;padding-left:18px;font-size:12.5px;color:var(--t-gris-txt)}
+.coach .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.cbtn{border:0;border-radius:9px;padding:8px 13px;font:600 13px var(--t-body);cursor:pointer;background:var(--t-azul);color:#fff;text-decoration:none}
+.cbtn.sec{background:#fff;color:var(--t-azul);border:1px solid var(--t-linea)}.cbtn.rojo{background:var(--t-rojo)}.cbtn.txt{background:none;color:#9B1C1C;padding:8px 4px}
+.prx{font-size:13px;margin-top:6px}.prx.tarde{color:#C4161F;font-weight:600}
+.props{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.props li{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;border:1px solid var(--t-linea);border-radius:10px;padding:7px 10px;background:#FAFBFD;font-size:13px}
+.props small{display:block;color:var(--t-gris-txt);font-size:11.5px}
+.props select{border:1px solid var(--t-linea);border-radius:7px;padding:4px 6px;font:12px var(--t-body)}
+.ep{font-size:11px;font-weight:700;border-radius:6px;padding:2px 7px}
+.ep.pendiente{background:#F2F4F7;color:#686A6C}.ep.en_marcha{background:#E6ECF7;color:#00369C}.ep.hecha{background:#E7F6EC;color:#05603A}.ep.descartada{background:#FDECEC;color:#9B1C1C}
+.est5{display:inline-flex;gap:2px}.est5 button{border:0;background:none;font-size:20px;cursor:pointer;color:#C9CCD1;padding:0 1px}.est5 button.on{color:#E8890C}
 .pie{margin-top:18px;font-size:12px;color:var(--t-gris-txt);text-align:center}
 @media (max-width:1000px){.tool kbd{display:none}.tools,.kpis{grid-template-columns:repeat(2,1fr)}.dos{grid-template-columns:1fr}
   .viaje{grid-template-columns:repeat(9,minmax(74px,1fr));overflow-x:auto;padding-bottom:8px}.viaje::before{display:none}}
@@ -104,6 +122,7 @@ a{color:var(--t-azul)}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="gip-config.js"></script>
 <script src="gip-taller.js"></script>
+<script src="gip-coach.js"></script>
 <script>
 const db=window.gipDB,$=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -125,13 +144,14 @@ async function q(p){const r=await p;if(r.error)throw r.error;return r.data}
 async function cargar(){
   const {T,info}=CTX,mod=(info&&info.modulos)||{},conPlan=(mod.planificador||0)>0;
   const hoy=new Date();hoy.setHours(0,0,0,0);
-  const [cars,ops,fich,cfg,pes]=await Promise.all([
+  const [cars,ops,fich,cfg,pes,coach]=await Promise.all([
     conPlan?q(db.rpc('pl_tablero',{p_taller:T})).catch(()=>[]):[],
     conPlan?q(db.from('pl_operarios').select('id,nombre,seccion,activo').eq('taller_id',T).eq('activo',true).order('nombre')).catch(()=>[]):[],
     conPlan?q(db.from('pl_fichajes').select('operario_id,tipo,momento').eq('taller_id',T).gte('momento',hoy.toISOString()).order('momento')).catch(()=>[]):[],
     conPlan?q(db.from('pl_config').select('dias_riesgo').eq('taller_id',T).maybeSingle()).catch(()=>null):null,
-    q(db.from('pesadas').select('fecha,producto_rfu,litros_rfu,anulada').eq('taller_id',T).gte('fecha',hoy.toISOString()).order('fecha',{ascending:false}).limit(2000)).catch(()=>[])]);
-  pintar({mod,conPlan,cars:cars||[],ops:ops||[],fich:fich||[],cfg:cfg||{},pes:(pes||[]).filter(p=>!p.anulada)});
+    q(db.from('pesadas').select('fecha,producto_rfu,litros_rfu,anulada').eq('taller_id',T).gte('fecha',hoy.toISOString()).order('fecha',{ascending:false}).limit(2000)).catch(()=>[]),
+    q(db.rpc('coach_taller',{p_taller:T})).catch(()=>null)]);
+  pintar({mod,conPlan,cars:cars||[],ops:ops||[],fich:fich||[],cfg:cfg||{},pes:(pes||[]).filter(p=>!p.anulada),coach});
 }
 
 function pintar(D){
@@ -193,11 +213,12 @@ function pintar(D){
         ${gente.length?`<div class="gente">${gente.map(g=>`<div class="p ${g.dentro?'dentro':''}"><span class="av">${esc(g.nombre.split(/\s+/).map(x=>x[0]).slice(0,2).join('').toUpperCase())}</span>
           <div><b>${esc(g.nombre)}</b><small>${g.dentro?'Dentro desde las '+hm(g.u.momento):g.u?'Salió a las '+hm(g.u.momento):'Sin fichar hoy'}${g.seccion?' · '+esc(g.seccion):''}</small></div></div>`).join('')}</div>`
         :`<p class="vacio">Aún no hay personas dadas de alta. Añádelas en <a href="${lnk('fichaje.html')}">Fichajes → Equipo</a>.</p>`}</div>`:''}
-      <div class="card"><h2>Pintura de hoy <small>${f(D.pes.length)} ${D.pes.length===1?'mezcla':'mezclas'} en la báscula${D.pes[0]?' · última a las '+hm(D.pes[0].fecha):''}</small></h2>
+      ${info&&info.coach?'':`<div class="card"><h2>Pintura de hoy <small>${f(D.pes.length)} ${D.pes.length===1?'mezcla':'mezclas'} en la báscula${D.pes[0]?' · última a las '+hm(D.pes[0].fecha):''}</small></h2>
         <div class="pint">${[['color','Color','#00369C'],['barniz','Barniz','#F5333F'],['fondo','Fondo','#76787A']].map(([k,t,c])=>`<div style="--c:${c}"><small>${t}</small><b>${f(L[k],2)} L</b><u style="width:${Math.max(4,L[k]/mxL*100)}%"></u></div>`).join('')}</div>
-        <p class="muted" style="margin:10px 0 0;font-size:12px">Litros listos para usar (RFU) pesados hoy en la báscula del taller.</p></div>
+        <p class="muted" style="margin:10px 0 0;font-size:12px">Litros listos para usar (RFU) pesados hoy en la báscula del taller.</p></div>`}
     </div>
     <div class="col">
+      ${tarjetaCoach(D.coach)}
       ${D.conPlan?`<div class="card"><h2>Necesita atención <small>${avisos.length?avisos.length+(avisos.length===1?' aviso':' avisos'):''}</small></h2>
         ${avisos.length?`<ul class="av-l">${avisos.slice(0,8).map(([k,t])=>`<li style="--k:${k}"><i></i><span>${t}</span></li>`).join('')}</ul>${avisos.length>8?`<p class="muted" style="margin:8px 0 0">y ${avisos.length-8} más en el planificador.</p>`:''}`
         :'<div class="ok">✓ Todo en orden: ningún coche bloqueado, atrasado ni parado.</div>'}</div>`:''}
@@ -205,6 +226,61 @@ function pintar(D){
   </div>
   <p class="pie">GIP Taller · se actualiza solo cada minuto · atajos de teclado: Alt+1 a Alt+5</p>`;
 }
+
+/* ---------- Coach GIP ---------- */
+const fd=d=>d?new Date(d).toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'}):'—';
+const EP={pendiente:'Pendiente',en_marcha:'En marcha',hecha:'Hecha',descartada:'Descartada'};
+let CO=null;
+function tarjetaCoach(C){
+  CO=C;if(!C)return '';
+  const yoCoach=CTX.info&&CTX.info.coach,resp=C.responsable,hoyS=iso(new Date());
+  const vig=C.acuerdos.find(a=>a.estado==='vigente'),sol=C.acuerdos.find(a=>a.estado==='solicitado');
+  const ini=n=>esc(String(n||'?').split(/\s+/).map(x=>x[0]).slice(0,2).join('').toUpperCase());
+  const revs=vig?C.revisiones.filter(r=>r.acuerdo_id===vig.id):[];
+  const proxima=a=>a&&a.proxima_revision?`<div class="prx ${a.proxima_revision<hoyS?'tarde':''}">${a.proxima_revision<hoyS?'⚠ Revisión trimestral atrasada desde el ':'Próxima revisión trimestral antes del '}${fd(a.proxima_revision)}</div>`:'';
+  let h='';
+  if(vig){
+    h=`<div class="who"><span class="av">${ini(vig.coach)}</span><div><b>${esc(vig.coach)}</b><div class="muted" style="font-size:12.5px">Coach GIP · acuerdo en vigor hasta el ${fd(vig.hasta)}</div></div><span class="est" style="margin-left:auto">En vigor</span></div>
+      ${proxima(vig)}
+      ${revs.length?revs.slice(0,2).map((r,k)=>`<div style="margin-top:12px;border-top:1px solid var(--t-linea);padding-top:10px">
+        <b style="font-size:13px">Revisión del ${fd(r.fecha)}</b>${r.procesos?`<div class="muted" style="font-size:12.5px">Procesos: ${esc(r.procesos)}</div>`:''}${r.hallazgos?`<div style="font-size:13px;margin-top:4px">${esc(r.hallazgos)}</div>`:''}
+        ${r.propuestas.length?`<ul class="props">${r.propuestas.map((p,i)=>`<li><div>${esc(p.texto)}<small>${p.responsable?esc(p.responsable)+' · ':''}${p.plazo?'plazo '+fd(p.plazo):'sin plazo'}${p.plazo&&p.plazo<hoyS&&!['hecha','descartada'].includes(p.estado)?' · <b style="color:#C4161F">fuera de plazo</b>':''}</small></div>
+          ${resp||yoCoach?`<select data-prop="${r.id}" data-i="${i}" aria-label="Estado de la propuesta">${Object.entries(EP).map(([k,t])=>`<option value="${k}"${k===p.estado?' selected':''}>${t}</option>`).join('')}</select>`:`<span class="ep ${p.estado}">${EP[p.estado]}</span>`}</li>`).join('')}</ul>`:''}
+        ${k===0&&resp?`<div style="margin-top:8px;font-size:12.5px" class="muted">Valora esta revisión: <span class="est5" data-val="${r.id}">${[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}" class="${r.valoracion>=n?'on':''}" aria-label="${n} de 5">★</button>`).join('')}</span></div>`:r.valoracion?`<div class="muted" style="font-size:12.5px;margin-top:6px">Valoración del taller: ${'★'.repeat(r.valoracion)}${'☆'.repeat(5-r.valoracion)}</div>`:''}
+      </div>`).join(''):`<p class="vacio" style="margin-top:8px">${yoCoach?'Aún no has registrado ninguna revisión.':'Aún no hay revisiones: tu coach registrará la primera este trimestre.'}</p>`}
+      <div class="btns"><button class="cbtn sec" data-ver="${vig.id}">Ver acuerdo firmado</button>
+        ${yoCoach?`<a class="cbtn" href="coach.html">Registrar revisión</a>`:''}${resp||yoCoach?`<button class="cbtn txt" data-fin="${vig.id}">Terminar acuerdo</button>`:''}</div>`;
+  }else if(sol){
+    h=`<div class="who"><span class="av">${ini(sol.coach)}</span><div><b>${esc(sol.coach)}</b><div class="muted" style="font-size:12.5px">Solicitud firmada por ${esc(sol.taller_nombre)} el ${fd(sol.taller_firmado)}</div></div><span class="est pend" style="margin-left:auto">Falta la firma del coach</span></div>
+      <p class="muted" style="font-size:12.5px;margin:8px 0 0">Cuando el coach firme, podrá consultar tu GIP Taller y hará contigo al menos una revisión al trimestre.</p>
+      <div class="btns"><button class="cbtn sec" data-ver="${sol.id}">Ver solicitud</button>${resp?`<button class="cbtn txt" data-fin="${sol.id}">Retirar solicitud</button>`:''}</div>`;
+  }else if(C.coaches.length&&!yoCoach){
+    h=`<p style="margin:0 0 8px;font-size:13px">Un <b>Coach GIP</b> acreditado te acompaña para sacar el máximo partido a GIP y mejorar la gestión de tu taller: revisa tus procesos al menos una vez al trimestre y te propone mejoras con su seguimiento. Solo verá tu GIP Taller si tú lo pides y firmas.</p>
+      ${C.coaches.map(c=>`<div style="border:1px solid var(--t-linea);border-radius:12px;padding:10px 12px;margin-top:8px"><div class="who"><span class="av">${ini(c.nombre)}</span><div><b>${esc(c.nombre)}</b><div class="muted" style="font-size:12.5px">Coach GIP asignado a tu taller</div></div></div>
+        ${c.acreditaciones.length?`<ul class="acr">${c.acreditaciones.slice(0,4).map(a=>`<li>${esc(a.titulo)}${a.enlace?` · <a href="${esc(a.enlace)}" target="_blank" rel="noopener">ver</a>`:''}</li>`).join('')}</ul>`:''}
+        <div class="btns">${resp?`<button class="cbtn rojo" data-pedir="${c.id}">Solicitar este coach</button>`:'<span class="muted" style="font-size:12.5px">El responsable del taller puede solicitar su servicio.</span>'}</div></div>`).join('')}`;
+  }else return '';
+  const ult=C.acuerdos.find(a=>['rechazado','revocado','caducado'].includes(a.estado));
+  if(!vig&&!sol&&ult)h+=`<p class="muted" style="font-size:12px;margin:10px 0 0">Último acuerdo con ${esc(ult.coach)}: ${{rechazado:'rechazado',revocado:'terminado',caducado:'caducado'}[ult.estado]}${ult.fin_motivo?' ('+esc(ult.fin_motivo)+')':''}.</p>`;
+  return `<div class="card coach" id="coachCard"><h2>Coach GIP <small>${yoCoach?'eres el coach de este taller':'asesoramiento en gestión'}</small></h2>${h}</div>`;
+}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-ver],[data-fin],[data-pedir],[data-val] button');if(!b||!document.getElementById('coachCard')?.contains(b))return;
+  const T=CTX.T;
+  if(b.dataset.ver)return GipCoach.verAcuerdo(b.dataset.ver);
+  if(b.dataset.fin){const m=prompt('¿Terminar el acuerdo con el coach? Desde ese momento dejará de ver tu GIP Taller. Escribe el motivo:');if(m===null)return;
+    const r=await db.rpc('coach_revocar',{p_acuerdo:b.dataset.fin,p_motivo:m});if(r.error)return alert(r.error.message);return cargar()}
+  if(b.dataset.pedir){
+    const d=await db.rpc('coach_documento',{p_taller:T,p_coach:b.dataset.pedir});if(d.error)return alert(d.error.message);
+    const c=CO.coaches.find(x=>x.id===b.dataset.pedir);
+    const f=await GipCoach.firmarDocumento({titulo:'Solicitar Coach GIP',sub:'Coach: '+(c?c.nombre:''),documento:d.data,
+      acepto:'He leído el acuerdo. Autorizo al coach a consultar el GIP Taller de mi taller con fines formativos y de asesoramiento, y me comprometo a aplicar los planes de acción acordados en la forma y en los plazos fijados.',boton:'Firmar y enviar la solicitud'});
+    if(!f)return;const r=await db.rpc('coach_solicitar',{p_taller:T,p_coach:b.dataset.pedir,p_nombre:f.nombre,p_firma:f.firma});
+    if(r.error)return alert(r.error.message);alert('Solicitud firmada y enviada. El coach la verá en su página Coach GIP; cuando firme, empezará el asesoramiento.');return cargar()}
+  const v=b.closest('[data-val]');if(v){const r=await db.rpc('coach_revision_valorar',{p_revision:v.dataset.val,p_valor:+b.dataset.n,p_comentario:null});if(r.error)return alert(r.error.message);return cargar()}
+});
+document.addEventListener('change',async e=>{const s=e.target.closest('[data-prop]');if(!s)return;
+  const r=await db.rpc('coach_propuesta',{p_revision:s.dataset.prop,p_i:+s.dataset.i,p_estado:s.value,p_nota:null});if(r.error){alert(r.error.message);return}cargar()});
 
 (async()=>{
   const {data:{session}}=await db.auth.getSession();if(!session){location.replace('index.html');return}

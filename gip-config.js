@@ -7,7 +7,7 @@ window.GIP_ROLES = {
   gestor_zona: 'Gestor de zona SW', tecnico: 'Técnico SW',
   grupo_distribucion: 'Grupo de distribución', distribuidor: 'Distribuidor',
   comercial: 'Comercial distribución', tecnico_distribucion: 'Técnico distribución', grupo_talleres: 'Grupo de talleres',
-  taller: 'Taller', pintor: 'Pintor', operario: 'Operario de taller (chapa o pintura)', gestor_red: 'Gestor de red'
+  taller: 'Taller', pintor: 'Pintor', operario: 'Operario de taller (chapa o pintura)', gestor_red: 'Gestor de red', coach_gip: 'Coach GIP'
 };
 
 // Compromiso de confidencialidad: hay que aceptarlo para usar GIP
