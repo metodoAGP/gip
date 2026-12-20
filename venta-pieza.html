@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GIP · Venta por pieza</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+:root{--bg:#F6F7F9;--line:#E4E7EC;--ink:#404041;--ink2:#686A6C;--navy:#00369C;--ok:#05603A;--okbg:#E7F6EC;--warn:#8A5300;--warnbg:#FFF4E0;--err:#9B1C1C;--errbg:#FDECEC}
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:var(--navy);color:#fff;padding:14px 28px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none}
+.brand b{font-family:'Space Grotesk',sans-serif;font-size:24px}.brand span{font-size:12px;color:#C9D6E3;display:block}
+.who{display:flex;align-items:center;gap:14px;font-size:14px}.who small{display:block;color:#9FB3C8;font-size:12px}
+.hbtn{background:transparent;border:1px solid #3B5878;color:#fff;border-radius:8px;padding:8px 14px;font:500 14px Inter,sans-serif;cursor:pointer;text-decoration:none}
+main{margin:0 auto;padding:26px 24px 60px;display:flex;flex-direction:column;gap:18px}
+h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:600}
+.sub{margin:4px 0 0;color:var(--ink2);font-size:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}
+.card h2{margin:0 0 4px;font-size:16px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.bar label,label.f{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:500;color:#404041}
+input,select,textarea{height:38px;border:1px solid #D0D5DD;border-radius:8px;padding:0 10px;font:14px Inter,sans-serif;background:#fff;color:var(--ink)}
+textarea{height:70px;padding:8px 10px}
+.btn{height:38px;border:0;border-radius:8px;background:var(--navy);color:#fff;font:600 14px Inter,sans-serif;padding:0 16px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.btn.sec{background:#fff;color:var(--navy);border:1px solid #D0D5DD}.btn.sm{height:30px;padding:0 10px;font-size:13px}.btn.peligro{background:#fff;color:var(--err);border:1px solid #F3C5C5}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.tablewrap{overflow:auto;max-height:620px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{position:sticky;top:0;background:#F9FAFB;text-align:left;font-weight:600;color:#404041;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:1}
+td{padding:6px 10px;border-bottom:1px solid #F0F2F5;vertical-align:middle}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tfoot td{font-weight:700;background:#F9FAFB;border-top:1px solid var(--line)}
+.muted{color:var(--ink2)}.note{font-size:12px;color:var(--ink2);margin:0}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;font-size:14px;z-index:60;max-width:90%}
+.toast.err{background:var(--err)}
+.msg{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:16px;font-size:15px}
+.empty{color:var(--ink2);text-align:center;padding:20px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;font:500 14px Inter,sans-serif;color:var(--ink2);cursor:pointer}
+.tabs button.on{color:var(--navy);border-bottom-color:var(--navy);font-weight:600}
+.tabs .n{display:inline-block;min-width:20px;font-size:11px;background:var(--warnbg);color:var(--warn);border-radius:10px;padding:1px 6px;margin-left:4px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px}.kpi b{display:block;font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:600}.kpi span{font-size:12px;color:var(--ink2)}
+.kpi.ok b{color:var(--ok)}.kpi.alerta b{color:var(--err)}.kpi.aviso b{color:var(--warn)}
+.sem{display:inline-block;width:10px;height:10px;border-radius:50%;background:#12B76A;vertical-align:middle}.sem.n{background:#F79009}.sem.r{background:#D92D20}
+.chip{display:inline-block;font-size:11px;font-weight:600;border-radius:6px;padding:2px 8px;background:#E6EDF5;color:var(--navy)}
+.chip.excel{background:#E7F6EC;color:var(--ok)}.chip.gip{background:#E6EDF5;color:var(--navy)}.chip.avi{background:var(--warnbg);color:var(--warn)}
+.est{display:inline-block;font-size:11px;font-weight:600;border-radius:6px;padding:2px 8px;white-space:nowrap}
+.est.borrador{background:#F2F4F7;color:#404041}.est.cerrada{background:#E6EDF5;color:var(--navy)}.est.facturada{background:var(--okbg);color:var(--ok)}
+.aviso{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:10px 12px;font-size:13px;margin-top:10px}
+.flex{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.liqs{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px}
+.liq .tot{display:grid;grid-template-columns:auto auto;gap:4px 24px;justify-content:end;font-size:14px;margin:12px 0}.liq .tot .n{text-align:right;font-variant-numeric:tabular-nums}
+.liq .tot .g{font-weight:700;font-size:16px;border-top:1px solid var(--line);padding-top:4px}
+.drop{border:2px dashed #C9D3E0;border-radius:12px;padding:16px;text-align:center;background:#FAFBFD}
+.drop.sobre{border-color:var(--navy);background:#EEF3FB}
+dialog{border:0;border-radius:16px;padding:0;width:min(640px,94vw);box-shadow:0 20px 60px rgba(16,24,40,.25)}
+dialog::backdrop{background:rgba(16,24,40,.45)}
+.dlg{padding:20px 22px;display:flex;flex-direction:column;gap:12px}
+.dlg h2{margin:0;font-family:'Space Grotesk',sans-serif;font-size:20px}
+.campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.campos label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:500}
+.campos input,.campos select{width:100%}
+.check{display:flex;gap:8px;align-items:flex-start;font-size:13px}.check input{height:auto;margin-top:3px}
+canvas{max-height:260px}
+@media(max-width:700px){main{padding:18px 12px 50px}header{padding:12px 14px}}
+</style>
+<link rel="stylesheet" href="gip-tema.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="panel.html"><img src="favicon.svg" width="40" height="40" alt=""><div><b>GIP</b><span>Gestión Integral Pintura</span></div></a>
+  <div class="who"><div id="yo"></div><a class="hbtn" href="panel.html">Mi panel</a><button class="hbtn" id="salir">Salir</button></div>
+</header>
+<main>
+  <div><h1>Venta por pieza</h1><p class="sub">Precio fijo por pieza pintada. El distribuidor entrega el producto a 0 € y se le reembolsa a su tarifa neta. GIP cruza piezas, pesadas y entregas.</p></div>
+  <p id="carga" class="muted">Cargando…</p>
+  <div class="msg" id="sinacceso" hidden>No tienes contratos de venta por pieza.</div>
+  <div id="app" hidden style="display:flex;flex-direction:column;gap:18px">
+    <div class="card"><div class="bar">
+      <label>Contrato<select id="fcon" style="min-width:240px"></select></label>
+      <label>Mes<input type="month" id="fmes"></label>
+      <span style="flex:1"></span>
+      <button class="btn sec" id="bedit" hidden>Editar contrato</button>
+      <button class="btn" id="bnuevo" hidden>+ Nuevo contrato</button>
+    </div><p class="note" id="fcab" style="margin-top:10px"></p></div>
+    <div class="kpis" id="kpis"></div>
+    <nav class="tabs" id="tabs"></nav>
+    <div id="vista" style="display:flex;flex-direction:column;gap:18px"></div>
+  </div>
+</main>
+
+<dialog id="dlg"><form method="dialog" class="dlg" id="fcontrato">
+  <h2 id="dtit">Contrato de venta por pieza</h2>
+  <div class="campos">
+    <label style="grid-column:1/-1">Nombre del contrato<input id="c_nombre" required placeholder="Ej.: KOGARASHI"></label>
+    <label>Cliente<select id="c_tipo"><option value="g">Grupo de talleres</option><option value="t">Un taller</option></select></label>
+    <label id="l_grupo">Grupo de talleres<select id="c_grupo"></select></label>
+    <label id="l_taller" hidden>Taller<select id="c_taller"></select></label>
+    <label>Distribuidor que entrega el producto<select id="c_dist"></select></label>
+    <label>Precio por pieza (€, sin IVA)<input id="c_precio" inputmode="decimal" required></label>
+    <label>IVA %<input id="c_iva" inputmode="decimal" value="21"></label>
+    <label>Origen de las piezas<select id="c_origen"><option value="excel">Excel del cliente</option><option value="gip">Generador OT de GIP</option><option value="mixto">Los dos (manda GIP)</option></select></label>
+    <label>Margen mínimo por pieza (€)<input id="c_margen" inputmode="decimal" placeholder="Opcional: avisa si baja"></label>
+    <label>Desde<input type="date" id="c_desde"></label>
+    <label>Hasta<input type="date" id="c_hasta"></label>
+  </div>
+  <label class="check"><input type="checkbox" id="c_sub"><span>Con el Generador OT, las <b>subpiezas</b> (molduras, llantas, espejos) cuentan como pieza, por unidad</span></label>
+  <label class="check"><input type="checkbox" id="c_adi"><span>Con el Generador OT, cada <b>trabajo adicional</b> cuenta como una pieza</span></label>
+  <label class="check"><input type="checkbox" id="c_activo" checked><span>Contrato activo</span></label>
+  <label class="f">Notas internas<textarea id="c_notas"></textarea></label>
+  <p class="note">Mientras el contrato esté vigente, estos talleres se facturan por pieza: no les generes liquidaciones por consumo.</p>
+  <div class="flex" style="justify-content:flex-end"><button class="btn sec" value="cancel" formnovalidate>Cancelar</button><button class="btn" id="c_guardar" value="ok">Guardar</button></div>
+</form></dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="gip-config.js"></script>
+<script>
+const $=id=>document.getElementById(id), db=window.gipDB;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(n,d=2)=>n==null||n===''?'—':Number(n).toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d});
+const eur=n=>n==null?'—':fmt(n,2)+' €';
+const ent=n=>n==null?'—':Number(n).toLocaleString('es-ES',{maximumFractionDigits:2});
+const num=t=>{if(t==null||String(t).trim()==='')return null;if(typeof t==='number')return t;const x=parseFloat(String(t).trim().replace(/\s/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.'));return isNaN(x)?null:x};
+const fdate=d=>d?new Date(String(d).length<=10?d+'T12:00':d).toLocaleDateString('es-ES'):'—';
+const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const nomMes=m=>{const [y,mm]=String(m).slice(0,7).split('-');return MESES[+mm-1]+' '+y};
+function toast(t,err){const d=document.createElement('div');d.className='toast'+(err?' err':'');d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),err?7000:3200)}
+function cargarJS(url,test){if(test())return Promise.resolve();return new Promise((ok,ko)=>{const x=document.createElement('script');x.src=url;x.onload=ok;x.onerror=()=>ko(new Error('No se ha podido cargar '+url.split('/').slice(-1)[0]));document.head.appendChild(x)})}
+$('salir').onclick=async()=>{await db.auth.signOut();location.replace('index.html')};
+const ORIGEN={excel:'Excel del cliente',gip:'Generador OT de GIP',mixto:'Excel y Generador OT (manda GIP)'};
+const ESTADO={borrador:'Borrador',cerrada:'Cerrada',facturada:'Facturada'};
+const TIPOENT={deposito:'Depósito',reposicion:'Reposición',pedido:'Pedido',devolucion:'Devolución'};
+
+let CON=[],C=null,D=null,tab='piezas',PUEDO=false,EVOL=null;
+const rol=()=>D?D.rol:null, esMarca=()=>['gestor','marca'].includes(rol()), gestor=()=>rol()==='gestor';
+const sede=id=>((D&&D.talleres)||[]).find(t=>t.id===id)?.nombre||'—';
+
+/* ---------- arranque ---------- */
+(async()=>{
+  const ses=await db.auth.getSession();if(!ses.data.session){location.replace('index.html');return}
+  const [{data:lista,error},{data:puedo}]=await Promise.all([db.rpc('vp_contratos'),db.rpc('vp_puedo_crear')]);
+  $('carga').hidden=true;
+  if(error){$('sinacceso').hidden=false;$('sinacceso').textContent='No se ha podido cargar: '+error.message;return}
+  CON=lista||[];PUEDO=!!puedo;
+  if(!CON.length&&!PUEDO){$('sinacceso').hidden=false;return}
+  $('app').hidden=false;$('bnuevo').hidden=!PUEDO;
+  const d=new Date();d.setMonth(d.getMonth()-1);$('fmes').value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+  const q=new URLSearchParams(location.search);
+  pintarContratos(q.get('c'));
+  if(q.get('mes'))$('fmes').value=q.get('mes');
+  $('fcon').onchange=()=>{EVOL=null;cargar()};$('fmes').onchange=cargar;
+  $('bnuevo').onclick=()=>formContrato(null);$('bedit').onclick=()=>formContrato(C);
+  cargar();
+})();
+
+function pintarContratos(sel){
+  $('fcon').innerHTML=CON.length?CON.map(c=>`<option value="${c.id}">${esc(c.nombre)}${c.activo?'':' (inactivo)'}</option>`).join(''):'<option value="">— Sin contratos: crea el primero —</option>';
+  if(sel&&CON.some(c=>c.id===sel))$('fcon').value=sel;
+}
+
+async function cargar(){
+  C=CON.find(c=>c.id===$('fcon').value)||null;
+  $('bedit').hidden=!(C&&C.rol==='gestor');
+  if(!C){$('kpis').innerHTML='';$('tabs').innerHTML='';$('vista').innerHTML='<div class="card empty">Crea un contrato con «+ Nuevo contrato» para empezar.</div>';$('fcab').textContent='';return}
+  $('vista').innerHTML='<div class="card empty">Cargando…</div>';
+  const {data,error}=await db.rpc('vp_mes',{c:C.id,m:$('fmes').value+'-01'});
+  if(error){$('vista').innerHTML=`<div class="msg">${esc(error.message)}</div>`;return}
+  D=data;
+  if(!['piezas','reembolso','rentabilidad','liquidaciones'].includes(tab)||!tabsVisibles().some(t=>t[0]===tab))tab=tabsVisibles()[0][0];
+  const k=D.contrato;
+  $('fcab').innerHTML=[`Cliente: <b>${esc(C.cliente||'')}</b> (${(D.talleres||[]).length} sede${(D.talleres||[]).length===1?'':'s'})`,
+    k.precio_pieza!=null?`Precio: <b>${eur(k.precio_pieza)}</b> por pieza + ${fmt(k.iva_pct,0)} % IVA`:'',
+    `Distribuidor: <b>${esc(k.distribuidor||'')}</b>`, esMarca()||rol()==='cliente'?`Piezas: ${ORIGEN[k.origen]}`:''].filter(Boolean).join(' · ');
+  pintar();
+}
+function tabsVisibles(){const r=rol(),t=[];
+  if(r!=='distribuidor')t.push(['piezas','Piezas del mes']);
+  if(r!=='cliente')t.push(['reembolso','Reembolso al distribuidor']);
+  if(esMarca())t.push(['rentabilidad','Rentabilidad']);
+  t.push(['liquidaciones','Liquidaciones']);return t}
+function pintar(){
+  const T=D.totales,r=rol(),k=D.contrato;
+  const sinPes=(D.filas||[]).filter(f=>!f.n_pesadas).length,fuga=(D.fuga||[]).length;
+  const mp=T.margen_pieza, bajo=mp!=null&&k.margen_min_pieza!=null&&mp<k.margen_min_pieza;
+  const K=[];
+  if(r!=='distribuidor')K.push(['',ent(T.piezas),`Piezas en ${T.ors} OR`]);
+  if(T.venta!=null)K.push(['',eur(T.venta),'Venta (sin IVA)']);
+  if(T.reembolso!=null)K.push(['',eur(T.reembolso),`Reembolso · ${fmt(T.litros_entregados,1)} L entregados`]);
+  if(T.margen!=null)K.push([T.margen<0||bajo?'alerta':'ok',eur(T.margen),'Margen del mes']);
+  if(mp!=null)K.push([bajo?'alerta':'',eur(mp),'Margen por pieza'+(k.margen_min_pieza!=null?` (mín. ${eur(k.margen_min_pieza)})`:'')]);
+  if(esMarca())K.push([sinPes+fuga?'aviso':'',String(sinPes+fuga),'Avisos por revisar']);
+  $('kpis').innerHTML=K.map(([c,b,s])=>`<div class="kpi ${c}"><b>${b}</b><span>${s}</span></div>`).join('');
+  $('tabs').innerHTML=tabsVisibles().map(([kk,t])=>{const n=kk==='piezas'&&esMarca()?sinPes+fuga:kk==='reembolso'?(T.entregas_sin_precio||0):0;
+    return `<button data-k="${kk}" class="${kk===tab?'on':''}">${t}${n?` <span class="n">${n}</span>`:''}</button>`}).join('');
+  $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{tab=b.dataset.k;pintar()});
+  ({piezas:vPiezas,reembolso:vReembolso,rentabilidad:vRentabilidad,liquidaciones:vLiquidaciones})[tab]();
+}
+
+/* ---------- PIEZAS ---------- */
+function vPiezas(){
+  const k=D.contrato,F=D.filas||[],m=esMarca(),pp=k.precio_pieza,cerrada=(D.liquidaciones||[]).some(l=>l.tipo==='venta'&&l.estado!=='borrador');
+  const subir=gestor()&&k.origen!=='gip';
+  let h='';
+  if(subir)h+=`<div class="card"><h2>Excel de piezas de ${nomMes(D.mes)}</h2>
+    <p class="note">Columnas que GIP reconoce: <b>ID ENCARGO</b> (matrícula u OR) y <b>PIEZAS PINTADAS</b>. Si vienen, también guarda las horas de chapa facturadas e invertidas. Al subirlo se sustituyen las piezas de Excel de este mes.</p>
+    ${cerrada?'<p class="aviso">La venta de este mes ya está cerrada. Para cambiar las piezas, reábrela o anúlala en Liquidaciones.</p>':
+    `<div class="drop" id="drop" style="margin-top:10px"><p style="margin:0 0 8px">Arrastra aquí el Excel o</p><label class="btn sec" style="cursor:pointer">Elegir archivo<input type="file" id="xfile" accept=".xlsx" hidden></label></div><div id="xprev"></div>`}</div>`;
+  if(k.origen!=='excel')h+=`<div class="card"><p class="note" style="margin:0">Las piezas del <b>Generador OT</b> se cuentan solas: OT entregadas en ${nomMes(D.mes)} en el planificador${k.origen==='mixto'?'. Si una OR viene también en el Excel, manda la del Generador OT y se marca para revisarla':''}.</p></div>`;
+  const filas=[...F].sort((a,b)=>((!a.n_pesadas||a.piezas_excel!=null)?0:1)-((!b.n_pesadas||b.piezas_excel!=null)?0:1)||a.encargo.localeCompare(b.encargo)).map(f=>{const s=!f.n_pesadas?'n':f.piezas_excel!=null?'n':'';const marg=m&&pp!=null?f.piezas*pp-(f.coste||0):null;
+    return `<tr><td><span class="sem ${s}" title="${!f.n_pesadas?'Sin pesadas con esta matrícula u OR':f.piezas_excel!=null?'Diferencia entre Excel y Generador OT':'Correcto'}"></span></td>
+      <td><b>${esc(f.encargo)}</b>${f.original&&f.original.replace(/\s/g,'').toUpperCase()!==f.encargo?`<div class="note">${esc(f.original)}</div>`:''}</td>
+      <td><span class="chip ${f.origen}">${f.origen==='gip'?'GIP':'Excel'}</span>${f.piezas_excel!=null?` <span class="chip avi">Excel: ${ent(f.piezas_excel)}</span>`:''}</td>
+      <td>${esc(sede(f.taller_id))}</td><td class="n">${ent(f.piezas)}</td>${pp!=null?`<td class="n">${eur(f.piezas*pp)}</td>`:''}
+      <td class="n">${f.n_pesadas||'<span class="chip avi">Sin pesadas</span>'}</td><td class="n">${f.n_pesadas?fmt(f.litros,2):'—'}</td>
+      ${m?`<td class="n">${f.n_pesadas?eur(f.coste)+(f.sin_precio?' <span class="chip avi" title="Algún producto sin precio en la tarifa neta">*</span>':''):'—'}</td><td class="n" style="color:${marg!=null&&marg<0?'var(--err)':'inherit'}">${f.n_pesadas?eur(marg):'—'}</td>`:''}</tr>`}).join('');
+  const T=D.totales;
+  h+=`<div class="card"><div class="flex" style="justify-content:space-between"><div><h2>Piezas por OR · ${nomMes(D.mes)}</h2>
+    <p class="note">Se cruzan con las pesadas del mes y del anterior por matrícula u OR («6643MFZ ALCALA» = 6643MFZ). Sede según dónde se pesó.${m?' Coste y margen por OR: lo pesado a la tarifa neta del distribuidor (orientativo; el reembolso real va por entregas).':''}</p></div>
+    ${F.length?'<button class="btn sec sm" id="xls">Descargar Excel</button>':''}</div>
+    <div class="tablewrap" style="margin-top:10px"><table><thead><tr><th></th><th>OR / matrícula</th><th>Origen</th><th>Sede</th><th class="n">Piezas</th>${pp!=null?'<th class="n">Venta</th>':''}<th class="n">Pesadas</th><th class="n">Litros</th>${m?'<th class="n">Coste producto</th><th class="n">Margen OR</th>':''}</tr></thead>
+    <tbody>${filas||`<tr><td colspan="10" class="empty">Sin piezas en ${nomMes(D.mes)}${subir&&!cerrada?': sube el Excel del cliente':''}.</td></tr>`}</tbody>
+    ${F.length?`<tfoot><tr><td></td><td>${F.length} OR</td><td></td><td></td><td class="n">${ent(T.piezas)}</td>${pp!=null?`<td class="n">${eur(T.venta)}</td>`:''}<td></td><td class="n">${fmt(T.litros_pesados,2)}</td>${m?`<td class="n">${eur(T.coste_pesado)}</td><td class="n">${T.venta!=null?eur(T.venta-T.coste_pesado):''}</td>`:''}</tr></tfoot>`:''}</table></div></div>`;
+  if(m&&(D.fuga||[]).length)h+=`<div class="card"><h2>Pintura pesada sin piezas facturadas <span class="chip avi">${D.fuga.length}</span></h2>
+    <p class="note">Pesadas de ${nomMes(D.mes)} con una matrícula u OR que no está en las piezas de este mes ni del anterior. Puede ser trabajo que no se ha facturado, una matrícula mal escrita en la báscula o una OR que se facturará el mes que viene.</p>
+    <div class="tablewrap" style="margin-top:10px;max-height:320px"><table><thead><tr><th>OR / matrícula en la báscula</th><th>Sede</th><th class="n">Pesadas</th><th>Primera</th><th>Última</th></tr></thead><tbody>
+    ${D.fuga.map(f=>`<tr><td><b>${esc(f.encargo)}</b></td><td>${esc(sede(f.taller_id))}</td><td class="n">${f.n_pesadas}</td><td>${fdate(f.primera)}</td><td>${fdate(f.ultima)}</td></tr>`).join('')}</tbody></table></div></div>`;
+  $('vista').innerHTML=h;
+  if($('xls'))$('xls').onclick=excelPiezas;
+  if($('xfile')){$('xfile').onchange=()=>leerExcel($('xfile').files[0]);const dr=$('drop');
+    dr.ondragover=e=>{e.preventDefault();dr.classList.add('sobre')};dr.ondragleave=()=>dr.classList.remove('sobre');
+    dr.ondrop=e=>{e.preventDefault();dr.classList.remove('sobre');if(e.dataTransfer.files[0])leerExcel(e.dataTransfer.files[0])}}
+}
+
+let _exceljs=null;
+function cargarExcelJS(){if(window.ExcelJS)return Promise.resolve();if(_exceljs)return _exceljs;
+  _exceljs=cargarJS('https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js',()=>window.ExcelJS);return _exceljs}
+const normCab=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
+async function leerExcel(f){
+  if(!f)return;$('xprev').innerHTML='<p class="muted">Leyendo el Excel…</p>';
+  try{await cargarExcelJS();const wb=new ExcelJS.Workbook();await wb.xlsx.load(await f.arrayBuffer());
+    const val=c=>{let v=c.value;if(v&&typeof v==='object'){if(v instanceof Date)return v;if('result' in v)v=v.result;else if(v.richText)v=v.richText.map(x=>x.text).join('');else if('text' in v)v=v.text}return v};
+    let filas=null,hoja='';
+    for(const ws of wb.worksheets){let cab=null,col={};
+      ws.eachRow((row,i)=>{if(filas&&hoja!==ws.name)return;const v=[];row.eachCell({includeEmpty:true},(c,j)=>v[j]=val(c));
+        if(!cab){const n=v.map(normCab);const ie=n.findIndex(x=>/ENCARGO|MATRICULA|^OR\b|ORDEN/.test(x||'')),ip=n.findIndex(x=>/PIEZA/.test(x||''));
+          if(ie>0&&ip>0){cab=i;col={e:ie,p:ip,hf:n.findIndex(x=>/FACTURAD/.test(x||'')),hi:n.findIndex(x=>/INVERTID/.test(x||''))};filas=[];hoja=ws.name}return}
+        const e=v[col.e];if(e==null||String(e).trim()==='')return;
+        filas.push({encargo:String(e).trim(),piezas:num(v[col.p]),h_chapa_facturadas:col.hf>0?num(v[col.hf]):null,h_chapa_invertidas:col.hi>0?num(v[col.hi]):null})});
+      if(filas)break}
+    if(!filas){$('xprev').innerHTML='<p class="aviso">No encuentro las columnas. La primera fila tiene que tener «ID ENCARGO» (o «Matrícula» / «OR») y «PIEZAS PINTADAS».</p>';return}
+    const mal=filas.filter(x=>x.piezas==null||x.piezas<0),ok=filas.filter(x=>x.piezas!=null&&x.piezas>=0);
+    const rep=ok.length-new Set(ok.map(x=>x.encargo.replace(/[^A-Za-z0-9]/g,'').toUpperCase())).size;
+    const tot=ok.reduce((a,x)=>a+x.piezas,0);
+    $('xprev').innerHTML=`<div class="aviso" style="background:#EEF3FB;color:var(--navy)"><b>${esc(f.name)}</b> · hoja «${esc(hoja)}»: <b>${ok.length} OR</b> con <b>${ent(tot)} piezas</b>${D.contrato.precio_pieza!=null?` = ${eur(tot*D.contrato.precio_pieza)}`:''}.
+      ${mal.length?`<br>${mal.length} fila${mal.length>1?'s':''} sin nº de piezas válido no se guardará${mal.length>1?'n':''}: ${mal.slice(0,6).map(x=>esc(x.encargo)).join(', ')}${mal.length>6?'…':''}`:''}
+      ${rep?`<br>Hay ${rep} OR repetida${rep>1?'s':''}: se suman sus piezas.`:''}</div>
+      <div class="flex" style="margin-top:10px"><button class="btn" id="xok">Guardar como piezas de ${nomMes(D.mes)}</button><button class="btn sec" id="xno">Cancelar</button></div>`;
+    $('xno').onclick=()=>{$('xprev').innerHTML=''};
+    $('xok').onclick=async()=>{$('xok').disabled=true;const {data,error}=await db.rpc('vp_piezas_subir',{c:C.id,m:D.mes,filas:ok,archivo:f.name});
+      if(error){toast(error.message,true);$('xok').disabled=false;return}toast(`Guardadas ${data.ors} OR de ${nomMes(D.mes)}`);cargar()};
+  }catch(e){$('xprev').innerHTML=`<p class="aviso">No se ha podido leer el archivo: ${esc(e.message)}</p>`}
+}
+
+async function excelPiezas(){
+  try{await cargarExcelJS()}catch(e){toast(e.message,true);return}
+  const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Piezas'),m=esMarca(),pp=D.contrato.precio_pieza;
+  const cols=[['OR / matrícula',16],['Origen',10],['Sede',30],['Piezas',10]];if(pp!=null)cols.push(['Venta €',12]);cols.push(['Pesadas',10],['Litros',10]);if(m)cols.push(['Coste producto €',16],['Margen OR €',14]);
+  ws.columns=cols.map(([h,w])=>({header:h,width:w}));ws.getRow(1).font={bold:true};
+  (D.filas||[]).forEach(f=>{const r=[f.encargo,f.origen==='gip'?'GIP':'Excel',sede(f.taller_id),+f.piezas];if(pp!=null)r.push(+(f.piezas*pp).toFixed(2));r.push(f.n_pesadas,+f.litros);if(m)r.push(+(f.coste||0),+(f.piezas*pp-(f.coste||0)).toFixed(2));ws.addRow(r)});
+  const buf=await wb.xlsx.writeBuffer();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf]));a.download=`Piezas ${C.nombre} ${D.mes.slice(0,7)}.xlsx`;a.click();
+}
+
+/* ---------- REEMBOLSO ---------- */
+function vReembolso(){
+  const E=D.entregas||[],T=D.totales;
+  $('vista').innerHTML=`<div class="card"><h2>Producto entregado a 0 € en ${nomMes(D.mes)}</h2>
+    <p class="note">Entregas recibidas del distribuidor en las sedes del contrato (módulo Stock e inventario), valoradas a su tarifa neta. Las devoluciones restan; las entregas pendientes de recibir y los ajustes no cuentan.</p>
+    ${T.entregas_sin_precio?`<p class="aviso">${T.entregas_sin_precio} línea${T.entregas_sin_precio>1?'s':''} sin precio en la tarifa neta del distribuidor. Complétala en Tarifas antes de liquidar el reembolso.</p>`:''}
+    <div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Fecha</th><th>Albarán</th><th>Tipo</th><th>Sede</th><th>Código</th><th>Artículo</th><th class="n">Litros</th><th class="n">€/litro neto</th><th class="n">Importe</th></tr></thead>
+    <tbody>${E.map(e=>`<tr><td>${fdate(e.fecha)}</td><td>${esc(e.numero||'')}</td><td>${TIPOENT[e.tipo]||e.tipo}</td><td>${esc(sede(e.taller_id))}</td><td>${esc(e.codigo)}</td><td>${esc(e.articulo||'')}</td>
+      <td class="n">${fmt(e.litros,3)}</td><td class="n">${e.precio!=null?fmt(e.precio,2):'<span class="chip avi">sin precio</span>'}</td><td class="n">${eur(e.importe)}</td></tr>`).join('')||
+      `<tr><td colspan="9" class="empty">No hay entregas registradas en ${nomMes(D.mes)}. Si el distribuidor ha entregado producto, tiene que registrarlo en Stock e inventario.</td></tr>`}</tbody>
+    ${E.length?`<tfoot><tr><td colspan="6">Total</td><td class="n">${fmt(T.litros_entregados,3)}</td><td></td><td class="n">${eur(T.reembolso)}</td></tr></tfoot>`:''}</table></div></div>
+    ${esMarca()&&T.litros_pesados!=null&&T.litros_entregados>0?`<div class="card"><h2>Entregado frente a pesado</h2><p class="note" style="font-size:14px">Entregado: <b>${fmt(T.litros_entregados,1)} L</b> · Pesado en las básculas: <b>${fmt(T.litros_pesados,1)} L</b>
+      (${fmt(T.litros_entregados/Math.max(T.litros_pesados,0.001)*100,0)} %). ${T.litros_entregados>T.litros_pesados*1.3?'<span class="chip avi">Se entrega bastante más de lo que se pesa: revisa el stock del taller</span>':''}</p>
+      <p class="note">Lo pesado incluye solo lo que pasa por la báscula; diluyentes, aparejos y otros productos pueden no pesarse.</p></div>`:''}`;
+}
+
+/* ---------- RENTABILIDAD ---------- */
+async function vRentabilidad(){
+  const T=D.totales,k=D.contrato;
+  $('vista').innerHTML=`<div class="card"><h2>Rentabilidad de ${nomMes(D.mes)}</h2>
+    <div class="liq"><div class="tot" style="justify-content:start;grid-template-columns:minmax(0,420px) auto"><span>Venta: ${ent(T.piezas)} piezas × ${eur(k.precio_pieza)}</span><span class="n">${eur(T.venta)}</span>
+    <span>− Reembolso al distribuidor (${fmt(T.litros_entregados,1)} L entregados)</span><span class="n">${eur(T.reembolso)}</span>
+    <span class="g">Margen del mes</span><span class="n g" style="color:${T.margen<0?'var(--err)':'var(--ok)'}">${eur(T.margen)}</span>
+    <span>Margen por pieza</span><span class="n">${eur(T.margen_pieza)}</span>
+    <span>Litros pesados por pieza</span><span class="n">${T.piezas?fmt(T.litros_pesados/T.piezas,3)+' L':'—'}</span>
+    <span>Coste de producto pesado por pieza</span><span class="n">${T.piezas?eur(T.coste_pesado/T.piezas):'—'}</span></div></div>
+    ${k.margen_min_pieza!=null&&T.margen_pieza!=null&&T.margen_pieza<k.margen_min_pieza?`<p class="aviso">El margen por pieza (${eur(T.margen_pieza)}) está por debajo del mínimo del contrato (${eur(k.margen_min_pieza)}).</p>`:''}</div>
+    <div class="card"><h2>Evolución mensual</h2><p class="note">Últimos 12 meses desde el inicio del contrato.</p><div id="evo" style="margin-top:10px"><p class="muted">Calculando…</p></div></div>`;
+  if(!EVOL){const {data,error}=await db.rpc('vp_evolucion',{c:C.id,p_meses:12});if(error){$('evo').innerHTML=`<p class="aviso">${esc(error.message)}</p>`;return}EVOL=data||[]}
+  if(!$('evo'))return;
+  const ev=EVOL.map(e=>({...e,margen:(e.venta||0)-(e.reembolso||0)}));
+  $('evo').innerHTML=`<canvas id="graf"></canvas><div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>Mes</th><th class="n">Piezas</th><th class="n">Venta</th><th class="n">Reembolso</th><th class="n">Margen</th><th class="n">Margen por pieza</th></tr></thead><tbody>
+    ${ev.map(e=>`<tr><td>${nomMes(e.mes)}</td><td class="n">${ent(e.piezas)}</td><td class="n">${eur(e.venta)}</td><td class="n">${eur(e.reembolso)}</td><td class="n">${eur(e.margen)}</td><td class="n">${e.piezas?eur(e.margen/e.piezas):'—'}</td></tr>`).join('')}</tbody></table></div>`;
+  try{await cargarJS('https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js',()=>window.Chart);
+    new Chart($('graf'),{type:'bar',data:{labels:ev.map(e=>nomMes(e.mes)),datasets:[
+      {label:'Venta',data:ev.map(e=>e.venta||0),backgroundColor:'#00369C',borderRadius:4,maxBarThickness:46},
+      {label:'Reembolso',data:ev.map(e=>e.reembolso||0),backgroundColor:'#76787A',borderRadius:4,maxBarThickness:46},
+      {label:'Margen',data:ev.map(e=>e.margen),type:'line',borderColor:'#F5333F',backgroundColor:'#F5333F',tension:.3}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${eur(c.parsed.y)}`}}},scales:{y:{ticks:{callback:v=>fmt(v,0)+' €'}}}}});
+    $('graf').parentElement.style.height='auto';$('graf').style.height='260px';
+  }catch(e){}
+}
+
+/* ---------- LIQUIDACIONES ---------- */
+function vLiquidaciones(){
+  const r=rol(),tipos=r==='distribuidor'?['reembolso']:r==='cliente'?['venta']:['venta','reembolso'];
+  const L=D.liquidaciones||[];
+  $('vista').innerHTML=`<div class="liqs">${tipos.map(t=>{const l=L.find(x=>x.tipo===t);
+    const base=t==='venta'?D.totales.venta:D.totales.reembolso;
+    return `<div class="card liq"><div class="flex" style="justify-content:space-between"><h2>${t==='venta'?'Factura al cliente':'Reembolso al distribuidor'}</h2>${l?`<span class="est ${l.estado}">${ESTADO[l.estado]}</span>`:'<span class="est borrador">Sin generar</span>'}</div>
+      <p class="note">${t==='venta'?`Emite la marca a ${esc(C.cliente||'')}: piezas × precio + IVA.`:`A ${esc(D.contrato.distribuidor||'')}: producto entregado a 0 € × su tarifa neta + IVA.`}</p>
+      ${l?`<p class="note" style="margin-top:6px">Nº <b>${esc(l.numero)}</b>${l.factura_numero?` · Factura <b>${esc(l.factura_numero)}</b>`:''}</p><div class="tot"><span class="g">Total con IVA</span><span class="n g">${eur(l.total)}</span></div>`
+         :`<div class="tot"><span>Base del mes (vista previa)</span><span class="n">${eur(base)}</span></div>`}
+      <div class="flex">${botonesLiq(t,l)}</div></div>`}).join('')}</div>
+    ${gestor()?'<p class="note">Genera el borrador cuando el mes esté completo. Mientras esté en borrador puedes regenerarlo si cambian las piezas o las entregas. Al cerrarlo queda fijo; al facturarlo se guarda el nº de factura.</p>':''}`;
+  $('vista').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>accionLiq(b.dataset.t,b.dataset.a,b.dataset.id));
+}
+function botonesLiq(t,l){const g=gestor(),B=(a,txt,cls='sec')=>`<button class="btn sm ${cls}" data-t="${t}" data-a="${a}" data-id="${l?l.id:''}">${txt}</button>`;
+  if(!l)return g?B('generar','Generar borrador',''):'<span class="note">Pendiente de liquidar.</span>';
+  const o=[B('pdf','PDF')];
+  if(g&&l.estado==='borrador')o.unshift(B('generar','Actualizar'),B('cerrar','Cerrar',''));
+  if(g&&l.estado==='cerrada')o.unshift(B('facturar','Marcar facturada',''),B('reabrir','Reabrir'));
+  if(g&&l.estado!=='facturada')o.push(B('anular','Anular','peligro'));
+  return o.join('')}
+async function accionLiq(t,a,id){
+  let res;
+  if(a==='pdf'){pdfLiq(id);return}
+  if(a==='generar')res=await db.rpc('vp_liquidar',{c:C.id,m:D.mes,p_tipo:t});
+  else if(a==='facturar'){const n=prompt('Número de factura emitida');if(!n)return;res=await db.rpc('vp_liq_accion',{p_id:id,p_accion:'facturar',p_factura:n,p_fecha:null})}
+  else if(a==='anular'){if(!confirm('¿Anular esta liquidación? Podrás generar otra para el mismo mes.'))return;res=await db.rpc('vp_liq_accion',{p_id:id,p_accion:'anular'})}
+  else res=await db.rpc('vp_liq_accion',{p_id:id,p_accion:a});
+  if(res.error){toast(res.error.message,true);return}
+  toast({generar:'Borrador generado',cerrar:'Liquidación cerrada',reabrir:'Vuelve a borrador',facturar:'Marcada como facturada',anular:'Liquidación anulada'}[a]||'Hecho');
+  EVOL=null;cargar();
+}
+async function pdfLiq(id){
+  try{await cargarJS('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js',()=>window.jspdf);await cargarJS('https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js',()=>window.jspdf&&window.jspdf.jsPDF.API.autoTable)}catch(e){toast(e.message,true);return}
+  const {data:l,error}=await db.rpc('vp_liquidacion',{p_id:id});if(error||!l){toast(error?error.message:'Sin acceso',true);return}
+  const doc=new jspdf.jsPDF({unit:'mm',format:'a4'}),AZ=[0,54,156],GR=[104,106,108],venta=l.tipo==='venta';
+  const sd=tid=>((l.detalle.talleres||[]).find(t=>t.id===tid)||{}).nombre||'Sin pesadas en GIP';
+  doc.setFillColor(...AZ);doc.rect(0,0,210,24,'F');doc.setFillColor(245,51,63);doc.rect(0,24,210,1.2,'F');
+  doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(15);doc.text(venta?'Liquidación de venta por pieza':'Reembolso de producto entregado',14,11);
+  doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('GIP · Gestión Integral Pintura',14,17.5);
+  doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text(l.numero,196,11,{align:'right'});doc.setFont('helvetica','normal');doc.setFontSize(9);
+  doc.text((ESTADO[l.estado]||l.estado).toUpperCase()+(l.factura_numero?' · Factura '+l.factura_numero:''),196,17.5,{align:'right'});
+  doc.setTextColor(...GR);doc.setFontSize(8);doc.text(venta?'CLIENTE':'DISTRIBUIDOR',14,34);doc.text('CONTRATO',110,34);
+  doc.setTextColor(64,64,65);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text(venta?(l.cliente||''):(l.distribuidor||''),14,39.5,{maxWidth:90});doc.text(l.contrato||'',110,39.5,{maxWidth:86});
+  doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.text(`Periodo: ${nomMes(l.mes)}`,14,46);
+  if(venta)doc.text(`Sedes: ${(l.detalle.talleres||[]).map(t=>t.nombre).join(', ')}`,110,46,{maxWidth:86});
+  const ats={margin:{left:14,right:14,top:16,bottom:18},styles:{fontSize:8.5,cellPadding:1.6},headStyles:{fillColor:AZ,textColor:255},alternateRowStyles:{fillColor:[247,248,250]},showHead:'everyPage'};
+  let y=56;
+  if(venta){
+    const fil=l.detalle.filas||[],porSede={};fil.forEach(f=>{const s=sd(f.taller_id);porSede[s]=(porSede[s]||0)+Number(f.piezas)});
+    doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text('Resumen por sede',14,y);
+    doc.autoTable({...ats,startY:y+2,head:[['Sede','Piezas','Importe']],body:Object.entries(porSede).map(([s,p])=>[s,ent(p),eur(p*l.precio_pieza)]),columnStyles:{1:{halign:'right',cellWidth:24},2:{halign:'right',cellWidth:32}}});
+    y=doc.lastAutoTable.finalY+8;doc.setFont('helvetica','bold');doc.text('Detalle por OR',14,y);
+    doc.autoTable({...ats,startY:y+2,head:[['OR / matrícula','Origen','Sede','Piezas','Importe']],body:fil.map(f=>[f.encargo,f.origen==='gip'?'GIP':'Excel',sd(f.taller_id),ent(f.piezas),eur(f.piezas*l.precio_pieza)]),columnStyles:{3:{halign:'right',cellWidth:20},4:{halign:'right',cellWidth:28}}});
+  }else{
+    const E=l.detalle.entregas||[];doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text('Producto entregado a 0 € en el periodo',14,y);
+    doc.autoTable({...ats,startY:y+2,head:[['Fecha','Albarán','Sede','Código','Artículo','Litros','€/L neto','Importe']],
+      body:E.map(e=>[fdate(e.fecha),e.numero||'',sd(e.taller_id),e.codigo,(e.articulo||'')+(e.tipo==='devolucion'?' (devolución)':''),fmt(e.litros,3),fmt(e.precio,2),eur(e.importe)]),
+      columnStyles:{5:{halign:'right'},6:{halign:'right'},7:{halign:'right',cellWidth:24}},styles:{fontSize:7.5,cellPadding:1.4}});
+  }
+  y=doc.lastAutoTable.finalY+8;if(y>250){doc.addPage();y=20}
+  const R=[];if(venta)R.push([`${ent(l.piezas)} piezas × ${eur(l.precio_pieza)}`,eur(l.base)]);else R.push([`${fmt(l.litros,3)} litros entregados`,eur(l.base)]);
+  R.push([`IVA ${fmt(l.iva_pct,0)} %`,eur(l.iva)],['TOTAL',eur(l.total)]);
+  doc.setFontSize(10);R.forEach(([a,b],i)=>{if(i===R.length-1){doc.setDrawColor(228,231,236);doc.line(110,y-4,196,y-4);doc.setFont('helvetica','bold');doc.setFontSize(12)}else doc.setFont('helvetica','normal');doc.text(a,110,y);doc.text(b,196,y,{align:'right'});y+=6.5});
+  const np=doc.getNumberOfPages();for(let i=1;i<=np;i++){doc.setPage(i);doc.setFontSize(7.5);doc.setTextColor(...GR);doc.text(`${l.numero} · página ${i} de ${np}`,196,290,{align:'right'})}
+  doc.save(`${l.numero}.pdf`);
+}
+
+/* ---------- FICHA DEL CONTRATO ---------- */
+let LISTAS=null;
+async function formContrato(c){
+  if(!LISTAS){const [g,t,d]=await Promise.all([db.from('grupos_talleres').select('id,nombre').order('nombre'),db.from('talleres').select('id,nombre,grupo_talleres_id').order('nombre').limit(2000),db.from('distribuidores').select('id,nombre').order('nombre')]);
+    LISTAS={g:g.data||[],t:t.data||[],d:d.data||[]}}
+  const opt=(l,v)=>'<option value="">—</option>'+l.map(x=>`<option value="${x.id}" ${x.id===v?'selected':''}>${esc(x.nombre)}</option>`).join('');
+  $('dtit').textContent=c?'Editar contrato':'Nuevo contrato de venta por pieza';
+  $('c_nombre').value=c?.nombre||'';$('c_tipo').value=c?.taller_id?'t':'g';
+  $('c_grupo').innerHTML=opt(LISTAS.g,c?.grupo_talleres_id);$('c_taller').innerHTML=opt(LISTAS.t,c?.taller_id);$('c_dist').innerHTML=opt(LISTAS.d,c?.distribuidor_id);
+  $('c_precio').value=c?.precio_pieza??'';$('c_iva').value=c?.iva_pct??21;$('c_origen').value=c?.origen||'excel';$('c_margen').value=c?.margen_min_pieza??'';
+  $('c_desde').value=c?.desde||`${$('fmes').value}-01`;$('c_hasta').value=c?.hasta||'';$('c_sub').checked=!!c?.cuenta_subpiezas;$('c_adi').checked=!!c?.cuenta_adicionales;
+  $('c_activo').checked=c?c.activo:true;$('c_notas').value=c?.notas||'';
+  const tipo=()=>{const g=$('c_tipo').value==='g';$('l_grupo').hidden=!g;$('l_taller').hidden=g};$('c_tipo').onchange=tipo;tipo();
+  $('c_grupo').onchange=()=>{const n=LISTAS.t.filter(t=>t.grupo_talleres_id===$('c_grupo').value).length;if($('c_grupo').value&&!n)toast('Ese grupo todavía no tiene talleres: añádelos en Estructura',true)};
+  $('dlg').showModal();
+  $('fcontrato').onsubmit=async e=>{if(e.submitter&&e.submitter.value==='cancel')return;e.preventDefault();
+    const g=$('c_tipo').value==='g';
+    const p={id:c?.id||null,nombre:$('c_nombre').value.trim(),grupo_talleres_id:g?$('c_grupo').value:null,taller_id:g?null:$('c_taller').value,distribuidor_id:$('c_dist').value,
+      precio_pieza:num($('c_precio').value),iva_pct:num($('c_iva').value),origen:$('c_origen').value,margen_min_pieza:num($('c_margen').value),
+      desde:$('c_desde').value||null,hasta:$('c_hasta').value||null,cuenta_subpiezas:$('c_sub').checked,cuenta_adicionales:$('c_adi').checked,activo:$('c_activo').checked,notas:$('c_notas').value.trim()};
+    $('c_guardar').disabled=true;const {data,error}=await db.rpc('vp_contrato_guardar',{p});$('c_guardar').disabled=false;
+    if(error){toast(error.message,true);return}
+    $('dlg').close();toast('Contrato guardado');const r=await db.rpc('vp_contratos');CON=r.data||[];pintarContratos(data);EVOL=null;cargar();};
+}
+</script>
+</body>
+</html>
