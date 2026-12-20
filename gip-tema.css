@@ -22,3 +22,10 @@ a{color:var(--sw-azul)}
 header a, .mod, a.btn, a.brand{color:inherit}
 :focus-visible{outline:2px solid var(--sw-rojo);outline-offset:2px}
 ::selection{background:#D6E0F3}
+
+/* Ancho de página: el contenido aprovecha las pantallas grandes y la cabecera
+   se alinea con él (el logo arriba del contenido, «Salir» sobre su borde derecho).
+   Las páginas pensadas para móvil o para imprimir (clase «estrecho») no cambian. */
+:root{--gip-ancho:1680px}
+body:not(.estrecho) > main{max-width:var(--gip-ancho)!important}
+body:not(.estrecho) > header{padding-left:max(28px,calc((100vw - var(--gip-ancho)) / 2 + 24px));padding-right:max(28px,calc((100vw - var(--gip-ancho)) / 2 + 24px))}
