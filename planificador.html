@@ -1354,7 +1354,7 @@ body{margin:0}
   function genBox(c){return '<div class="sec-h2">Orden de trabajo (Generador OT)</div><div id="gen" class="cap" style="font-size:13px">Cargando…</div>'}
   async function pintarGen(c){
     var el=$('#gen');if(!el)return;
-    var link=GESTOR?'<a class="btn" style="text-decoration:none;display:inline-block;margin-top:8px" href="generador-ot.html?ot='+esc(c.id)+'">'+(c.gen?'Abrir en el Generador OT':'Completar con el Generador OT')+'</a>':'';
+    var link=(GESTOR?'<a class="btn" style="text-decoration:none;display:inline-block;margin-top:8px" href="generador-ot.html?ot='+esc(c.id)+'">'+(c.gen?'Abrir en el Generador OT':'Completar con el Generador OT')+'</a>':'')+(c.gen?' <a class="btn" style="text-decoration:none;display:inline-block;margin-top:8px" href="generador-ot.html?ot='+esc(c.id)+'&imprimir=1" target="_blank" rel="noopener">Imprimir OT</a>':'');
     if(!c.gen){el.innerHTML='Esta tarjeta no se creó con el Generador.<br>'+link;return}
     var r=await db.rpc('pl_ot_generador',{p_ot:c.id});el=$('#gen');if(!el)return;
     if(r.error||!r.data){el.textContent='No se ha podido cargar la orden de trabajo.';return}

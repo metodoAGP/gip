@@ -191,6 +191,10 @@ td input{width:90px;margin-left:auto;display:block;text-align:right;min-height:4
         <label><input type="radio" name="bas" value="or">Nº OR (recomendado)</label>
         <label><input type="radio" name="bas" value="mat">Matrícula</label>
       </div>
+      <div class="seg" id="resSel" style="margin-top:10px">
+        <label><input type="radio" name="resalte" value="no">Sin recuadro negro</label>
+        <label><input type="radio" name="resalte" value="si">Con recuadro negro</label>
+      </div>
       <p class="note">En la OT se marca ese código con «Escanear en la báscula». Así todos los pintores usan el mismo identificador y los consumos se suman a la reparación correcta. Si la OT no tiene nº OR, se marca la matrícula.</p>
     </div>
     <div class="card aj" style="grid-column:1/-1"><h2>Contenido de la OT</h2>
@@ -374,7 +378,7 @@ function calc(){
  const co=A.rate.map((r,k)=>hb*r*A.carC[S.tam]*A.qC[k][S.cal]);
  R={rows,n,chT,ch,ptT,pt,co,xCh,xPt};
  $('chT').textContent=f1(chT+xCh)+' h';$('ptT').textContent=f1(ptT+xPt)+' h';
- const ns=rows.length-n;$('pzN').textContent='· '+n+(n===1?' pieza':' piezas')+(ns?` + ${ns} sub`:'');
+ const ns=rows.length-n,nx=XA.length;$('pzN').textContent='· '+n+(n===1?' pieza':' piezas')+(ns?` + ${ns} sub`:'')+(nx?` + ${nx} T. ${nx===1?'adicional':'adicionales'}`:'');
  $('pfoot').innerHTML=n?`<tr><td>Total</td><td class="n">${f1(chS)} h</td><td class="n">${f1(chT)} h</td><td class="n">${f1(ptS)} h</td><td class="n">${f1(ptT)} h</td></tr>`:'';
  const row=(name,pc,sug,key,j)=>`<tr><td>${name}</td><td class="n">${pc}</td><td class="n">${sug}</td><td class="n"><input inputmode="decimal" data-k="${key}" data-i="${j}" placeholder="${sug}" value="${fv(S[key][j])}" aria-label="${name} real"></td></tr>`;
  if(!document.activeElement?.dataset?.k){
@@ -423,7 +427,7 @@ function otHTML(V){
  const today=new Date().toLocaleDateString('es-ES');
  const id=S.matricula,or=S.orn,basOR=(A.bas||'or')==='or'&&!!or,basMat=!basOR&&!!id;
  const esc2=()=>'<div class="bas">Escanear en la báscula</div>';
- return `<div class="ot">
+ return `<div class="ot${A.resalte==='si'?'':' sinres'}">
  <div class="oh"><div class="brand">métodoAGP · GIP</div><div class="ttl">Orden de trabajo${V==="body"?" · Chapa":V==="paint"?" · Pintura":""}</div><div class="sm">Fecha ${today}</div></div>
  <div class="vr"><div><span>Marca</span><b>${esc(S.marca)||'—'}</b></div><div><span>Modelo</span><b>${esc(S.modelo)||'—'}</b></div><div><span>Matrícula</span>${plate(id)}</div><div><span>Nº OR</span><b>${esc(or)||'—'}</b></div></div>
  <div class="vr2"><div><span>Tipo carrocería</span><b>${S.tipo==='2'?'Dos puertas':'Cuatro puertas'}</b></div><div><span>Carrocería</span><b>${{P:'Pequeña',M:'Mediana',G:'Grande'}[S.tam]}</b></div><div><span>Calidad</span><b>${QUAL[S.cal]}</b></div></div>
@@ -436,7 +440,7 @@ function otHTML(V){
   ${sC?`<div><h4>Chapa<span>${f1(chSum)} h</span></h4>
    <h5>Mano de obra</h5><table class="tb">${['Desmontaje','Chapa','Montaje'].map((t,j)=>`<tr><td>${t}</td><td class="r">${f1(chR[j])} h</td></tr>`).join('')}${TT.X.filter(x=>+x.ch).map(x=>`<tr><td>${esc(x.t||'Trabajo adicional')}</td><td class="r">${f1(+x.ch)} h</td></tr>`).join('')}</table>
    <h5>Recambios</h5><table class="tb"><tr><th></th><th>Ref.</th><th>Descripción</th><th class="r">Cant.</th></tr>${recs.length?recs.map(r=>`<tr><td><span class="ck"></span></td><td>${esc(r.ref)||'—'}</td><td>${esc(r.n)}</td><td class="r">${esc(r.u)}</td></tr>`).join(''):'<tr><td></td><td colspan="3">Sin recambios</td></tr>'}</table></div>`:''}
-  ${sP?`<div><h4>Pintura<span>${f1(ptSum)} h · ${n} ${n===1?'pieza':'piezas'}${ns?` + ${ns} sub`:''}</span></h4>
+  ${sP?`<div><h4>Pintura<span>${f1(ptSum)} h · ${n} ${n===1?'pieza':'piezas'}${ns?` + ${ns} sub`:''}${TT.X.length?` + ${TT.X.length} T. ${TT.X.length===1?'adicional':'adicionales'}`:''}</span></h4>
    <h5>Mano de obra</h5><table class="tb">${['Preparación','Cabina'].map((t,j)=>`<tr><td>${t}</td><td class="r">${f1(ptR[j])} h</td></tr>`).join('')}${TT.X.filter(x=>+x.pt).map(x=>`<tr><td>${esc(x.t||'Trabajo adicional')}</td><td class="r">${f1(+x.pt)} h</td></tr>`).join('')}</table>
    <h5>Consumo sugerido</h5><table class="tb">${['Color','Barniz','Fondo'].map((t,j)=>`<tr><td>${t}</td><td class="r">${f2(coR[j])} l</td></tr>`).join('')}</table></div>`:''}
  </div>
@@ -446,7 +450,8 @@ function otHTML(V){
 const OTCSS=`.ot{font:13px/1.4 "Hanken Grotesk",Arial,sans-serif;color:#111}.ot *{box-sizing:border-box}.oh{border-bottom:3px solid #00369C;padding-bottom:10px}.brand{font-weight:700;color:#00369C}.ttl{font-size:26px;font-weight:300;line-height:1.1}.sm{font-size:11px;color:#666}
 .vr,.vr2{display:grid;gap:8px 16px;padding:10px 0;border-bottom:1px solid #ddd}.vr{grid-template-columns:repeat(4,minmax(0,1fr));align-items:end}.vr2{grid-template-columns:repeat(3,minmax(0,1fr))}.vr span:first-child,.vr2 span{display:block;font-size:11px;color:#666}.vr b,.vr2 b{font-size:16px;font-weight:600}
 .pl8{display:inline-flex;align-items:stretch;border:2px solid #111;border-radius:4px;overflow:hidden;background:#fff;height:28px;width:max-content;max-width:100%}.eu{background:#003399;color:#fff;width:15px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:3px}.eu b{font-size:9px;line-height:1}.pn{font:700 18px/24px "Arial Narrow",Arial,sans-serif;letter-spacing:.03em;padding:0 4px;white-space:nowrap;color:#111}
-.cvrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);gap:16px;align-items:center;margin:12px 0 4px}.codes{display:flex;justify-content:center}.cd{border:1px solid #ccc;border-radius:6px;padding:6px 10px;text-align:center}.cd.sel{border:2px solid #111;padding:5px 9px}.bas{background:#111;color:#fff;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:4px;padding:2px 6px;margin:-1px 0 4px;display:inline-block}.cr{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:4px}.cr svg{display:block;max-width:100%;height:auto}.q svg{width:96px;height:96px}
+.cvrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);gap:16px;align-items:center;margin:12px 0 4px}.codes{display:flex;justify-content:center}.cd{border:1px solid #ccc;border-radius:6px;padding:6px 10px;text-align:center}.cd.sel{border:2px solid #111;padding:5px 9px}.sinres .cd.sel{border:1px solid #ccc;padding:6px 10px}.sinres .bas{background:none!important;color:#111!important;padding:0!important}
+.bas{background:#111;color:#fff;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:4px;padding:2px 6px;margin:-1px 0 4px;display:inline-block}.cr{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:4px}.cr svg{display:block;max-width:100%;height:auto}.q svg{width:96px;height:96px}
 .cv>svg{width:100%;max-width:360px;display:block;margin:0 auto}.lg{display:flex;justify-content:center;gap:14px;font-size:11px;color:#444;margin:4px 0 6px}.lg span{display:inline-flex;align-items:center;gap:5px}.lg svg{width:14px;height:14px}
 .pz{margin-bottom:6px}.nb{display:inline-flex;width:18px;height:18px;border:1.5px solid #111;border-radius:50%;align-items:center;justify-content:center;font-size:11px;font-weight:700}
 .body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;margin-top:14px}.body.one{grid-template-columns:minmax(0,1fr)}h4{display:flex;justify-content:space-between;margin:0 0 4px;font-size:15px;color:#00369C;border-bottom:2px solid #00369C;padding-bottom:2px}h4 span{font-weight:700}h5{margin:8px 0 2px;font-size:12px;color:#00369C}
@@ -464,6 +469,7 @@ const inp=(path,v,prov)=>`<input inputmode="decimal" data-a="${path}" value="${S
 function drawAj(){
  document.querySelectorAll('#codeSel input').forEach(r=>r.checked=r.value===A.code);
  document.querySelectorAll('#basSel input').forEach(r=>r.checked=r.value===(A.bas||'or'));
+ document.querySelectorAll('#resSel input').forEach(r=>r.checked=r.value===(A.resalte==='si'?'si':'no'));
  document.querySelectorAll('#viewSel input').forEach(r=>r.checked=r.value===A.view);
  $('ajCh').innerHTML='<tr><th>Proceso</th><th class="n">%</th></tr>'+['Desmontaje','Reparación chapa','Montaje'].map((t,j)=>`<tr><td>${t}</td><td>${inp('ch.'+j,A.ch[j])}</td></tr>`).join('')+`<tr><td>Total</td><td class="n">${A.ch.reduce((a,b)=>a+b,0)} %</td></tr>`;
  $('ajCar').innerHTML='<tr><th>Tamaño</th><th class="n">Tiempo</th><th class="n">Consumo</th></tr>'+[['P','Pequeña'],['M','Mediana'],['G','Grande']].map(([k,t])=>`<tr><td>${t}</td><td>${inp('carT.'+k,A.carT[k])}</td><td>${inp('carC.'+k,A.carC[k])}</td></tr>`).join('');
@@ -476,6 +482,7 @@ function drawAj(){
 }
 $('codeSel').addEventListener('change',e=>{A.code=e.target.value;saveA();drawPaper()});
 $('basSel').addEventListener('change',e=>{A.bas=e.target.value;saveA();drawPaper()});
+$('resSel').addEventListener('change',e=>{A.resalte=e.target.value;saveA();drawPaper()});
 $('viewSel').addEventListener('change',e=>{A.view=e.target.value;saveA();drawPaper()});
 $('vAj').addEventListener('change',e=>{const p=e.target.dataset.a;if(!p)return;const v=num(e.target.value);if(v==null||v<0){drawAj();return}
  const ks=p.split('.');let o=A;for(let i=0;i<ks.length-1;i++)o=o[ks[i]];o[ks.at(-1)]=v;saveA();drawAj();render()});
@@ -563,7 +570,8 @@ syncForm();drawAj();render();
    const r=data.real;if(r&&r.pesadas>0){REALC=[+r.color,+r.barniz,+r.fondo];
      $('coNota').textContent=`Real: ${r.pesadas} pesadas de la báscula con el nº de OR ${S.orn} (${f2(+r.total)} l en total${+r.otros?', '+f2(+r.otros)+' l de otros productos':''}).`}
    else $('coNota').textContent='Aún no hay pesadas en la báscula con el nº de OR '+(S.orn||'(sin nº)')+'.';
-   syncForm();render();}
+   syncForm();render();
+   if(Q.get('imprimir'))setTimeout(()=>window.print(),900);}   // desde la tarjeta del planificador: «Imprimir OT»
  const {data:inf}=await db.rpc('taller_info',{p_taller:T});
  const back='planificador.html?t='+T;
  document.querySelector('header a[href="index.html"]')?.setAttribute('href',back);
