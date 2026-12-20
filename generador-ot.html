@@ -125,6 +125,10 @@ td input{width:90px;margin-left:auto;display:block;text-align:right;min-height:4
         <h3 style="font-size:16px;margin:16px 0 4px">Recambios</h3>
         <div class="scroll"><table class="rt"><thead><tr><th>Referencia</th><th>Descripción</th><th class="n">Cantidad</th><th></th></tr></thead><tbody id="recs"></tbody></table></div>
         <button class="ghost" id="addRec" style="margin-top:8px">Añadir recambio</button>
+        <h3 style="font-size:16px;margin:20px 0 4px">Trabajos adicionales</h3>
+        <p class="sample" style="margin-top:0">Para lo que no es una pieza ni una subpieza, por ejemplo «Reparar y pintar interiores». Sus horas se suman a las de chapa y pintura de la OT.</p>
+        <div class="scroll"><table class="rt"><thead><tr><th>Trabajo</th><th class="n">Horas chapa</th><th class="n">Horas pintura</th><th></th></tr></thead><tbody id="extras"></tbody></table></div>
+        <button class="ghost" id="addExtra" style="margin-top:8px">Añadir trabajo adicional</button>
       </div>
     </div>
   </div>
@@ -263,7 +267,7 @@ const pieces=()=>[...COMMON,...SIDE[S.tipo]].sort((a,b)=>ORDER.indexOf(a.id)-ORD
 const ST=['Sin daño','Reparar','Sustituir'];
 const OT_ST=['','Reparar y pintar','Sustituir y pintar'];
 
-const blank=()=>({marca:'',modelo:'',matricula:'',orn:'',tipo:'4',tam:'M',cal:2,p:{},rec:[],realCh:[null,null,null],realPt:[null,null],adjC:[null,null,null]});
+const blank=()=>({marca:'',modelo:'',matricula:'',orn:'',tipo:'4',tam:'M',cal:2,p:{},rec:[],extra:[],realCh:[null,null,null],realPt:[null,null],adjC:[null,null,null]});
 let S=blank();
 let REALC=null;   // consumo real de la báscula (cuando la OT viene del planificador)
 
@@ -320,6 +324,11 @@ function drawList(){
  $('subs').innerHTML=SUBS.map(p=>{const c=S.p[p.id],s=c?.s||0,q=c?.q||0;
   return `<div class="sb"><b>${p.n}</b><div class="qty"><button data-qm="${p.id}" aria-label="Menos ${p.n}"${q<=0?' disabled':''}>−</button><span aria-live="polite">${q}</span><button data-qp="${p.id}" aria-label="Más ${p.n}">+</button></div>
   <div class="seg2">${ST.map((t,j)=>`<button data-ss="${p.id}" data-v="${j}" aria-pressed="${j===s}">${t}</button>`).join('')}</div></div>`}).join('')+'<p class="sample">Elige el daño y la cantidad. Los tiempos son por unidad (Ajustes).</p>';
+ const XL=S.extra||[];
+ $('extras').innerHTML=XL.length?XL.map((x,i)=>`<tr><td><input data-xt="${i}" value="${esc(x.t||'')}" placeholder="Ej.: Reparar y pintar interiores" aria-label="Descripción del trabajo adicional"></td>
+  <td class="q"><input data-xc="${i}" inputmode="decimal" value="${fv(x.ch)}" placeholder="0" aria-label="Horas de chapa"></td>
+  <td class="q"><input data-xp="${i}" inputmode="decimal" value="${fv(x.pt)}" placeholder="0" aria-label="Horas de pintura"></td>
+  <td><button class="ghost" data-xx="${i}" aria-label="Quitar trabajo adicional" title="Quitar">✕</button></td></tr>`).join(''):'<tr><td colspan="4" class="empty">Sin trabajos adicionales.</td></tr>';
  const L=recList();
  $('recs').innerHTML=L.length?L.map(r=>r.auto?
   `<tr><td><input data-ar="${r.auto}" value="${esc(r.ref)}" placeholder="Referencia" aria-label="Referencia ${esc(r.n)}"></td><td>${esc(r.n)}<div class="auto">Pieza sustituida</div></td><td class="q"><input data-au="${r.auto}" inputmode="numeric" value="${r.u}" aria-label="Cantidad"></td><td></td></tr>`:
@@ -335,6 +344,19 @@ $('recs').addEventListener('input',e=>{const d=e.target.dataset,v=e.target.value
  render()});
 $('recs').addEventListener('click',e=>{const i=e.target.dataset.rx;if(i!==undefined){S.rec.splice(+i,1);render()}});
 $('addRec').onclick=()=>{S.rec.push({ref:'',n:'',u:1});render();document.querySelector(`[data-rr="${S.rec.length-1}"]`)?.focus()};
+/* Trabajos adicionales: texto libre con horas de chapa y de pintura */
+$('extras').addEventListener('input',e=>{const d=e.target.dataset,v=e.target.value;S.extra=S.extra||[];
+ if(d.xt!=null)S.extra[d.xt].t=v;if(d.xc!=null)S.extra[d.xc].ch=num(v);if(d.xp!=null)S.extra[d.xp].pt=num(v);calc()});
+$('extras').addEventListener('click',e=>{const i=e.target.closest('[data-xx]')?.dataset.xx;if(i!==undefined){S.extra.splice(+i,1);render()}});
+$('addExtra').onclick=()=>{S.extra=S.extra||[];S.extra.push({t:'',ch:null,pt:null});render();document.querySelector(`[data-xt="${S.extra.length-1}"]`)?.focus()};
+const extras=()=>(S.extra||[]).filter(x=>(x.t||'').trim()||x.ch||x.pt);
+/* Totales de la OT: piezas (con sus tiempos reales) + trabajos adicionales.
+   La chapa adicional va a la fase de chapa; la pintura, entre preparación y cabina en la misma proporción que las piezas. */
+function totales(){
+ const ch=R.ch.map((v,j)=>pick(S.realCh[j],v)),pt=R.pt.map((v,j)=>pick(S.realPt[j],v)),co=R.co.map((v,j)=>pick(S.adjC[j],v));
+ const X=extras(),xCh=X.reduce((a,x)=>a+(+x.ch||0),0),xPt=X.reduce((a,x)=>a+(+x.pt||0),0),pS=pt[0]+pt[1],fr=pS>0?pt[0]/pS:.6;
+ return {chP:ch.slice(),ptP:pt.slice(),ch:[ch[0],ch[1]+xCh,ch[2]],pt:[pt[0]+xPt*fr,pt[1]+xPt*(1-fr)],co,X,xCh,xPt};
+}
 
 let R={};
 function calc(){
@@ -347,16 +369,18 @@ function calc(){
  const pt=[ptT-cab,cab];
  if(S.base.realCh!=null&&Math.abs(S.base.realCh-chT)>1e-9){S.realCh=[null,null,null];S.lock.realCh=[];S.base.realCh=null}
  if(S.base.realPt!=null&&Math.abs(S.base.realPt-ptT)>1e-9){S.realPt=[null,null];S.lock.realPt=[];S.base.realPt=null}
- const hb=ptT/A.carT[S.tam];
+ const XA=extras(),xCh=XA.reduce((a,x)=>a+(+x.ch||0),0),xPt=XA.reduce((a,x)=>a+(+x.pt||0),0);
+ const hb=(ptT+xPt)/A.carT[S.tam];
  const co=A.rate.map((r,k)=>hb*r*A.carC[S.tam]*A.qC[k][S.cal]);
- R={rows,n,chT,ch,ptT,pt,co};
- $('chT').textContent=f1(chT)+' h';$('ptT').textContent=f1(ptT)+' h';
+ R={rows,n,chT,ch,ptT,pt,co,xCh,xPt};
+ $('chT').textContent=f1(chT+xCh)+' h';$('ptT').textContent=f1(ptT+xPt)+' h';
  const ns=rows.length-n;$('pzN').textContent='· '+n+(n===1?' pieza':' piezas')+(ns?` + ${ns} sub`:'');
  $('pfoot').innerHTML=n?`<tr><td>Total</td><td class="n">${f1(chS)} h</td><td class="n">${f1(chT)} h</td><td class="n">${f1(ptS)} h</td><td class="n">${f1(ptT)} h</td></tr>`:'';
  const row=(name,pc,sug,key,j)=>`<tr><td>${name}</td><td class="n">${pc}</td><td class="n">${sug}</td><td class="n"><input inputmode="decimal" data-k="${key}" data-i="${j}" placeholder="${sug}" value="${fv(S[key][j])}" aria-label="${name} real"></td></tr>`;
  if(!document.activeElement?.dataset?.k){
-  $('chB').innerHTML=['Desmontaje','Reparación chapa','Montaje'].map((t,j)=>row(t,(chT?Math.round((S.realCh[j]??ch[j])/chT*100):A.ch[j])+' %',f1(ch[j])+' h','realCh',j)).join('');
-  $('ptB').innerHTML=['Preparación','Cabina'].map((t,j)=>row(t,rows.length?Math.round((S.realPt[j]??pt[j])/(ptT||1)*100)+' %':'—',f1(pt[j])+' h','realPt',j)).join('');
+  const adic=v=>v?`<tr><td>Trabajos adicionales</td><td class="n"></td><td class="n">${f1(v)} h</td><td class="n sug">${f1(v)} h</td></tr>`:'';
+  $('chB').innerHTML=['Desmontaje','Reparación chapa','Montaje'].map((t,j)=>row(t,(chT?Math.round((S.realCh[j]??ch[j])/chT*100):A.ch[j])+' %',f1(ch[j])+' h','realCh',j)).join('')+adic(xCh);
+  $('ptB').innerHTML=['Preparación','Cabina'].map((t,j)=>row(t,rows.length?Math.round((S.realPt[j]??pt[j])/(ptT||1)*100)+' %':'—',f1(pt[j])+' h','realPt',j)).join('')+adic(xPt);
   $('coB').innerHTML=['Color','Barniz','Fondo'].map((t,j)=>`<tr><td>${t}</td><td class="n">${f2(co[j])} l</td><td class="n"><input inputmode="decimal" data-k="adjC" data-i="${j}" placeholder="${f2(co[j])}" value="${S.adjC[j]==null?'':f2(S.adjC[j])}" aria-label="${t} ajustado"></td>${REALC?`<td class="n" style="color:${REALC[j]>(S.adjC[j]??co[j])*1.1?'#FF9AA8':'#9BE3B4'}">${f2(REALC[j])} l</td>`:'<td class="n" style="color:var(--mute)">pendiente</td>'}</tr>`).join('');
  }
  drawPaper();
@@ -392,8 +416,8 @@ const plate=m=>!m?'<b>—</b>':`<span class="pl8"><span class="eu"><b>E</b></spa
 
 function otHTML(V){
  const {rows,n}=R;const ns=rows.length-n;sC=V!=='paint',sP=V!=='body';
- const chR=R.ch.map((v,j)=>pick(S.realCh[j],v)),ptR=R.pt.map((v,j)=>pick(S.realPt[j],v)),coR=R.co.map((v,j)=>pick(S.adjC[j],v));
- const chSum=chR.reduce((a,b)=>a+b,0),ptSum=ptR.reduce((a,b)=>a+b,0);
+ const TT=totales(),chR=TT.chP,ptR=TT.ptP,coR=TT.co;
+ const chSum=chR.reduce((a,b)=>a+b,0)+TT.xCh,ptSum=ptR.reduce((a,b)=>a+b,0)+TT.xPt;
  const recs=recList().filter(r=>(r.n||'').trim()||(r.ref||'').trim());
  const nums={};let k=0;rows.forEach(r=>{if(!r.p.sub)nums[r.p.id]=++k});
  const today=new Date().toLocaleDateString('es-ES');
@@ -410,10 +434,10 @@ function otHTML(V){
  <table class="tb pz"><tr><th>Nº</th><th>Pieza</th><th>Trabajo</th>${sC?'<th class="r">Chapa</th>':''}${sP?'<th class="r">Pintura</th>':''}</tr>${rows.length?rows.map(r=>`<tr><td>${nums[r.p.id]?`<span class="nb">${nums[r.p.id]}</span>`:'<span class="sm">Sub</span>'}</td><td>${r.nm}</td><td>${OT_ST[r.c.s]}</td>${sC?`<td class="r">${f1(r.chU)} h</td>`:''}${sP?`<td class="r">${f1(r.ptU)} h</td>`:''}</tr>`).join(''):'<tr><td colspan="5">Sin trabajos</td></tr>'}</table>
  <div class="body${V==='both'?'':' one'}">
   ${sC?`<div><h4>Chapa<span>${f1(chSum)} h</span></h4>
-   <h5>Mano de obra</h5><table class="tb">${['Desmontaje','Chapa','Montaje'].map((t,j)=>`<tr><td>${t}</td><td class="r">${f1(chR[j])} h</td></tr>`).join('')}</table>
+   <h5>Mano de obra</h5><table class="tb">${['Desmontaje','Chapa','Montaje'].map((t,j)=>`<tr><td>${t}</td><td class="r">${f1(chR[j])} h</td></tr>`).join('')}${TT.X.filter(x=>+x.ch).map(x=>`<tr><td>${esc(x.t||'Trabajo adicional')}</td><td class="r">${f1(+x.ch)} h</td></tr>`).join('')}</table>
    <h5>Recambios</h5><table class="tb"><tr><th></th><th>Ref.</th><th>Descripción</th><th class="r">Cant.</th></tr>${recs.length?recs.map(r=>`<tr><td><span class="ck"></span></td><td>${esc(r.ref)||'—'}</td><td>${esc(r.n)}</td><td class="r">${esc(r.u)}</td></tr>`).join(''):'<tr><td></td><td colspan="3">Sin recambios</td></tr>'}</table></div>`:''}
   ${sP?`<div><h4>Pintura<span>${f1(ptSum)} h · ${n} ${n===1?'pieza':'piezas'}${ns?` + ${ns} sub`:''}</span></h4>
-   <h5>Mano de obra</h5><table class="tb">${['Preparación','Cabina'].map((t,j)=>`<tr><td>${t}</td><td class="r">${f1(ptR[j])} h</td></tr>`).join('')}</table>
+   <h5>Mano de obra</h5><table class="tb">${['Preparación','Cabina'].map((t,j)=>`<tr><td>${t}</td><td class="r">${f1(ptR[j])} h</td></tr>`).join('')}${TT.X.filter(x=>+x.pt).map(x=>`<tr><td>${esc(x.t||'Trabajo adicional')}</td><td class="r">${f1(+x.pt)} h</td></tr>`).join('')}</table>
    <h5>Consumo sugerido</h5><table class="tb">${['Color','Barniz','Fondo'].map((t,j)=>`<tr><td>${t}</td><td class="r">${f2(coR[j])} l</td></tr>`).join('')}</table></div>`:''}
  </div>
  ${(basOR||basMat)?`<div class="ft">En cada mezcla, escanee el código <b>${basOR?'Nº OR':'Matrícula'}</b> (marcado «Escanear en la báscula») como ID encargo en ICRIS / COINS. No lo teclee: así el consumo se suma siempre a esta reparación.</div>`:''}
@@ -504,15 +528,15 @@ syncForm();drawAj();render();
  $('dmGuardar').onclick=async()=>{
    if(!S.matricula.trim()&&!S.orn.trim()&&!S.marca.trim()){alert('Pon al menos la marca, la matrícula o el nº de OR');return}
    const pick=(r,x)=>r??x;
-   const ch=R.ch.map((x,j)=>pick(S.realCh[j],x)),pt=R.pt.map((x,j)=>pick(S.realPt[j],x)),co=R.co.map((x,j)=>pick(S.adjC[j],x));
+   const {ch,pt,co,X}=totales();
    const sum=a=>a.reduce((x,y)=>x+(+y||0),0);
    const recs=recList().filter(r=>(r.n||'').trim()||(r.ref||'').trim()).map(r=>({ref:r.ref||'',n:r.n||'',u:r.u}));
    const resumen={h_chapa:Math.round(sum(ch)*100)/100,h_pintura:Math.round(sum(pt)*100)/100,ch,pt,co,litros:Math.round(sum(co)*1000)/1000,
      piezas:R.n,subpiezas:R.rows.length-R.n,calidad:QUAL[S.cal],tam:{P:'Pequeña',M:'Mediana',G:'Grande'}[S.tam],tipo:S.tipo==='2'?'Dos puertas':'Cuatro puertas',
-     danos:R.rows.map(r=>({pieza:r.p.n,accion:r.c.s===2?'Sustituir':'Reparar',uds:r.q})),recambios:recs};
+     danos:[...R.rows.map(r=>({pieza:r.p.n,accion:r.c.s===2?'Sustituir':'Reparar',uds:r.q})),...X.map(x=>({pieza:(x.t||'Trabajo adicional').trim(),accion:'Trabajo adicional',uds:1,h_chapa:+x.ch||0,h_pintura:+x.pt||0}))],recambios:recs,extra:X};
    const fila={generador:{v:1,S,resumen},numero_or:S.orn.trim()||null,matricula:S.matricula.trim()||null,marca:S.marca.trim()||null,modelo:S.modelo.trim()||null,
      calidad:QUAL[S.cal],piezas:R.n||null,horas_facturadas:resumen.h_pintura||null,
-     danio:R.rows.map(r=>`${r.p.n} (${r.c.s===2?'sustituir':'reparar'})`).join(', ')||null};
+     danio:[...R.rows.map(r=>`${r.p.n} (${r.c.s===2?'sustituir':'reparar'})`),...X.map(x=>(x.t||'Trabajo adicional').trim())].join(', ')||null};
    $('dmGuardar').disabled=true;
    let r;
    if(v)r=await db.from('demo_vehiculos').update(fila).eq('id',v.id).select('id').single();
@@ -553,12 +577,12 @@ syncForm();drawAj();render();
  $('plGuardar').onclick=async()=>{
    if(!S.matricula.trim()&&!S.orn.trim()){alert('Pon al menos la matrícula o el nº de OR');return}
    const pick=(r,v)=>r??v;
-   const ch=R.ch.map((v,j)=>pick(S.realCh[j],v)),pt=R.pt.map((v,j)=>pick(S.realPt[j],v)),co=R.co.map((v,j)=>pick(S.adjC[j],v));
+   const {ch,pt,co,X}=totales();
    const sum=a=>a.reduce((x,y)=>x+(+y||0),0);
    const recs=recList().filter(r=>(r.n||'').trim()||(r.ref||'').trim()).map(r=>({ref:r.ref||'',n:r.n||'',u:r.u}));
    const resumen={h_chapa:Math.round(sum(ch)*100)/100,h_pintura:Math.round(sum(pt)*100)/100,ch,pt,co,litros:Math.round(sum(co)*1000)/1000,
      piezas:R.n,subpiezas:R.rows.length-R.n,calidad:QUAL[S.cal],tam:{P:'Pequeña',M:'Mediana',G:'Grande'}[S.tam],tipo:S.tipo==='2'?'Dos puertas':'Cuatro puertas',
-     danos:R.rows.map(r=>({pieza:r.p.n,accion:r.c.s===2?'Sustituir':'Reparar',uds:r.q})),recambios:recs};
+     danos:[...R.rows.map(r=>({pieza:r.p.n,accion:r.c.s===2?'Sustituir':'Reparar',uds:r.q})),...X.map(x=>({pieza:(x.t||'Trabajo adicional').trim(),accion:'Trabajo adicional',uds:1,h_chapa:+x.ch||0,h_pintura:+x.pt||0}))],recambios:recs,extra:X};
    $('plGuardar').disabled=true;
    const {data,error}=await db.rpc('pl_ot_guardar_generador',{p_taller:T,p_ot:OT,p_datos:{v:1,S,resumen}});
    $('plGuardar').disabled=false;
