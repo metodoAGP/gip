@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>GIP Taller · Centro del taller</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="gip-taller.css">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--t-fondo);color:var(--t-gris-osc);font:14px/1.45 var(--t-body)}
+.w{max-width:1320px;margin:0 auto;padding:18px max(16px,env(safe-area-inset-left,0px)) 48px}
+h1,h2,h3{margin:0;font-family:var(--t-display);text-transform:uppercase;letter-spacing:.02em}
+.muted{color:var(--t-gris-txt)}
+.card{background:var(--t-panel);border:1px solid var(--t-linea);border-radius:16px;padding:16px 18px;box-shadow:0 2px 10px rgba(0,30,90,.05)}
+.card > h2{font-size:19px;display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:12px}
+.card > h2 small{font:500 12px var(--t-body);text-transform:none;letter-spacing:0;color:var(--t-gris-txt)}
+a{color:var(--t-azul)}
+
+/* saludo */
+.hola{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.hola h1{font-size:clamp(28px,3.4vw,42px);line-height:1;color:var(--t-azul)}
+.hola h1 span{color:var(--t-gris-osc)}
+.hola p{margin:6px 0 0;color:var(--t-gris-txt)}
+.niv{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--t-linea);border-radius:999px;padding:6px 12px;font-weight:600;font-size:13px}
+.niv i{width:9px;height:9px;border-radius:50%;background:var(--t-rojo)}
+
+/* lanzadera de herramientas */
+.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.tool{position:relative;display:flex;flex-direction:column;gap:6px;background:#fff;border:1px solid var(--t-linea);border-radius:16px;padding:16px;text-decoration:none;color:inherit;
+  transition:transform .15s,box-shadow .15s,border-color .15s;overflow:hidden}
+.tool:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,30,90,.10);border-color:#B8C9EC}
+.tool::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:var(--c)}
+.tool .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 12%,#fff);color:var(--c)}
+.tool .ic svg{width:24px;height:24px}
+.tool b{font:700 20px var(--t-display);text-transform:uppercase;letter-spacing:.03em}
+.tool .dato{font-size:13px;color:var(--t-gris-txt)}
+.tool .dato strong{color:var(--t-gris-osc);font-size:15px}
+.tool kbd{position:absolute;right:12px;top:14px;font:600 10px var(--t-body);color:var(--t-gris-txt);border:1px solid var(--t-linea);border-radius:5px;padding:1px 5px}
+.tool.off{opacity:.6}
+.tool.off .dato{color:var(--t-gris-txt)}
+
+/* el viaje del coche */
+.viaje{position:relative;display:grid;grid-template-columns:repeat(9,1fr);gap:4px;padding:8px 0 4px}
+.viaje::before{content:"";position:absolute;left:5.5%;right:5.5%;top:36px;height:4px;border-radius:4px;background:linear-gradient(90deg,var(--t-gris) 0%,var(--t-azul) 45%,var(--t-rojo) 100%);opacity:.35}
+.st{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;text-decoration:none;color:inherit;padding:0 2px}
+.st .n{width:60px;height:60px;border-radius:50%;display:grid;place-items:center;background:#fff;border:3px solid var(--t-linea);font:800 26px/1 var(--t-display);color:var(--t-gris);
+  transition:transform .15s;position:relative;z-index:1}
+.st.lleno .n{border-color:var(--t-azul);color:var(--t-azul)}
+.st.cuello .n{border-color:var(--t-rojo);color:#fff;background:var(--t-rojo);box-shadow:0 0 0 6px rgba(245,51,63,.15);animation:late 2.2s ease-in-out infinite}
+.st.fin .n{border-color:#1E9E5A;color:#1E9E5A}
+.st:hover .n{transform:scale(1.06)}
+.st span{font:700 12.5px/1.15 var(--t-display);text-transform:uppercase;letter-spacing:.04em}
+.st small{font-size:11px;color:var(--t-gris-txt);min-height:14px}
+.st .tag{position:absolute;top:-6px;right:50%;transform:translateX(44px);z-index:2;background:var(--t-rojo);color:#fff;font:700 9.5px var(--t-body);letter-spacing:.04em;
+  text-transform:uppercase;border-radius:6px;padding:2px 6px;white-space:nowrap}
+@keyframes late{0%,100%{box-shadow:0 0 0 6px rgba(245,51,63,.15)}50%{box-shadow:0 0 0 11px rgba(245,51,63,.05)}}
+@media (prefers-reduced-motion:reduce){.st.cuello .n{animation:none}}
+.leyenda{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--t-gris-txt);margin-top:10px;border-top:1px solid var(--t-linea);padding-top:10px}
+
+/* cifras */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0}
+.kpi{background:#fff;border:1px solid var(--t-linea);border-radius:14px;padding:12px 14px;border-left:4px solid var(--c,var(--t-azul))}
+.kpi small{display:block;font:700 11px var(--t-body);letter-spacing:.08em;text-transform:uppercase;color:var(--t-gris-txt)}
+.kpi b{display:block;font:800 34px/1.05 var(--t-display);color:var(--c,var(--t-azul))}
+.kpi em{font-style:normal;font-size:12px;color:var(--t-gris-txt)}
+
+.dos{display:grid;grid-template-columns:1.25fr 1fr;gap:16px}
+.col{display:flex;flex-direction:column;gap:16px}
+
+/* personas */
+.gente{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.p{display:flex;align-items:center;gap:10px;border:1px solid var(--t-linea);border-radius:12px;padding:8px 10px;background:#FAFBFD}
+.av{position:relative;flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:700 13px var(--t-body);color:#fff;background:var(--t-gris)}
+.av::after{content:"";position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;border:2px solid #fff;background:#B0B2B5}
+.p.dentro .av{background:var(--t-azul)}
+.p.dentro .av::after{background:#1E9E5A}
+.p b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p small{color:var(--t-gris-txt);font-size:11.5px}
+
+/* avisos */
+.av-l{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.av-l li{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;padding:8px 10px;border-radius:10px;background:#FAFBFD;border:1px solid var(--t-linea)}
+.av-l li i{width:8px;height:8px;border-radius:50%;margin-top:6px;background:var(--k)}
+.av-l b{font-weight:600}
+.ok{display:flex;align-items:center;gap:10px;color:#05603A;background:#E7F6EC;border-radius:10px;padding:10px 12px;font-weight:600}
+
+/* pintura de hoy */
+.pint{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pint div{border-radius:12px;padding:10px 12px;background:#FAFBFD;border:1px solid var(--t-linea)}
+.pint small{display:block;font-weight:700;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--c)}
+.pint b{font:800 26px/1.1 var(--t-display);color:var(--t-gris-osc)}
+.pint u{display:block;height:5px;border-radius:5px;background:var(--c);margin-top:6px;text-decoration:none;opacity:.85}
+
+.vacio{color:var(--t-gris-txt);font-size:13px;padding:6px 0}
+.pie{margin-top:18px;font-size:12px;color:var(--t-gris-txt);text-align:center}
+@media (max-width:1000px){.tool kbd{display:none}.tools,.kpis{grid-template-columns:repeat(2,1fr)}.dos{grid-template-columns:1fr}
+  .viaje{grid-template-columns:repeat(9,minmax(74px,1fr));overflow-x:auto;padding-bottom:8px}.viaje::before{display:none}}
+</style>
+</head>
+<body data-tool="inicio">
+<main class="w" id="app" aria-live="polite"><p class="muted">Cargando el taller…</p></main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="gip-config.js"></script>
+<script src="gip-taller.js"></script>
+<script>
+const db=window.gipDB,$=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f=(n,d=0)=>Number(n||0).toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d});
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const hm=t=>new Date(t).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+const dm=t=>new Date(t).toLocaleDateString('es-ES',{day:'numeric',month:'short'});
+// Mismas fases que el planificador, en el orden del viaje del coche
+const FASES=[['stk','Recepción','En espera'],['des','Desmontaje'],['cha','Chapa'],['pp','Prep. pintura'],['cab','Cabina'],['mon','Montaje'],['ctl','Calidad'],['aca','Acabado']];
+const NOMF=Object.fromEntries(FASES.map(x=>[x[0],x[1]]));
+const ICON={
+  ot:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9z"/><path d="M14 3v6h6M12 12v6M9 15h6"/></svg>',
+  plan:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="10" rx="1.5"/><rect x="17" y="4" width="4" height="13" rx="1.5"/></svg>',
+  fich:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>',
+  equipo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-4 3.2-6 6.5-6s5.9 2 6.5 6M16 5a3.5 3.5 0 010 7M18 14c2.2.5 3.5 2.4 3.9 5"/></svg>'};
+let CTX=null;
+
+async function q(p){const r=await p;if(r.error)throw r.error;return r.data}
+async function cargar(){
+  const {T,info}=CTX,mod=(info&&info.modulos)||{},conPlan=(mod.planificador||0)>0;
+  const hoy=new Date();hoy.setHours(0,0,0,0);
+  const [cars,ops,fich,cfg,pes]=await Promise.all([
+    conPlan?q(db.rpc('pl_tablero',{p_taller:T})).catch(()=>[]):[],
+    conPlan?q(db.from('pl_operarios').select('id,nombre,seccion,activo').eq('taller_id',T).eq('activo',true).order('nombre')).catch(()=>[]):[],
+    conPlan?q(db.from('pl_fichajes').select('operario_id,tipo,momento').eq('taller_id',T).gte('momento',hoy.toISOString()).order('momento')).catch(()=>[]):[],
+    conPlan?q(db.from('pl_config').select('dias_riesgo').eq('taller_id',T).maybeSingle()).catch(()=>null):null,
+    q(db.from('pesadas').select('fecha,producto_rfu,litros_rfu,anulada').eq('taller_id',T).gte('fecha',hoy.toISOString()).order('fecha',{ascending:false}).limit(2000)).catch(()=>[])]);
+  pintar({mod,conPlan,cars:cars||[],ops:ops||[],fich:fich||[],cfg:cfg||{},pes:(pes||[]).filter(p=>!p.anulada)});
+}
+
+function pintar(D){
+  const {T,info}=CTX,ahora=new Date(),hoyS=iso(ahora),nomT=(CTX.talleres.find(t=>t.id===T)||info||{}).nombre||'tu taller';
+  const h=ahora.getHours(),saludo=h<6?'Buenas noches':h<14?'Buenos días':h<21?'Buenas tardes':'Buenas noches';
+  const lnk=u=>u+'?t='+encodeURIComponent(T);
+  // coches
+  const enTaller=D.cars.filter(c=>!c.entregada),entHoy=D.cars.filter(c=>c.entregada&&iso(new Date(c.entregada))===hoyS);
+  const listos=enTaller.filter(c=>c.listo_entrega),enFase=enTaller.filter(c=>!c.listo_entrega);
+  const porF={};FASES.forEach(x=>porF[x[0]]=enFase.filter(c=>(c.estado||'stk')===x[0]));
+  const trabajo=FASES.slice(1).map(x=>[x[0],porF[x[0]].length]).sort((a,b)=>b[1]-a[1]);
+  const cuello=trabajo[0]&&trabajo[0][1]>=2&&trabajo[0][1]>(trabajo[1]?trabajo[1][1]:0)?trabajo[0][0]:null;
+  const paraHoy=enTaller.filter(c=>c.fecha_entrega===hoyS),bloq=enTaller.filter(c=>c.bloqueada);
+  // personas: último fichaje de hoy de cada uno
+  const ult={};D.fich.forEach(x=>ult[x.operario_id]=x);
+  const gente=D.ops.map(o=>{const u=ult[o.id];return {...o,dentro:!!(u&&u.tipo==='entrada'),u}}).sort((a,b)=>(b.dentro-a.dentro)||a.nombre.localeCompare(b.nombre));
+  const dentro=gente.filter(g=>g.dentro).length;
+  // pintura
+  const L={color:0,barniz:0,fondo:0};D.pes.forEach(p=>{if(L[p.producto_rfu]!=null)L[p.producto_rfu]+=+p.litros_rfu||0});
+  const mxL=Math.max(.01,L.color,L.barniz,L.fondo);
+  // avisos
+  const riesgo=+D.cfg.dias_riesgo||3,avisos=[];
+  bloq.forEach(c=>avisos.push(['#F5333F',`<b>${esc(c.matricula||c.numero||'OT')}</b> bloqueado${c.motivo_bloqueo?' · '+esc(c.motivo_bloqueo):''}`]));
+  enTaller.filter(c=>c.fecha_entrega&&c.fecha_entrega<hoyS).forEach(c=>avisos.push(['#F5333F',`<b>${esc(c.matricula||c.numero)}</b> debía entregarse el ${dm(c.fecha_entrega)} · sigue en ${esc(NOMF[c.estado]||'taller')}`]));
+  paraHoy.filter(c=>!c.listo_entrega).forEach(c=>avisos.push(['#E8890C',`<b>${esc(c.matricula||c.numero)}</b> se entrega hoy y está en ${esc(NOMF[c.estado]||'taller')}`]));
+  enFase.filter(c=>c.estado&&c.estado!=='stk'&&c.estado_desde&&(ahora-new Date(c.estado_desde))/864e5>riesgo)
+    .forEach(c=>avisos.push(['#76787A',`<b>${esc(c.matricula||c.numero)}</b> lleva ${f((ahora-new Date(c.estado_desde))/864e5)} días en ${esc(NOMF[c.estado])}`]));
+
+  const tool=(k,c,tit,dato,url,on,i,nivel)=>`<a class="tool ${on?'':'off'}" style="--c:${c}" href="${lnk(url)}"><kbd>Alt ${i}</kbd><span class="ic">${ICON[k]}</span><b>${tit}</b><span class="dato">${on?dato:'Se activa con el nivel '+nivel}</span></a>`;
+  const nivelDe=c=>((info&&info.modulos_nivel&&info.modulos_nivel[c])||{}).nivel||3;
+  $('app').innerHTML=`
+  <div class="hola"><div><h1>${saludo}, <span>${esc(nomT)}</span></h1>
+    <p>${(d=>d[0].toUpperCase()+d.slice(1))(ahora.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'}))} · actualizado a las ${hm(ahora)}</p></div>
+    ${info&&info.nivel?`<span class="niv"><i></i>Nivel ${info.nivel} de gestión</span>`:''}</div>
+
+  <div class="tools">
+    ${tool('ot','#F5333F','Recepción OT','<strong>+ Nueva OT</strong> · valora y crea la orden','generador-ot.html',(D.mod.generador_ot||0)>0,2,nivelDe('generador_ot'))}
+    ${tool('plan','#00369C','Planificador',`<strong>${f(enTaller.length)}</strong> ${enTaller.length===1?'coche':'coches'} en el taller`,'planificador.html',D.conPlan,3,nivelDe('planificador'))}
+    ${tool('fich','#404041','Fichajes',`<strong>${f(dentro)}</strong> de ${f(gente.length)} personas dentro`,'fichaje.html',D.conPlan,4,nivelDe('planificador'))}
+    ${tool('equipo','#76787A','Mi taller','Nivel, equipo y permisos','mitaller.html',true,5,1)}
+  </div>
+
+  ${D.conPlan?`<div class="card"><h2>El viaje del coche <small>${f(enTaller.length)} en el taller · pulsa una fase para abrir el planificador</small></h2>
+    <div class="viaje">${FASES.map(([k,n,sub])=>{const c=porF[k].length;return `<a class="st ${c?'lleno':''} ${k===cuello?'cuello':''}" href="${lnk('planificador.html')}" title="${esc(porF[k].map(x=>x.matricula||x.numero).join(', '))}">
+      ${k===cuello?'<em class="tag">Cuello de botella</em>':''}<div class="n">${c}</div><span>${n}</span><small>${sub||(c?(c===1?'1 coche':c+' coches'):'—')}</small></a>`}).join('')}
+      <a class="st fin ${listos.length?'lleno':''}" href="${lnk('planificador.html')}"><div class="n">${listos.length}</div><span>Para entregar</span><small>${entHoy.length?entHoy.length+' entregados hoy':'listos'}</small></a></div>
+    <div class="leyenda"><span><b style="color:#00369C">●</b> Coches en esa fase</span><span><b style="color:#F5333F">●</b> La fase que más coches acumula: el cuello de botella</span><span><b style="color:#1E9E5A">●</b> Listos para entregar</span></div></div>
+
+  <div class="kpis">
+    <div class="kpi"><small>En el taller</small><b>${f(enTaller.length)}</b><em>${f(porF.stk.length)} esperando empezar</em></div>
+    <div class="kpi" style="--c:#E8890C"><small>Se entregan hoy</small><b>${f(paraHoy.length)}</b><em>${f(paraHoy.filter(c=>c.listo_entrega).length)} ya listos</em></div>
+    <div class="kpi" style="--c:#F5333F"><small>Bloqueados</small><b>${f(bloq.length)}</b><em>${bloq.length?'necesitan una decisión':'ninguno'}</em></div>
+    <div class="kpi" style="--c:#1E9E5A"><small>Entregados hoy</small><b>${f(entHoy.length)}</b><em>${entHoy.length?'buen trabajo':'aún ninguno'}</em></div>
+  </div>`:`<div class="card" style="margin-bottom:16px"><h2>Planificador y fichajes</h2><p class="muted" style="margin:0">El tablero de coches por fases y el reloj de fichajes se activan con el <b>nivel ${nivelDe('planificador')}</b> de gestión. Mientras tanto, crea las órdenes con <a href="${lnk('generador-ot.html')}">Recepción OT</a> y sigue la pintura de cada día aquí abajo.</p></div>`}
+
+  <div class="dos">
+    <div class="col">
+      ${D.conPlan?`<div class="card"><h2>Ahora en el taller <small>${f(dentro)} de ${f(gente.length)} dentro</small></h2>
+        ${gente.length?`<div class="gente">${gente.map(g=>`<div class="p ${g.dentro?'dentro':''}"><span class="av">${esc(g.nombre.split(/\s+/).map(x=>x[0]).slice(0,2).join('').toUpperCase())}</span>
+          <div><b>${esc(g.nombre)}</b><small>${g.dentro?'Dentro desde las '+hm(g.u.momento):g.u?'Salió a las '+hm(g.u.momento):'Sin fichar hoy'}${g.seccion?' · '+esc(g.seccion):''}</small></div></div>`).join('')}</div>`
+        :`<p class="vacio">Aún no hay personas dadas de alta. Añádelas en <a href="${lnk('fichaje.html')}">Fichajes → Equipo</a>.</p>`}</div>`:''}
+      <div class="card"><h2>Pintura de hoy <small>${f(D.pes.length)} ${D.pes.length===1?'mezcla':'mezclas'} en la báscula${D.pes[0]?' · última a las '+hm(D.pes[0].fecha):''}</small></h2>
+        <div class="pint">${[['color','Color','#00369C'],['barniz','Barniz','#F5333F'],['fondo','Fondo','#76787A']].map(([k,t,c])=>`<div style="--c:${c}"><small>${t}</small><b>${f(L[k],2)} L</b><u style="width:${Math.max(4,L[k]/mxL*100)}%"></u></div>`).join('')}</div>
+        <p class="muted" style="margin:10px 0 0;font-size:12px">Litros listos para usar (RFU) pesados hoy en la báscula del taller.</p></div>
+    </div>
+    <div class="col">
+      ${D.conPlan?`<div class="card"><h2>Necesita atención <small>${avisos.length?avisos.length+(avisos.length===1?' aviso':' avisos'):''}</small></h2>
+        ${avisos.length?`<ul class="av-l">${avisos.slice(0,8).map(([k,t])=>`<li style="--k:${k}"><i></i><span>${t}</span></li>`).join('')}</ul>${avisos.length>8?`<p class="muted" style="margin:8px 0 0">y ${avisos.length-8} más en el planificador.</p>`:''}`
+        :'<div class="ok">✓ Todo en orden: ningún coche bloqueado, atrasado ni parado.</div>'}</div>`:''}
+    </div>
+  </div>
+  <p class="pie">GIP Taller · se actualiza solo cada minuto · atajos de teclado: Alt+1 a Alt+5</p>`;
+}
+
+(async()=>{
+  const {data:{session}}=await db.auth.getSession();if(!session){location.replace('index.html');return}
+  CTX=await window.gipTaller;
+  if(!CTX.T){$('app').innerHTML='<div class="card"><h2>Sin taller</h2><p class="muted">Tu usuario no tiene ningún taller asignado. Pide a tu administrador o a tu distribuidor que te lo asigne.</p></div>';return}
+  try{await cargar()}catch(e){$('app').innerHTML='<div class="card"><h2>No se ha podido cargar</h2><p class="muted">'+esc(e.message||e)+'</p></div>'}
+  setInterval(()=>cargar().catch(()=>{}),60000);
+})();
+</script>
+</body>
+</html>

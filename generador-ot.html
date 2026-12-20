@@ -22,8 +22,9 @@ button{cursor:pointer;border:0;border-radius:8px;min-height:44px;padding:0 16px;
 @media print{@page{size:A4;margin:12mm 14mm}html,body{background:#fff!important}header,#vAj,.card,.tg,.ot-wrap>h2,.acts,#dlnote{display:none!important}main{padding:0!important;margin:0!important}.wrap{max-width:none!important;padding:0!important}.ot-wrap{margin:0!important}.paper{box-shadow:none!important;padding:8mm 10mm!important;box-sizing:border-box!important;max-width:none!important;border-radius:0!important;margin:0!important}.cut{border:0!important;margin:0!important;height:0;break-after:page;page-break-after:always}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<link rel="stylesheet" href="gip-taller.css">
 </head>
-<body>
+<body data-tool="ot">
 
 <style>
 header{padding:22px 0 14px}
@@ -280,17 +281,17 @@ const PAT=(m,base,ink)=>`<defs>
 <pattern id="${m}r" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="${base}"/><rect width="3" height="8" fill="${ink}"/></pattern>
 <pattern id="${m}s" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="${base}"/><path d="M0 0V7M0 0H7" stroke="${ink}" stroke-width="1.8"/></pattern></defs>`;
 function carSVG(m,nums){
- const ed=m==='ed',base=ed?'#d9e6f1':'#ffffff',ink=ed?'#0a2540':'#333';
+ const ed=m==='ed',base=ed?'#E6ECF7':'#ffffff',ink=ed?'#00369C':'#333';
  const fill=s=>s===1?`url(#${m}r)`:s===2?`url(#${m}s)`:base;
- const body=`<rect x="14" y="26" width="534" height="248" rx="60" fill="${ed?'#06192d':'#fff'}" ${ed?'':'stroke="#999" stroke-width="2"'}/>`+
-  [[84,186,132,38,8],[84,382,132,36,8]].map(r=>{const [x,y,w,h,rx]=H(r);return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${ed?'#1d4a75':'#e8e8e8'}"/>`}).join('');
+ const body=`<rect x="14" y="26" width="534" height="248" rx="60" fill="${ed?'#404041':'#fff'}" ${ed?'':'stroke="#999" stroke-width="2"'}/>`+
+  [[84,186,132,38,8],[84,382,132,36,8]].map(r=>{const [x,y,w,h,rx]=H(r);return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${ed?'#76787A':'#e8e8e8'}"/>`}).join('');
  const z=pieces().map(p=>{const [x,y,w,h,rx]=H(p.r),s=(S.p[p.id]||{}).s||0,cx=x+w/2,cy=y+h/2,rot=w<60&&p.k!=='rv';
   const rect=`<rect ${ed?`class="z" data-id="${p.id}" tabindex="0" role="button" aria-label="${p.n}: ${ST[s]}"`:'stroke="#888" stroke-width="1.5"'} x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${fill(s)}"/>`;
   let t='';
   if(ed&&p.k!=='rv')t=`<text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="middle"${rot?` transform="rotate(-90 ${cx} ${cy})"`:''}>${shortN(p.n)}</text>`;
   if(!ed&&nums&&nums[p.id])t=`<circle cx="${cx}" cy="${cy}" r="11" fill="#fff" stroke="#111" stroke-width="1.5"/><text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" style="font:700 12px Arial,sans-serif;fill:#111">${nums[p.id]}</text>`;
   return rect+t}).join('');
- return PAT(m,base,ink)+body+z+`<text x="8" y="150" text-anchor="middle" transform="rotate(-90 8 150)" style="${ed?'fill:#a9c4dc;stroke:none;font-size:10px':'font:600 9px Arial,sans-serif;fill:#888'}">FRONTAL</text>`;
+ return PAT(m,base,ink)+body+z+`<text x="8" y="150" text-anchor="middle" transform="rotate(-90 8 150)" style="${ed?'fill:#686A6C;stroke:none;font-size:10px':'font:600 9px Arial,sans-serif;fill:#888'}">FRONTAL</text>`;
 }
 const sw=(m,s)=>`<svg viewBox="0 0 16 16"><rect width="16" height="16" fill="${s?`url(#${m}${s===1?'r':'s'})`:(m==='ed'?'#d9e6f1':'#fff')}" stroke="${m==='ed'?'none':'#888'}"/></svg>`;
 function drawCar(){$('carsvg').innerHTML=carSVG('ed');$('legend').innerHTML=ST.map((t,s)=>`<span>${sw('ed',s)}${t}</span>`).join('')}
@@ -418,13 +419,13 @@ function otHTML(V){
  ${(basOR||basMat)?`<div class="ft">En cada mezcla, escanee el código <b>${basOR?'Nº OR':'Matrícula'}</b> (marcado «Escanear en la báscula») como ID encargo en ICRIS / COINS. No lo teclee: así el consumo se suma siempre a esta reparación.</div>`:''}
  </div>`;
 }
-const OTCSS=`.ot{font:13px/1.4 "Hanken Grotesk",Arial,sans-serif;color:#111}.ot *{box-sizing:border-box}.oh{border-bottom:3px solid #0a2540;padding-bottom:10px}.brand{font-weight:700;color:#0a2540}.ttl{font-size:26px;font-weight:300;line-height:1.1}.sm{font-size:11px;color:#666}
+const OTCSS=`.ot{font:13px/1.4 "Hanken Grotesk",Arial,sans-serif;color:#111}.ot *{box-sizing:border-box}.oh{border-bottom:3px solid #00369C;padding-bottom:10px}.brand{font-weight:700;color:#00369C}.ttl{font-size:26px;font-weight:300;line-height:1.1}.sm{font-size:11px;color:#666}
 .vr,.vr2{display:grid;gap:8px 16px;padding:10px 0;border-bottom:1px solid #ddd}.vr{grid-template-columns:repeat(4,minmax(0,1fr));align-items:end}.vr2{grid-template-columns:repeat(3,minmax(0,1fr))}.vr span:first-child,.vr2 span{display:block;font-size:11px;color:#666}.vr b,.vr2 b{font-size:16px;font-weight:600}
 .pl8{display:inline-flex;align-items:stretch;border:2px solid #111;border-radius:4px;overflow:hidden;background:#fff;height:28px;width:max-content;max-width:100%}.eu{background:#003399;color:#fff;width:15px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:3px}.eu b{font-size:9px;line-height:1}.pn{font:700 18px/24px "Arial Narrow",Arial,sans-serif;letter-spacing:.03em;padding:0 4px;white-space:nowrap;color:#111}
 .cvrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);gap:16px;align-items:center;margin:12px 0 4px}.codes{display:flex;justify-content:center}.cd{border:1px solid #ccc;border-radius:6px;padding:6px 10px;text-align:center}.cd.sel{border:2px solid #111;padding:5px 9px}.bas{background:#111;color:#fff;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:4px;padding:2px 6px;margin:-1px 0 4px;display:inline-block}.cr{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:4px}.cr svg{display:block;max-width:100%;height:auto}.q svg{width:96px;height:96px}
 .cv>svg{width:100%;max-width:360px;display:block;margin:0 auto}.lg{display:flex;justify-content:center;gap:14px;font-size:11px;color:#444;margin:4px 0 6px}.lg span{display:inline-flex;align-items:center;gap:5px}.lg svg{width:14px;height:14px}
 .pz{margin-bottom:6px}.nb{display:inline-flex;width:18px;height:18px;border:1.5px solid #111;border-radius:50%;align-items:center;justify-content:center;font-size:11px;font-weight:700}
-.body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;margin-top:14px}.body.one{grid-template-columns:minmax(0,1fr)}h4{display:flex;justify-content:space-between;margin:0 0 4px;font-size:15px;color:#0a2540;border-bottom:2px solid #0a2540;padding-bottom:2px}h4 span{font-weight:700}h5{margin:8px 0 2px;font-size:12px;color:#0a2540}
+.body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;margin-top:14px}.body.one{grid-template-columns:minmax(0,1fr)}h4{display:flex;justify-content:space-between;margin:0 0 4px;font-size:15px;color:#00369C;border-bottom:2px solid #00369C;padding-bottom:2px}h4 span{font-weight:700}h5{margin:8px 0 2px;font-size:12px;color:#00369C}
 .tb{width:100%;border-collapse:collapse}.tb th,.tb td{border-bottom:1px solid #e2e2e2;padding:3px 6px;text-align:left;font-size:13px;color:#111;vertical-align:middle}.tb th{font-size:10px;color:#666}.tb .r{text-align:right;white-space:nowrap}.ck{display:inline-block;width:12px;height:12px;border:1.5px solid #333;border-radius:2px;vertical-align:-2px}
 .cut{border-top:2px dashed #bbb;margin:28px -28px}.ft{margin-top:14px;font-size:11px;color:#666;border-top:1px solid #ddd;padding-top:6px}
 @media(max-width:560px){.vr{grid-template-columns:repeat(2,minmax(0,1fr))}.body{grid-template-columns:minmax(0,1fr)}.cvrow{grid-template-columns:repeat(2,minmax(0,1fr))}.cv{grid-column:1/-1;order:-1}}`;
@@ -566,5 +567,6 @@ syncForm();drawAj();render();
 })();
 }
 </script>
+<script src="gip-taller.js"></script>
 </body>
 </html>

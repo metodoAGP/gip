@@ -60,8 +60,9 @@ td input.p{width:90px;height:30px;text-align:right}
 @media(max-width:1000px){.niveles{grid-template-columns:1fr 1fr}}@media(max-width:600px){.niveles{grid-template-columns:1fr}}
 </style>
 <link rel="stylesheet" href="gip-tema.css">
+<link rel="stylesheet" href="gip-taller.css">
 </head>
-<body>
+<body data-tool="equipo">
 <header>
   <a class="brand" href="panel.html"><img src="favicon.svg" width="40" height="40" alt=""><div><b>GIP</b><span>Gestión Integral Pintura</span></div></a>
   <div class="who"><div id="yo"></div><a class="hbtn" href="panel.html">Mi panel</a><button class="hbtn" id="salir">Salir</button></div>
@@ -127,5 +128,6 @@ async function elegir(){T=$('taller').value;const {data}=await db.rpc('taller_in
   $('taller').onchange=elegir;await elegir();
 })();
 </script>
+<script src="gip-taller.js"></script>
 </body>
 </html>

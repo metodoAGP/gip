@@ -1,0 +1,103 @@
+/* =====================================================================
+   GIP Taller · núcleo de gestión del taller
+   Una sola imagen para el Centro del taller, el Generador OT, el
+   Planificador, el Reloj de fichajes y Mi taller.
+   · Barra 1 (núcleo): azul Sherwin-Williams con franja roja, igual en todas.
+   · Barra 2 (herramienta): gris oscuro de la marca, con sus pestañas.
+   · Cuerpo: gris muy claro y tarjetas blancas.
+   Solo cambia el aspecto: no toca el funcionamiento de cada herramienta.
+   ===================================================================== */
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap');
+
+:root{
+  --t-azul:#00369C; --t-azul2:#0B47B8; --t-rojo:#F5333F;
+  --t-gris-osc:#404041; --t-gris:#76787A; --t-gris-txt:#686A6C;
+  --t-fondo:#EEF1F6; --t-panel:#FFFFFF; --t-linea:#DCE2EB;
+  --t-barra2:#404041; --t-barra2-btn:#56575A; --t-barra2-txt:#F2F2F3;
+  --t-display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --t-body:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+
+/* ---------- Barra del núcleo (la pinta gip-taller.js) ---------- */
+.gt-bar{position:sticky;top:0;z-index:60;background:var(--t-azul);color:#fff;border-bottom:3px solid var(--t-rojo);
+  font-family:var(--t-body);box-shadow:0 2px 10px rgba(0,30,90,.18)}
+.gt-bar .gt-in{display:flex;align-items:center;gap:14px;height:52px;padding:0 max(16px,env(safe-area-inset-left,0px));max-width:none}
+.gt-logo{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;flex:none}
+.gt-logo img{width:30px;height:30px;display:block}
+.gt-logo b{font:800 22px/1 var(--t-display);letter-spacing:.04em;text-transform:uppercase}
+.gt-logo b i{font-style:normal;color:#FFB3B8}
+.gt-tall{font:600 12px var(--t-body);color:#C9D6F0;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:22vw;
+  border-left:1px solid rgba(255,255,255,.25);padding-left:14px}
+.gt-tall select{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:7px;padding:4px 6px;font:600 12px var(--t-body);max-width:100%}
+.gt-tall select option{color:#404041}
+.gt-nav{display:flex;gap:2px;margin-left:auto;overflow-x:auto;scrollbar-width:none;height:100%}
+.gt-nav::-webkit-scrollbar{display:none}
+.gt-nav a{display:flex;align-items:center;gap:7px;padding:0 13px;color:#C9D6F0;text-decoration:none;white-space:nowrap;
+  font:700 15px var(--t-display);letter-spacing:.07em;text-transform:uppercase;border-bottom:3px solid transparent;margin-bottom:-3px}
+.gt-nav a svg{width:17px;height:17px;flex:none}
+.gt-nav a:hover{color:#fff;background:rgba(255,255,255,.06)}
+.gt-nav a[aria-current="page"]{color:#fff;border-bottom-color:#fff}
+.gt-nav a.gt-off{opacity:.45}
+.gt-nav kbd{font:600 10px var(--t-body);background:rgba(255,255,255,.14);border-radius:4px;padding:1px 5px;color:#E6ECF7;display:none}
+.gt-der{display:flex;align-items:center;gap:12px;flex:none}
+.gt-reloj{font:700 20px/1 var(--t-display);letter-spacing:.06em;font-variant-numeric:tabular-nums}
+.gt-panel{color:#fff;text-decoration:none;font:600 12px var(--t-body);border:1px solid rgba(255,255,255,.4);border-radius:8px;padding:6px 10px;white-space:nowrap}
+.gt-panel:hover{background:rgba(255,255,255,.1)}
+@media (min-width:1280px){.gt-nav kbd{display:inline-block}}
+@media (max-width:900px){.gt-tall,.gt-reloj{display:none}.gt-nav a span{display:none}.gt-nav a{padding:0 11px}.gt-nav a svg{width:20px;height:20px}}
+@media (max-width:520px){.gt-logo b{font-size:18px}.gt-panel{display:none}}
+@media (max-width:900px){.gt-tall:has(select){display:block;max-width:34vw;padding-left:8px}}
+@media print{.gt-bar{display:none!important}}
+
+/* ---------- Cuerpo común ---------- */
+body[data-tool]{font-family:var(--t-body)}
+
+/* ===== Planificador ===== */
+body[data-tool="plan"]{--bar:var(--t-barra2);--bar-ink:var(--t-barra2-txt);--accent:var(--t-rojo);--display:var(--t-display);--body:var(--t-body)}
+/* modo claro (si el dispositivo está en modo oscuro, se respeta el modo oscuro de la herramienta) */
+@media not (prefers-color-scheme: dark){body[data-tool="plan"]{--bg:var(--t-fondo);--panel:#F7F8FB;--line:var(--t-linea);--ink:var(--t-gris-osc);--mute:var(--t-gris-txt)}}
+body[data-tool="plan"] .top .logo,
+body[data-tool="plan"] .top .actions > a.btn[href="panel.html"],
+body[data-tool="plan"] #bReloj{display:none!important}
+body[data-tool="plan"] .top .btn,body[data-tool="plan"] .search{background:var(--t-barra2-btn)}
+body[data-tool="plan"] .top .btn:hover{background:#646568}
+body[data-tool="plan"] .top .btn.primary{background:var(--t-rojo)}
+body[data-tool="plan"] .brand h1{font-size:26px}
+@media (max-width:700px){body[data-tool="plan"] .brand h1{padding-left:0}}
+
+/* ===== Reloj de fichajes ===== */
+body[data-tool="fich"]{--bar:var(--t-barra2);--bar-ink:var(--t-barra2-txt);--acc:var(--t-rojo);--display:var(--t-display);--body:var(--t-body)}
+@media not (prefers-color-scheme: dark){body[data-tool="fich"]{--bg:var(--t-fondo);--soft:#F4F6FA;--line:var(--t-linea);--ink:var(--t-gris-osc);--mute:var(--t-gris-txt);--blue:var(--t-azul);--blue-s:#E6ECF7;--acc-s:#FEECEE;
+  --shadow:0 6px 22px rgba(0,30,90,.07)}}
+body[data-tool="fich"] .top .logo,body[data-tool="fich"] .brand .back{display:none!important}
+body[data-tool="fich"] .brand h1{font-size:26px}
+
+/* ===== Generador OT: pasa de fondo oscuro a la imagen común ===== */
+body[data-tool="ot"]{--bg:var(--t-fondo);--panel:var(--t-panel);--line:var(--t-linea);--ink:var(--t-gris-osc);--mute:var(--t-gris-txt);
+  --sky:var(--t-azul);--pink:var(--t-rojo);--yel:#8A5300;--field:#FFFFFF;color-scheme:light;font-family:var(--t-body)}
+body[data-tool="ot"] .card{border:1px solid var(--t-linea);box-shadow:0 2px 8px rgba(0,30,90,.05)}
+body[data-tool="ot"] h1,body[data-tool="ot"] h2{font-family:var(--t-display);text-transform:uppercase;letter-spacing:.02em;font-weight:700}
+body[data-tool="ot"] .card h2{font-size:22px;color:var(--t-gris-osc)}
+body[data-tool="ot"] > header{background:var(--t-barra2);color:var(--t-barra2-txt);padding:14px 0 0}
+body[data-tool="ot"] > header .wrap{align-items:flex-end}
+body[data-tool="ot"] > header .wrap > div:first-child > a{display:none!important}
+body[data-tool="ot"] > header h1{font:800 26px/1 var(--t-display);text-transform:uppercase;letter-spacing:.01em}
+body[data-tool="ot"] > header p{color:#B9BBBE;font-size:12px;letter-spacing:.04em;margin:5px 0 12px}
+body[data-tool="ot"] > header .tabs{gap:2px;align-self:flex-end}
+body[data-tool="ot"] > header .tabs button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:#B9BBBE;min-height:40px;
+  font:700 15px var(--t-display);letter-spacing:.07em;text-transform:uppercase}
+body[data-tool="ot"] > header .tabs button[aria-selected=true]{background:none;color:#fff;border-bottom-color:var(--t-rojo)}
+body[data-tool="ot"] > header #nueva{border-radius:8px!important;border:0!important;margin-bottom:8px;font:600 14px var(--t-body)!important;text-transform:none!important;letter-spacing:0!important;color:#fff!important}
+body[data-tool="ot"] .tabs button[aria-selected=true],body[data-tool="ot"] .seg2 button[aria-pressed=true]{color:#fff}
+body[data-tool="ot"] .seg label:has(input:checked){background:#E6ECF7}
+body[data-tool="ot"] svg.top .z{stroke:var(--t-gris-osc)}
+body[data-tool="ot"] main{padding-top:18px}
+
+/* ===== Mi taller ===== */
+body[data-tool="equipo"] > header{display:none}
+body[data-tool="equipo"] h1{font:800 32px/1.05 var(--t-display);text-transform:uppercase;letter-spacing:.02em;color:var(--t-azul)}
+
+/* ===== Mis fichajes (móvil del operario, sin barra del núcleo) ===== */
+body[data-tool="op"]{--bg:var(--t-fondo);--line:var(--t-linea);--ink:var(--t-gris-osc);--mute:var(--t-gris-txt);--dark:var(--t-azul);--dark2:#0B3A8C;--red:var(--t-rojo);--blue:var(--t-azul)}
+body[data-tool="op"] header.top{background:var(--t-azul)!important;border-bottom:3px solid var(--t-rojo)}
+body[data-tool="op"] header.top h1{font-family:var(--t-display);text-transform:uppercase;letter-spacing:.03em}
