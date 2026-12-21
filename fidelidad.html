@@ -243,7 +243,7 @@ function ficha(r){
       ${S.map((s,i)=>{const h=(+s.litros||0)/mx*(H-10);return `<rect x="${40+i*bw+2}" y="${H-h}" width="${bw-6}" height="${Math.max(h,1)}" rx="3" fill="${i>=S.length-4?c[1]:'#B8C9EC'}"><title>${new Date(s.mes+'T12:00').toLocaleDateString('es-ES',{month:'long',year:'numeric'})}: ${fmt(s.litros,1)} L · ${eur(s.importe)}</title></rect><text x="${40+i*bw+bw/2}" y="${H+14}" text-anchor="middle">${new Date(s.mes+'T12:00').toLocaleDateString('es-ES',{month:'short'})}</text>`}).join('')}</svg>
       <p class="note">En color, los 3 últimos meses cerrados y el mes en curso.</p>`:'<p class="note">Sin consumo registrado.</p>'}</div>
     <div class="card"><h2 style="margin-bottom:4px">Diagnóstico y qué hacer</h2>${R.map(([k,t])=>`<div class="rec"><em class="${k}">${k==='r'?'!':k==='a'?'•':'✓'}</em><span>${t}</span></div>`).join('')||'<p class="note">Sin observaciones.</p>'}</div>
-    <div class="flex">${NIVEL_PA>=2?`<a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="planes.html?nuevo=1&taller=${r.taller_id}">+ Crear acción técnica</a>`:''}
+    <div class="flex">${NIVEL_PA>=2?`<a class="btn" style="display:inline-flex;align-items:center;text-decoration:none;color:#fff" href="planes.html?nuevo=1&taller=${r.taller_id}">+ Crear acción técnica</a>`:''}
       ${NIVEL_PA>=1?`<a class="btn sec" style="display:inline-flex;align-items:center;text-decoration:none" href="planes.html?taller=${r.taller_id}">Ver sus acciones (${r.acciones180} en 6 meses)</a>`:''}
       <a class="btn sec" style="display:inline-flex;align-items:center;text-decoration:none" href="registro-consumos.html?t=${r.taller_id}">Ver sus consumos</a></div>
   </aside>`;
