@@ -16,7 +16,7 @@ header{background:#00369C;color:#fff;padding:14px 28px;display:flex;align-items:
 .brand span{font-size:12px;color:#C9D6E3;display:block}
 .who{display:flex;align-items:center;gap:14px;font-size:14px}
 .who small{display:block;color:#9FB3C8;font-size:12px}
-.seg{color:#C9D6E3;font-size:13px;text-decoration:underline}.seg:hover{color:#fff}
+header a.seg{background:none!important;border:0!important;padding:0!important;color:#DCE6F5!important;font-size:13px;text-decoration:underline;white-space:nowrap}header a.seg:hover{color:#fff!important}
 .out{background:transparent;border:1px solid #3B5878;color:#fff;border-radius:8px;padding:8px 14px;font:500 14px Inter,sans-serif;cursor:pointer}
 main{max-width:1120px;margin:0 auto;padding:32px 24px 60px;display:flex;flex-direction:column;gap:28px}
 h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:30px;font-weight:600}
@@ -70,7 +70,7 @@ a.mod:hover .ico{transform:scale(1.08) rotate(-4deg)}
 <body>
 <header>
   <a class="brand" href="panel.html"><img src="favicon.svg" width="40" height="40" alt=""><div><b>GIP</b><span>Gestión Integral Pintura</span></div></a>
-  <div class="who"><div id="yo"></div><a class="seg" href="index.html?mfa=activar" title="Pedir también un código del móvil al entrar">Verificación en dos pasos</a><button class="out" id="salir">Salir</button></div>
+  <div class="who"><div id="yo"></div><button class="out" id="salir">Salir</button></div>
 </header>
 <main>
   <p id="carga">Cargando tu panel…</p>
@@ -137,6 +137,18 @@ async function avisoFaltas(){
   const k=document.createElement('a');k.className='kpi';k.href='inventario.html';k.style.textDecoration='none';k.style.color='inherit';
   k.innerHTML=`<b style="color:${f?'#9B1C1C':'#05603A'}">${f}</b><span>${f?`Avisos de reposición hoy en ${t} taller${t>1?'es':''}${nuevos?` · ${nuevos} nuevo${nuevos>1?'s':''}`:''}`:'Sin avisos de reposición hoy'}</span>`;
   $('kpis').appendChild(k);
+}
+/* ---------- Avisos del importador de XML (solo Administrador general) ---------- */
+async function avisoImportador(){
+  const {data,error}=await db.rpc('admin_importador_avisos');if(error||!data||!data.length)return;
+  const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  let box=document.getElementById('avisoImp');if(!box){box=document.createElement('section');box.id='avisoImp';$('kpis').insertAdjacentElement('afterend',box)}
+  box.style.cssText='background:#FDECEC;border:1px solid #F3C5C5;border-left:4px solid #F5333F;border-radius:12px;padding:14px 16px;margin-top:14px;color:#404041';
+  box.innerHTML=`<b style="color:#9B1C1C">Importador de XML: ${data.length} aviso${data.length>1?'s':''}</b>
+    <ul style="margin:8px 0 0;padding-left:18px;font-size:14px;line-height:1.5">${data.map(a=>`<li>${e(a.texto)}${a.error?`<div style="font-size:12px;color:#686A6C">${e(a.error)}</div>`:''}
+      ${a.tipo==='apartado'?`<div style="margin:4px 0 6px;display:flex;gap:8px"><button data-r="${e(a.file)}" style="height:28px;border:1px solid #D0D5DD;background:#fff;color:#00369C;border-radius:7px;font:600 12px Inter,sans-serif;padding:0 10px;cursor:pointer">Reintentar</button><button data-d="${e(a.file)}" style="height:28px;border:1px solid #F3C5C5;background:#fff;color:#9B1C1C;border-radius:7px;font:600 12px Inter,sans-serif;padding:0 10px;cursor:pointer">Descartar</button></div>`:''}</li>`).join('')}</ul>`;
+  box.querySelectorAll('[data-r]').forEach(b=>b.onclick=async()=>{const {error}=await db.rpc('admin_reintentar_xml',{p_file:b.dataset.r});if(error)return alert(error.message);b.closest('li').innerHTML='Se volverá a intentar en la próxima lectura (2 minutos).'});
+  box.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{if(!confirm('¿Descartar este XML? No se importará.'))return;const {error}=await db.rpc('admin_descartar_xml',{p_file:b.dataset.d});if(error)return alert(error.message);b.closest('li').remove()});
 }
 /* ---------- Ritmo de carga de pesadas ---------- */
 const RANGOS=[['24h','24 H','hour'],['7d','7 D','hour'],['1m','1 M','day'],['6m','6 M','day'],['ytd','YTD','day'],['1a','1 A','week'],['todo','TODO','week']];
@@ -277,6 +289,7 @@ async function iniciarRitmo(){
   $('panel').hidden=false;
   iniciarRitmo();
   avisoFaltas();
+  avisoImportador();
 })();
 </script>
 </body>
