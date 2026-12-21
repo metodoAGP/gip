@@ -157,8 +157,8 @@ const H_INI=7,H_FIN=20; // horario productivo: de 7:00 a 20:00
 const pad=n=>String(n).padStart(2,'0');
 const clave=(d,paso)=>paso==='hour'?`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}`:`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 function desdeDe(r){const d=new Date();
-  if(r==='24h'&&R.horario==='prod'){d.setDate(d.getDate()-1);d.setHours(H_INI,0,0,0)} // ayer y hoy, en horario productivo
-  else if(r==='24h')d.setHours(d.getHours()-23,0,0,0);else if(r==='7d'){d.setDate(d.getDate()-6);d.setHours(0,0,0,0)}
+  if(r==='24h'){d.setDate(d.getDate()-1);d.setHours(0,0,0,0)} // ayer y hoy completos: el gráfico los compara
+  else if(r==='7d'){d.setDate(d.getDate()-6);d.setHours(0,0,0,0)}
   else if(r==='1m'){d.setMonth(d.getMonth()-1);d.setHours(0,0,0,0)}else if(r==='6m'){d.setMonth(d.getMonth()-6);d.setHours(0,0,0,0)}
   else if(r==='ytd'){d.setMonth(0,1);d.setHours(0,0,0,0)}else if(r==='1a'){d.setFullYear(d.getFullYear()-1);d.setHours(0,0,0,0)}
   else d.setFullYear(2020,0,1),d.setHours(0,0,0,0);return d}
@@ -200,7 +200,11 @@ function pintarRitmo(){
   // Horario productivo: solo de 7:00 a 20:00, cada día como un tramo separado
   const prod=paso==='hour'&&R.horario==='prod';$('rhor').hidden=paso!=='hour';
   let etq=keys.map(k=>etiqueta(k,paso)),fuera=0;
-  if(prod){const hh=k=>+k.slice(11,13),dd=k=>k.slice(0,10);
+  const comp=R.rango==='24h'; // 24 H: hoy frente a ayer, hora a hora
+  if(comp){const hh=k=>+k.slice(11,13),okH=h=>!prod||(h>=H_INI&&h<H_FIN);
+    fuera=prod?keys.filter(k=>!okH(hh(k))).reduce((a,k)=>a+(m[k]||0),0):0;
+    keys=keys.filter(k=>okH(hh(k)));etq=keys.map(k=>etiqueta(k,paso))}
+  else if(prod){const hh=k=>+k.slice(11,13),dd=k=>k.slice(0,10);
     fuera=keys.filter(k=>hh(k)<H_INI||hh(k)>=H_FIN).reduce((a,k)=>a+(m[k]||0),0);
     const k2=[],e2=[];let dia=null;
     keys.filter(k=>hh(k)>=H_INI&&hh(k)<H_FIN).forEach(k=>{if(dia&&dd(k)!==dia){k2.push(null);e2.push('')}
@@ -227,9 +231,26 @@ function pintarRitmo(){
   // Raya discontinua entre un día y otro en el horario productivo
   const sep={id:'sepDias',afterDatasetsDraw(ch){if(!prod)return;const {ctx:c,chartArea:ar,scales:{x}}=ch;c.save();c.strokeStyle='#98A2B3';c.setLineDash([4,4]);c.lineWidth=1;
     keys.forEach((k,i)=>{if(k===null){const px=x.getPixelForValue(i);c.beginPath();c.moveTo(px,ar.top);c.lineTo(px,ar.bottom);c.stroke()}});c.restore()}};
+  const uds=R.campo==='carga'?'XML':'pesadas';
+  if(comp){const ahora=new Date(),ay=new Date();ay.setDate(ay.getDate()-1);
+    const kh=clave(ahora,'day'),ka=clave(ay,'day'),hNow=ahora.getHours();
+    const hs=prod?[...Array(H_FIN-H_INI)].map((_,i)=>H_INI+i):[...Array(24)].map((_,i)=>i);
+    let vh=hs.map(h=>h<=hNow?(m[`${kh}T${pad(h)}`]||0):null),va=hs.map(h=>m[`${ka}T${pad(h)}`]||0);
+    const sH=vh.reduce((a,b)=>a+(b||0),0),sA=va.reduce((a,b)=>a+b,0);
+    if(R.modo==='acum'){const ac=a=>{let t=0;return a.map(v=>v===null?null:t+=v)};vh=ac(vh);va=ac(va)}
+    const g2=ctx.createLinearGradient(0,0,0,300);g2.addColorStop(0,'rgba(0,54,156,.30)');g2.addColorStop(1,'rgba(0,54,156,0)');
+    R.chart=new Chart(ctx,{type:'line',data:{labels:hs.map(h=>h+'h'),datasets:[
+      {label:`Hoy · ${sH.toLocaleString('es-ES')}`,data:vh,borderColor:'#00369C',backgroundColor:g2,fill:true,borderWidth:3,tension:.35,cubicInterpolationMode:'monotone',pointRadius:0,pointHoverRadius:5,pointHoverBackgroundColor:'#00369C',pointHoverBorderColor:'#fff',pointHoverBorderWidth:2},
+      {label:`Ayer · ${sA.toLocaleString('es-ES')}`,data:va,borderColor:'#F5333F',borderDash:[6,5],borderWidth:2,tension:.35,cubicInterpolationMode:'monotone',pointRadius:0,pointHoverRadius:4,fill:false}]},
+      options:{maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},
+        plugins:{legend:{position:'top',align:'end',labels:{color:'#404041',boxWidth:18,font:{size:12,weight:'600'}}},
+          tooltip:{filter:c=>c.parsed.y!=null,callbacks:{label:c=>`${c.dataset.label.split(' ·')[0]}: ${c.parsed.y.toLocaleString('es-ES')} ${uds}${R.modo==='acum'?(R.campo==='carga'?' acumulados':' acumuladas'):''}`}}},
+        scales:{x:{grid:{color:'#EEF1F4'},ticks:{color:'#686A6C',maxRotation:0,autoSkip:!prod}},
+                y:{beginAtZero:true,position:'right',border:{display:false},grid:{color:'#EEF1F4'},ticks:{precision:0,color:'#686A6C',callback:v=>v.toLocaleString('es-ES')}}}}});
+    return}
   R.chart=new Chart(ctx,{type:'line',plugins:[sep],data:{labels:etq,datasets:[{data:vals,borderColor:'#00369C',backgroundColor:g,fill:true,borderWidth:2,tension:.25,cubicInterpolationMode:'monotone',pointRadius:0,pointHoverRadius:5,pointHoverBackgroundColor:'#00369C',pointHoverBorderColor:'#fff',pointHoverBorderWidth:2}]},
     options:{maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},
-      plugins:{legend:{display:false},tooltip:{displayColors:false,filter:c=>c.parsed.y!=null,callbacks:{title:c=>{const k=keys[c[0].dataIndex];return k?etiqueta(k,paso):''},label:c=>`${c.parsed.y.toLocaleString('es-ES')} ${R.modo==='acum'?'XML acumulados':'XML'}`}}},
+      plugins:{legend:{display:false},tooltip:{displayColors:false,filter:c=>c.parsed.y!=null,callbacks:{title:c=>{const k=keys[c[0].dataIndex];return k?etiqueta(k,paso):''},label:c=>`${c.parsed.y.toLocaleString('es-ES')} ${uds}${R.modo==='acum'?(R.campo==='carga'?' acumulados':' acumuladas'):''}`}}},
       scales:{x:{grid:{display:false},ticks:prod&&R.rango!=='24h'?{autoSkip:false,maxRotation:0,color:'#686A6C',callback:(v,i)=>etq[i]&&etq[i].includes('/')?etq[i].split(' ')[0]:''}:{maxTicksLimit:8,maxRotation:0,color:'#686A6C'}},
               y:{beginAtZero:true,position:'right',border:{display:false},grid:{color:'#EEF1F4'},ticks:{precision:0,color:'#686A6C',callback:v=>v.toLocaleString('es-ES')}}}}});
 }
