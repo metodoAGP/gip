@@ -172,6 +172,9 @@ async function cargarRitmo(){
   const r=RANGOS.find(x=>x[0]===R.rango), paso=r[2], desde=desdeDe(R.rango);
   const {data,error}=await db.rpc('pesadas_ritmo',{p_desde:desde.toISOString(),p_paso:paso,p_campo:R.campo});
   if(error){$('rsub').textContent='No se ha podido leer el ritmo de carga: '+error.message;return}
+  R.media=[];
+  if(R.rango==='24h'){const d30=new Date();d30.setDate(d30.getDate()-30);d30.setHours(0,0,0,0); // día medio de los 30 días anteriores a hoy
+    const {data:dm}=await db.rpc('pesadas_ritmo',{p_desde:d30.toISOString(),p_paso:'hour',p_campo:R.campo});R.media=dm||[]}
   R.datos=data||[];R.paso=paso;R.desde=desde;pintarRitmo();
 }
 function pintarRitmo(){
@@ -213,8 +216,9 @@ function pintarRitmo(){
   let vals=keys.map(k=>k===null?null:(m[k]||0));
   const suma=vals.reduce((a,b)=>a+(b||0),0);
   if(R.modo==='acum'){let acc=0;vals=vals.map(v=>v===null?null:acc+=v)}
-  $('rfuera').hidden=!prod;
+  $('rfuera').hidden=!prod&&!comp;
   $('rfuera').textContent=prod?(fuera?`Fuera del horario productivo (de 20:00 a 7:00): ${fuera.toLocaleString('es-ES')} ${R.campo==='carga'?'XML':'pesadas'}, no se muestran en el gráfico.`:'Fuera del horario productivo (de 20:00 a 7:00) no hay movimiento.'):'';
+  if(comp)$('rfuera').textContent+=(prod?' ':'')+'La línea gris es el día medio de los últimos 30 días (sin contar hoy ni los días sin pesadas).';
   const dias=Math.max(1,(Date.now()-(R.rango==='todo'&&primera?new Date(primera):R.desde))/864e5);
   const ult=filas.length?filas[filas.length-1].periodo:null;
   const pico=keys.length?Math.max(0,...keys.filter(Boolean).map(k=>m[k]||0)):0;
@@ -236,15 +240,20 @@ function pintarRitmo(){
     const kh=clave(ahora,'day'),ka=clave(ay,'day'),hNow=ahora.getHours();
     const hs=prod?[...Array(H_FIN-H_INI)].map((_,i)=>H_INI+i):[...Array(24)].map((_,i)=>i);
     let vh=hs.map(h=>h<=hNow?(m[`${kh}T${pad(h)}`]||0):null),va=hs.map(h=>m[`${ka}T${pad(h)}`]||0);
-    const sH=vh.reduce((a,b)=>a+(b||0),0),sA=va.reduce((a,b)=>a+b,0);
-    if(R.modo==='acum'){const ac=a=>{let t=0;return a.map(v=>v===null?null:t+=v)};vh=ac(vh);va=ac(va)}
+    // Día medio: cada hora = total de esa hora en los 30 días anteriores / días con pesadas
+    const mm={},dias=new Set();(R.media||[]).filter(x=>(todos||R.sel.has(x.distribuidor_id||'sin'))&&x.periodo.slice(0,10)<kh&&Number(x.n)>0)
+      .forEach(x=>{dias.add(x.periodo.slice(0,10));const h=+x.periodo.slice(11,13);mm[h]=(mm[h]||0)+Number(x.n)});
+    const nd=dias.size;let vm=hs.map(h=>nd?(mm[h]||0)/nd:0);
+    const sH=vh.reduce((a,b)=>a+(b||0),0),sA=va.reduce((a,b)=>a+b,0),sM=vm.reduce((a,b)=>a+b,0);
+    if(R.modo==='acum'){const ac=a=>{let t=0;return a.map(v=>v===null?null:t+=v)};vh=ac(vh);va=ac(va);vm=ac(vm)}
     const g2=ctx.createLinearGradient(0,0,0,300);g2.addColorStop(0,'rgba(0,54,156,.30)');g2.addColorStop(1,'rgba(0,54,156,0)');
     R.chart=new Chart(ctx,{type:'line',data:{labels:hs.map(h=>h+'h'),datasets:[
       {label:`Hoy · ${sH.toLocaleString('es-ES')}`,data:vh,borderColor:'#00369C',backgroundColor:g2,fill:true,borderWidth:3,tension:.35,cubicInterpolationMode:'monotone',pointRadius:0,pointHoverRadius:5,pointHoverBackgroundColor:'#00369C',pointHoverBorderColor:'#fff',pointHoverBorderWidth:2},
-      {label:`Ayer · ${sA.toLocaleString('es-ES')}`,data:va,borderColor:'#F5333F',borderDash:[6,5],borderWidth:2,tension:.35,cubicInterpolationMode:'monotone',pointRadius:0,pointHoverRadius:4,fill:false}]},
+      {label:`Ayer · ${sA.toLocaleString('es-ES')}`,data:va,borderColor:'#F5333F',borderDash:[6,5],borderWidth:2,tension:.35,cubicInterpolationMode:'monotone',pointRadius:0,pointHoverRadius:4,fill:false},
+      ...(nd?[{label:`Media 30 días · ${sM.toLocaleString('es-ES',{maximumFractionDigits:0})}`,data:vm,borderColor:'#76787A',borderDash:[2,4],borderWidth:2.5,borderCapStyle:'round',tension:.35,cubicInterpolationMode:'monotone',pointRadius:0,pointHoverRadius:4,fill:false}]:[])]},
       options:{maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},
         plugins:{legend:{position:'top',align:'end',labels:{color:'#404041',boxWidth:18,font:{size:12,weight:'600'}}},
-          tooltip:{filter:c=>c.parsed.y!=null,callbacks:{label:c=>`${c.dataset.label.split(' ·')[0]}: ${c.parsed.y.toLocaleString('es-ES')} ${uds}${R.modo==='acum'?(R.campo==='carga'?' acumulados':' acumuladas'):''}`}}},
+          tooltip:{filter:c=>c.parsed.y!=null,callbacks:{label:c=>`${c.dataset.label.split(' ·')[0]}: ${c.parsed.y.toLocaleString('es-ES',{maximumFractionDigits:1})} ${uds}${R.modo==='acum'?(R.campo==='carga'?' acumulados':' acumuladas'):''}`}}},
         scales:{x:{grid:{color:'#EEF1F4'},ticks:{color:'#686A6C',maxRotation:0,autoSkip:!prod}},
                 y:{beginAtZero:true,position:'right',border:{display:false},grid:{color:'#EEF1F4'},ticks:{precision:0,color:'#686A6C',callback:v=>v.toLocaleString('es-ES')}}}}});
     return}
