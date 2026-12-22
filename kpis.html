@@ -117,6 +117,16 @@ const f=(n,d=0)=>n==null||isNaN(n)?'—':Number(n).toLocaleString('es-ES',{minim
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const H_INI=7,H_FIN=20;
 let TALL=[],DIST=[],MARC=[],REF={},mapa=null,capa=null,capaD=null,chart=null,primera=true;
+/* Día medio laborable: media por hora de los últimos 30 días de lunes a viernes con pesadas, sin contar hoy.
+   Se recalcula cada 30 minutos (no hace falta cada minuto). */
+let MED={dia:null,t:0,h:null,nd:0};
+const laborable=d=>{const [y,mo,dd]=d.split('-').map(Number);const w=new Date(y,mo-1,dd).getDay();return w>=1&&w<=5};
+async function diaMedio(hoy){if(MED.dia===hoy&&Date.now()-MED.t<30*6e4)return MED;
+  const d=new Date();d.setDate(d.getDate()-50);d.setHours(0,0,0,0); // 50 días naturales cubren 30 laborables con festivos
+  const filas=await todo(()=>db.rpc('pesadas_ritmo',{p_desde:d.toISOString(),p_paso:'hour',p_campo:'pesada'}));
+  const pd={};filas.forEach(x=>{const k=x.periodo.slice(0,10);if(k>=hoy||!laborable(k)||!(+x.n>0))return;(pd[k]=pd[k]||Array(24).fill(0))[+x.periodo.slice(11,13)]+=+x.n});
+  const dias=Object.keys(pd).sort().slice(-30),o=Array(24).fill(0);dias.forEach(k=>pd[k].forEach((v,h)=>o[h]+=v));
+  MED={dia:hoy,t:Date.now(),nd:dias.length,h:o.map(v=>dias.length?v/dias.length:0)};return MED}
 
 /* reloj */
 setInterval(()=>{const d=new Date();$('hora').textContent=d.toLocaleTimeString('es-ES');$('fecha').textContent=d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric'})},1000);
@@ -184,15 +194,18 @@ async function cargar(){
   /* Ritmo: hoy frente a ayer, horario productivo */
   const hs=[...Array(H_FIN-H_INI)].map((_,i)=>H_INI+i);
   const dHoy=hs.map(h=>h<=hNow?nHoy[h]:null),dAyer=hs.map(h=>nAyer[h]);
-  $('rtxt').textContent=`7–20 h · hoy ${f(pHoy)} · ayer ${f(sum(nAyer))}`;
+  let M=MED.h?MED:{h:Array(24).fill(0),nd:0};try{M=await diaMedio(hoy)}catch(e){}
+  const dMed=M.nd?hs.map(h=>+M.h[h].toFixed(1)):hs.map(()=>null);
+  $('rtxt').textContent=`7–20 h · hoy ${f(pHoy)} · ayer ${f(sum(nAyer))}`+(M.nd?` · media ${f(hs.reduce((a,h)=>a+M.h[h],0))}`:'');
   if(!chart){const ctx=$('ritmo').getContext('2d');const g=ctx.createLinearGradient(0,0,0,300);g.addColorStop(0,'rgba(0,54,156,.30)');g.addColorStop(1,'rgba(0,54,156,0)');
     chart=new Chart(ctx,{type:'line',data:{labels:hs.map(h=>h+'h'),datasets:[
       {label:'Hoy',data:dHoy,borderColor:'#00369C',backgroundColor:g,fill:true,borderWidth:3,tension:.35,cubicInterpolationMode:'monotone',pointRadius:0,pointHoverRadius:4},
-      {label:'Ayer',data:dAyer,borderColor:'#F5333F',borderDash:[6,5],borderWidth:2,tension:.35,cubicInterpolationMode:'monotone',pointRadius:0,fill:false}]},
+      {label:'Ayer',data:dAyer,borderColor:'#F5333F',borderDash:[6,5],borderWidth:2,tension:.35,cubicInterpolationMode:'monotone',pointRadius:0,fill:false},
+      {label:'Media 30 días lab.',data:dMed,borderColor:'#76787A',borderDash:[2,4],borderWidth:2.5,borderCapStyle:'round',tension:.35,cubicInterpolationMode:'monotone',pointRadius:0,fill:false}]},
       options:{responsive:true,maintainAspectRatio:false,animation:{duration:900},interaction:{mode:'index',intersect:false},
         plugins:{legend:{labels:{color:'#76787A',boxWidth:18,font:{size:11}}},tooltip:{backgroundColor:'#404041'}},
         scales:{x:{grid:{color:'rgba(118,120,122,.15)'},ticks:{color:'#76787A',font:{size:11}}},y:{beginAtZero:true,grid:{color:'rgba(118,120,122,.15)'},ticks:{color:'#76787A',precision:0,font:{size:11}}}}}})}
-  else{chart.data.datasets[0].data=dHoy;chart.data.datasets[1].data=dAyer;chart.update()}
+  else{chart.data.datasets[0].data=dHoy;chart.data.datasets[1].data=dAyer;chart.data.datasets[2].data=dMed;chart.update()}
 
   /* Potencial del mes (método AGP) */
   const pint=TALL.filter(t=>t.estado==='activo').reduce((s,t)=>s+(+t.num_pintores||0),0),hMes=(+REF.horas_anuales_operario||1760)/12,horas=pint*hMes*fr;

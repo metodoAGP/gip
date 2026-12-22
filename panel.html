@@ -168,13 +168,20 @@ function cubos(desde,paso,primera){const out=[];let d=new Date(desde);
     if(paso==='hour')d.setHours(d.getHours()+1);else if(paso==='day')d.setDate(d.getDate()+1);else d.setDate(d.getDate()+7);}return out}
 function etiqueta(k,paso){if(paso==='hour'){const [f,h]=k.split('T');const [y,m,d]=f.split('-');return `${d}/${m} ${h}h`}
   const [y,m,d]=k.split('-');return paso==='week'?`sem. ${d}/${m}/${y.slice(2)}`:`${d}/${m}/${y.slice(2)}`}
+/* Lee todas las filas de pesadas_ritmo, de 1.000 en 1.000 (Supabase devuelve como mucho 1.000 por consulta) */
+async function leerRitmo(args){let out=[],i=0;for(;;){const {data,error}=await db.rpc('pesadas_ritmo',args).range(i,i+999);if(error)return {error};out=out.concat(data||[]);if(!data||data.length<1000)return {data:out};i+=1000}}
+/* Día medio laborable: media por hora de los últimos 30 días de lunes a viernes con pesadas, sin contar hoy */
+const laborable=p=>{const [y,mo,d]=p.slice(0,10).split('-').map(Number);const w=new Date(y,mo-1,d).getDay();return w>=1&&w<=5};
+function diaMedio(filas,hoy,filtro){const pd={};filas.forEach(x=>{const d=x.periodo.slice(0,10);if(d>=hoy||!laborable(d)||!(+x.n>0)||(filtro&&!filtro(x)))return;
+  (pd[d]=pd[d]||Array(24).fill(0))[+x.periodo.slice(11,13)]+=+x.n});
+  const dias=Object.keys(pd).sort().slice(-30),o=Array(24).fill(0);dias.forEach(d=>pd[d].forEach((v,h)=>o[h]+=v));return {nd:dias.length,h:o.map(v=>dias.length?v/dias.length:0)}}
 async function cargarRitmo(){
   const r=RANGOS.find(x=>x[0]===R.rango), paso=r[2], desde=desdeDe(R.rango);
-  const {data,error}=await db.rpc('pesadas_ritmo',{p_desde:desde.toISOString(),p_paso:paso,p_campo:R.campo});
+  const {data,error}=await leerRitmo({p_desde:desde.toISOString(),p_paso:paso,p_campo:R.campo});
   if(error){$('rsub').textContent='No se ha podido leer el ritmo de carga: '+error.message;return}
   R.media=[];
-  if(R.rango==='24h'){const d30=new Date();d30.setDate(d30.getDate()-30);d30.setHours(0,0,0,0); // día medio de los 30 días anteriores a hoy
-    const {data:dm}=await db.rpc('pesadas_ritmo',{p_desde:d30.toISOString(),p_paso:'hour',p_campo:R.campo});R.media=dm||[]}
+  if(R.rango==='24h'){const d=new Date();d.setDate(d.getDate()-50);d.setHours(0,0,0,0); // 50 días naturales cubren 30 laborables con festivos
+    const {data:dm}=await leerRitmo({p_desde:d.toISOString(),p_paso:'hour',p_campo:R.campo});R.media=dm||[]}
   R.datos=data||[];R.paso=paso;R.desde=desde;pintarRitmo();
 }
 function pintarRitmo(){
@@ -218,7 +225,7 @@ function pintarRitmo(){
   if(R.modo==='acum'){let acc=0;vals=vals.map(v=>v===null?null:acc+=v)}
   $('rfuera').hidden=!prod&&!comp;
   $('rfuera').textContent=prod?(fuera?`Fuera del horario productivo (de 20:00 a 7:00): ${fuera.toLocaleString('es-ES')} ${R.campo==='carga'?'XML':'pesadas'}, no se muestran en el gráfico.`:'Fuera del horario productivo (de 20:00 a 7:00) no hay movimiento.'):'';
-  if(comp)$('rfuera').textContent+=(prod?' ':'')+'La línea gris es el día medio de los últimos 30 días de lunes a viernes (sin contar hoy, sábados, domingos ni días sin pesadas).';
+  if(comp)$('rfuera').textContent+=(prod?' ':'')+'La línea gris es el día medio de los últimos 30 días laborables (de lunes a viernes con pesadas, sin contar hoy).';
   const dias=Math.max(1,(Date.now()-(R.rango==='todo'&&primera?new Date(primera):R.desde))/864e5);
   const ult=filas.length?filas[filas.length-1].periodo:null;
   const pico=keys.length?Math.max(0,...keys.filter(Boolean).map(k=>m[k]||0)):0;
@@ -240,18 +247,14 @@ function pintarRitmo(){
     const kh=clave(ahora,'day'),ka=clave(ay,'day'),hNow=ahora.getHours();
     const hs=prod?[...Array(H_FIN-H_INI)].map((_,i)=>H_INI+i):[...Array(24)].map((_,i)=>i);
     let vh=hs.map(h=>h<=hNow?(m[`${kh}T${pad(h)}`]||0):null),va=hs.map(h=>m[`${ka}T${pad(h)}`]||0);
-    const laborable=p=>{const [y,mo,d]=p.slice(0,10).split('-').map(Number);const w=new Date(y,mo-1,d).getDay();return w>=1&&w<=5}; // de lunes a viernes
-    // Día medio: cada hora = total de esa hora en los 30 días anteriores / días laborables con pesadas
-    const mm={},dias=new Set();(R.media||[]).filter(x=>(todos||R.sel.has(x.distribuidor_id||'sin'))&&x.periodo.slice(0,10)<kh&&Number(x.n)>0&&laborable(x.periodo))
-      .forEach(x=>{dias.add(x.periodo.slice(0,10));const h=+x.periodo.slice(11,13);mm[h]=(mm[h]||0)+Number(x.n)});
-    const nd=dias.size;let vm=hs.map(h=>nd?(mm[h]||0)/nd:0);
+    const DM=diaMedio(R.media||[],kh,x=>todos||R.sel.has(x.distribuidor_id||'sin')),nd=DM.nd;let vm=hs.map(h=>DM.h[h]);
     const sH=vh.reduce((a,b)=>a+(b||0),0),sA=va.reduce((a,b)=>a+b,0),sM=vm.reduce((a,b)=>a+b,0);
     if(R.modo==='acum'){const ac=a=>{let t=0;return a.map(v=>v===null?null:t+=v)};vh=ac(vh);va=ac(va);vm=ac(vm)}
     const g2=ctx.createLinearGradient(0,0,0,300);g2.addColorStop(0,'rgba(0,54,156,.30)');g2.addColorStop(1,'rgba(0,54,156,0)');
     R.chart=new Chart(ctx,{type:'line',data:{labels:hs.map(h=>h+'h'),datasets:[
       {label:`Hoy · ${sH.toLocaleString('es-ES')}`,data:vh,borderColor:'#00369C',backgroundColor:g2,fill:true,borderWidth:3,tension:.35,cubicInterpolationMode:'monotone',pointRadius:0,pointHoverRadius:5,pointHoverBackgroundColor:'#00369C',pointHoverBorderColor:'#fff',pointHoverBorderWidth:2},
       {label:`Ayer · ${sA.toLocaleString('es-ES')}`,data:va,borderColor:'#F5333F',borderDash:[6,5],borderWidth:2,tension:.35,cubicInterpolationMode:'monotone',pointRadius:0,pointHoverRadius:4,fill:false},
-      ...(nd?[{label:`Media 30 días · ${sM.toLocaleString('es-ES',{maximumFractionDigits:0})}`,data:vm,borderColor:'#76787A',borderDash:[2,4],borderWidth:2.5,borderCapStyle:'round',tension:.35,cubicInterpolationMode:'monotone',pointRadius:0,pointHoverRadius:4,fill:false}]:[])]},
+      ...(nd?[{label:`Media 30 días lab. · ${sM.toLocaleString('es-ES',{maximumFractionDigits:0})}`,data:vm,borderColor:'#76787A',borderDash:[2,4],borderWidth:2.5,borderCapStyle:'round',tension:.35,cubicInterpolationMode:'monotone',pointRadius:0,pointHoverRadius:4,fill:false}]:[])]},
       options:{maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},
         plugins:{legend:{position:'top',align:'end',labels:{color:'#404041',boxWidth:18,font:{size:12,weight:'600'}}},
           tooltip:{filter:c=>c.parsed.y!=null,callbacks:{label:c=>`${c.dataset.label.split(' ·')[0]}: ${c.parsed.y.toLocaleString('es-ES',{maximumFractionDigits:1})} ${uds}${R.modo==='acum'?(R.campo==='carga'?' acumulados':' acumuladas'):''}`}}},
