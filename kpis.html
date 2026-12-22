@@ -94,9 +94,12 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font-family:
   </div>
   <div class="main">
     <div class="col" id="kpis"></div>
-    <div class="pn" style="padding:0"><div id="mapa"></div>
+    <div class="col">
+    <div class="pn" style="padding:0;flex:1"><div id="mapa"></div>
       <div class="mtit pn" style="background:rgba(255,255,255,.94);padding:.8vh 1vw"><h2 style="margin:0">Mapa de consumo <em id="mtxt"></em></h2></div>
       <div class="mley"><span><i style="width:.8vw;height:.8vw;background:#00369C;border:2px solid #fff;box-shadow:0 0 0 1px #00369C"></i>Litros RFU del mes</span><span><i style="width:.8vw;height:.8vw;background:#F5333F;box-shadow:0 0 6px #F5333F"></i>Pesando en la última hora</span><span><i style="width:.9vw;height:.9vw;background:#fff;border:2px solid #00369C"></i>Distribuidor</span></div>
+    </div>
+      <div class="pn" style="flex:0 0 27vh;display:flex;flex-direction:column"><h2>Pesadas por día de la semana <em id="stxt"></em></h2><div class="graf"><canvas id="semana"></canvas></div></div>
     </div>
     <div class="col">
       <div class="pn" style="flex:1.25;display:flex;flex-direction:column"><h2>Ritmo de pesadas <em id="rtxt"></em></h2><div class="graf"><canvas id="ritmo"></canvas></div></div>
@@ -116,7 +119,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const f=(n,d=0)=>n==null||isNaN(n)?'—':Number(n).toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d});
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const H_INI=7,H_FIN=20;
-let TALL=[],DIST=[],MARC=[],REF={},mapa=null,capa=null,capaD=null,chart=null,primera=true;
+let TALL=[],DIST=[],MARC=[],REF={},mapa=null,capa=null,capaD=null,chart=null,chartS=null,primera=true;
 /* Día medio laborable: media por hora de los últimos 30 días de lunes a viernes con pesadas, sin contar hoy.
    Se recalcula cada 30 minutos (no hace falta cada minuto). */
 let MED={dia:null,t:0,h:null,nd:0};
@@ -126,7 +129,8 @@ async function diaMedio(hoy){if(MED.dia===hoy&&Date.now()-MED.t<30*6e4)return ME
   const filas=await todo(()=>db.rpc('pesadas_ritmo',{p_desde:d.toISOString(),p_paso:'hour',p_campo:'pesada'}));
   const pd={};filas.forEach(x=>{const k=x.periodo.slice(0,10);if(k>=hoy||!laborable(k)||!(+x.n>0))return;(pd[k]=pd[k]||Array(24).fill(0))[+x.periodo.slice(11,13)]+=+x.n});
   const dias=Object.keys(pd).sort().slice(-30),o=Array(24).fill(0);dias.forEach(k=>pd[k].forEach((v,h)=>o[h]+=v));
-  MED={dia:hoy,t:Date.now(),nd:dias.length,h:o.map(v=>dias.length?v/dias.length:0)};return MED}
+  const tot={};Object.keys(pd).forEach(k=>tot[k]=pd[k].reduce((a,b)=>a+b,0));
+  MED={dia:hoy,t:Date.now(),nd:dias.length,h:o.map(v=>dias.length?v/dias.length:0),tot,dias};return MED}
 
 /* reloj */
 setInterval(()=>{const d=new Date();$('hora').textContent=d.toLocaleTimeString('es-ES');$('fecha').textContent=d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric'})},1000);
@@ -206,6 +210,23 @@ async function cargar(){
         plugins:{legend:{labels:{color:'#76787A',boxWidth:18,font:{size:11}}},tooltip:{backgroundColor:'#404041'}},
         scales:{x:{grid:{color:'rgba(118,120,122,.15)'},ticks:{color:'#76787A',font:{size:11}}},y:{beginAtZero:true,grid:{color:'rgba(118,120,122,.15)'},ticks:{color:'#76787A',precision:0,font:{size:11}}}}}})}
   else{chart.data.datasets[0].data=dHoy;chart.data.datasets[1].data=dAyer;chart.data.datasets[2].data=dMed;chart.update()}
+
+  /* Pesadas por día de la semana (lunes a viernes): esta semana, la anterior y la media de los 30 días laborables */
+  const DS=['Lun','Mar','Mié','Jue','Vie'],lun=new Date(ahora);lun.setHours(0,0,0,0);lun.setDate(lun.getDate()-((lun.getDay()+6)%7));
+  const fechaS=(sem,i)=>{const d=new Date(lun);d.setDate(d.getDate()+i+7*sem);return iso(d)},T=M.tot||{};
+  const sAct=DS.map((_,i)=>{const d=fechaS(0,i);return d<hoy?(T[d]||0):d===hoy?pHoy:null}),sAnt=DS.map((_,i)=>T[fechaS(-1,i)]||0);
+  const porW=DS.map(()=>[]);(M.dias||[]).forEach(d=>{const [y,mo,dd]=d.split('-').map(Number);porW[new Date(y,mo-1,dd).getDay()-1].push(T[d]||0)});
+  const sMed=porW.map(a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):null);
+  $('stxt').textContent=`lun–vie · esta semana ${f(sum(sAct.map(v=>v||0)))} · anterior ${f(sum(sAnt))}`+(M.nd?` · media ${f(sum(sMed.map(v=>v||0)))}`:'');
+  if(!chartS){const ctx=$('semana').getContext('2d');const g=ctx.createLinearGradient(0,0,0,220);g.addColorStop(0,'rgba(0,54,156,.30)');g.addColorStop(1,'rgba(0,54,156,0)');
+    chartS=new Chart(ctx,{type:'line',data:{labels:DS,datasets:[
+      {label:'Esta semana',data:sAct,borderColor:'#00369C',backgroundColor:g,fill:true,borderWidth:3,tension:.3,pointRadius:DS.map((_,i)=>fechaS(0,i)===hoy?5:3),pointBackgroundColor:DS.map((_,i)=>fechaS(0,i)===hoy?'#fff':'#00369C'),pointBorderWidth:2,pointHoverRadius:5},
+      {label:'Semana anterior',data:sAnt,borderColor:'#F5333F',borderDash:[6,5],borderWidth:2,tension:.3,pointRadius:0,fill:false},
+      {label:'Media 30 días lab.',data:sMed,borderColor:'#76787A',borderDash:[2,4],borderWidth:2.5,borderCapStyle:'round',tension:.3,pointRadius:0,fill:false}]},
+      options:{responsive:true,maintainAspectRatio:false,animation:{duration:900},interaction:{mode:'index',intersect:false},
+        plugins:{legend:{labels:{color:'#76787A',boxWidth:18,font:{size:11}}},tooltip:{backgroundColor:'#404041',callbacks:{afterLabel:c=>c.datasetIndex===0&&fechaS(0,c.dataIndex)===iso(new Date())?'(hoy, en curso)':''}}},
+        scales:{x:{grid:{color:'rgba(118,120,122,.15)'},ticks:{color:'#76787A',font:{size:11}}},y:{beginAtZero:true,grid:{color:'rgba(118,120,122,.15)'},ticks:{color:'#76787A',precision:0,font:{size:11}}}}}})}
+  else{chartS.data.datasets[0].data=sAct;chartS.data.datasets[1].data=sAnt;chartS.data.datasets[2].data=sMed;chartS.update()}
 
   /* Potencial del mes (método AGP) */
   const pint=TALL.filter(t=>t.estado==='activo').reduce((s,t)=>s+(+t.num_pintores||0),0),hMes=(+REF.horas_anuales_operario||1760)/12,horas=pint*hMes*fr;
