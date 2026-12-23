@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GIP · Cuadro de zonas</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+:root{--bg:#EEF1F6;--pn:#FFFFFF;--ln:#DCE2EB;--tx:#404041;--tx2:#76787A;--az:#00369C;--az2:#2F5DB8;--rj:#F5333F;--gr:#1E9E5A;--or:#E8890C}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font-family:Inter,sans-serif;overflow:hidden}
+.app{height:100vh;display:grid;grid-template-rows:auto 1fr auto;gap:1vh;padding:1.2vh 1.2vw}
+/* cabecera */
+.top{display:flex;align-items:center;gap:1.2vw;background:var(--az);color:#fff;border-radius:1vw;padding:1vh 1.4vw;border-bottom:.45vh solid var(--rj);box-shadow:0 4px 14px rgba(0,54,156,.18)}
+.top img{width:2.6vw;height:2.6vw;background:#fff;border-radius:.6vw;padding:.25vw}
+.top h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:1.7vw;letter-spacing:.02em;white-space:nowrap}
+.top h1 small{display:block;font:500 .75vw Inter,sans-serif;color:#C9D6F0;letter-spacing:.08em;text-transform:uppercase}
+.zsel{display:flex;gap:.35vw;background:rgba(255,255,255,.12);border-radius:999px;padding:.3vw;flex-wrap:nowrap;overflow:hidden}
+.zsel button{border:0;background:transparent;color:#fff;font:600 .78vw Inter,sans-serif;border-radius:999px;padding:.4vw .9vw;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:.4vw}
+.zsel button i{width:.6vw;height:.6vw;border-radius:50%;background:var(--zc,#fff);box-shadow:0 0 0 2px rgba(255,255,255,.6)}
+.zsel button.on{background:#fff;color:var(--az)}
+.zsel button em{font-style:normal;font-size:.62vw;font-weight:700;background:var(--rj);color:#fff;border-radius:999px;padding:.05vw .4vw}
+.rot{background:transparent;border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:999px;padding:.4vw .8vw;font:600 .72vw Inter,sans-serif;cursor:pointer;white-space:nowrap}
+.rot.on{background:var(--rj);border-color:var(--rj)}
+.reloj{margin-left:auto;text-align:right}
+.reloj b{display:block;font:700 2.1vw 'JetBrains Mono',monospace;letter-spacing:.04em;line-height:1}
+.reloj span{font-size:.75vw;color:#C9D6F0}
+.fs{background:transparent;border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:.6vw;padding:.4vw .8vw;font:600 .72vw Inter,sans-serif;cursor:pointer}
+a.volver{color:#fff;font:600 .72vw Inter,sans-serif;text-decoration:none;border:1px solid rgba(255,255,255,.5);border-radius:.6vw;padding:.4vw .8vw;white-space:nowrap}
+/* rejilla */
+.main{display:grid;grid-template-columns:21vw 1fr 29vw;gap:1vw;min-height:0}
+.col{display:flex;flex-direction:column;gap:1vh;min-height:0}
+.fila{display:grid;grid-template-columns:1fr 1fr;gap:1vw;min-height:0}
+.pn{background:var(--pn);border:1px solid var(--ln);border-radius:1vw;padding:1vh 1vw;position:relative;overflow:hidden;min-height:0;box-shadow:0 2px 8px rgba(64,64,65,.06);display:flex;flex-direction:column}
+.pn h2{margin:0 0 .4vh;font:700 min(.72vw,1.25vh) Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--tx2);display:flex;justify-content:space-between;align-items:center;gap:1vw}
+.pn h2 em{font-style:normal;color:var(--az);letter-spacing:.02em;text-transform:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.graf{position:relative;flex:1;min-height:0}
+/* KPI */
+.kpi{flex:1;justify-content:center;border-left:.35vw solid var(--zc,var(--az));transition:border-color .5s}
+.kpi .t{font:700 min(.68vw,1.2vh) Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--tx2)}
+.kpi .v{font:700 min(2.4vw,4vh) 'Space Grotesk',sans-serif;line-height:1.05;display:flex;align-items:baseline;gap:.5vw;color:var(--az)}
+.kpi .v small{font:600 .9vw Inter,sans-serif;color:var(--tx2)}
+.kpi .d{font:700 min(.78vw,1.3vh) 'JetBrains Mono',monospace;margin-top:.2vh}
+.up{color:var(--gr)}.dn{color:var(--rj)}.eq{color:var(--tx2)}
+.kpi .cmp{position:relative;height:.9vh;border-radius:99px;background:#E6EAF1;margin-top:.7vh}
+.kpi .cmp u{position:absolute;inset:0 auto 0 0;border-radius:99px;background:var(--zc,var(--az));transition:width .8s}
+.kpi .cmp s{position:absolute;top:-.45vh;bottom:-.45vh;width:2px;background:var(--tx);border-radius:2px}
+.kpi .sub{font-size:min(.7vw,1.2vh);color:var(--tx2);margin-top:.4vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* distribuidores */
+.ds{flex:1;display:flex;flex-direction:column;gap:.35vh;overflow:hidden}
+.ds .cab,.ds .f{display:grid;grid-template-columns:1fr 5.2vw 3.4vw 3.6vw 5vw;gap:.6vw;align-items:center}
+.ds .cab{font:700 .58vw Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--tx2);padding-bottom:.3vh;border-bottom:1px solid var(--ln)}
+.ds .cab span:not(:first-child){text-align:right}
+.ds .f{font-size:.78vw;padding:.45vh 0;border-bottom:1px solid #F0F2F6;animation:entra .5s both}
+.ds .f .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.ds .f .n u{display:block;height:.45vh;border-radius:2px;margin-top:.3vh;background:var(--zc,var(--az));text-decoration:none;transition:width .8s}
+.ds .f .n small{display:block;font-weight:500;color:var(--tx2);font-size:.62vw}
+.ds .f b{font:700 .78vw 'JetBrains Mono',monospace;text-align:right;color:var(--az)}
+.ds .f .p{font:700 .7vw 'JetBrains Mono',monospace;text-align:right}
+.ds .f .a{font:600 .7vw 'JetBrains Mono',monospace;text-align:right;color:var(--tx2)}
+.ds .f svg{width:100%;height:2.6vh}
+.ds .vacio{margin:auto;text-align:center;color:var(--tx2);font-size:.8vw;max-width:80%}
+@keyframes entra{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
+/* mezcla */
+.mz{flex:1;display:flex;flex-direction:column;justify-content:space-around}
+.mz .f{display:grid;grid-template-columns:6.2vw 1fr;gap:.6vw;align-items:center;font-size:.72vw}
+.mz .f span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.mz .f.sel span{color:var(--az)}
+.mz .bar{display:flex;height:2.1vh;border-radius:.4vw;overflow:hidden;gap:2px;background:#fff}
+.mz .bar i{display:flex;align-items:center;justify-content:center;font:700 .6vw 'JetBrains Mono',monospace;color:#fff;font-style:normal;transition:flex-grow .8s;min-width:0;overflow:hidden}
+.mz .ley{display:flex;gap:1vw;font-size:.66vw;color:var(--tx2);justify-content:flex-end}
+.mz .ley i{display:inline-block;width:.6vw;height:.6vw;border-radius:2px;margin-right:.3vw;vertical-align:middle}
+/* ticker */
+.tk{height:4.2vh;display:flex;align-items:center;border:1px solid var(--ln);border-radius:.8vw;background:#fff;overflow:hidden}
+.tk .lab{flex:none;height:100%;display:flex;align-items:center;gap:.5vw;padding:0 1vw;background:var(--rj);color:#fff;font:700 .78vw Inter,sans-serif;letter-spacing:.12em}
+.tk .cin{flex:1;overflow:hidden;white-space:nowrap}
+.tk .mov{display:inline-block;padding-left:100%;animation:rueda var(--dur,90s) linear infinite;font:500 .85vw 'JetBrains Mono',monospace;color:var(--tx2)}
+.tk .mov span{margin-right:2.6vw}.tk .mov b{color:var(--az)}.tk .mov em{font-style:normal;font-weight:700}
+@keyframes rueda{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+.aviso{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:999;font-size:1.2vw;color:var(--tx2);text-align:center;padding:2vw}
+.aviso a{color:var(--az);font-weight:600}
+</style>
+<link rel="stylesheet" href="gip-tema.css">
+</head>
+<body>
+<div class="aviso" id="aviso">Cargando el Cuadro de zonas…</div>
+<div class="app">
+  <div class="top">
+    <img src="favicon.svg" alt="">
+    <h1>Cuadro de zonas<small id="subt">GIP · análisis comercial por zona</small></h1>
+    <div class="zsel" id="zsel"></div>
+    <button class="rot" id="rot" title="Pasa de una zona a otra cada 20 segundos">▶ Recorrer zonas</button>
+    <div class="reloj"><b id="hora">--:--</b><span id="fecha"></span></div>
+    <button class="fs" id="fs">Pantalla completa</button>
+    <a class="volver" href="panel.html">← Panel</a>
+  </div>
+
+  <div class="main">
+    <div class="col" id="kpis"></div>
+
+    <div class="col">
+      <div class="pn" style="flex:1.15"><h2>Evolución mensual por zona · litros RFU <em id="etxt"></em></h2><div class="graf"><canvas id="gEvo"></canvas></div></div>
+      <div class="fila" style="flex:1">
+        <div class="pn"><h2>Ritmo del mes <em id="rtxt"></em></h2><div class="graf"><canvas id="gRit"></canvas></div></div>
+        <div class="pn"><h2>Mezcla de producto <em>% litros · 12 meses</em></h2><div class="mz" id="mz"></div></div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="pn" style="flex:1"><h2>Frente al país <em id="itxt">100 = país</em></h2><div class="graf"><canvas id="gIdx"></canvas></div></div>
+      <div class="pn" style="flex:1.25"><h2 id="dtit">Distribuidores <em id="dtxt"></em></h2><div class="ds" id="ds"></div></div>
+    </div>
+  </div>
+  <div class="tk"><span class="lab">● TOP TALLERES DEL MES</span><div class="cin"><div class="mov" id="tk"></div></div></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="gip-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+const $=id=>document.getElementById(id), db=window.gipDB;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f=(n,d=0)=>n==null||!isFinite(n)?'—':Number(n).toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d});
+const sum=a=>a.reduce((x,y)=>x+(+y||0),0);
+const pct=(a,b)=>b?(a/b-1)*100:null;
+const flecha=(p,txt='')=>p==null?`<div class="d eq">${txt}</div>`:`<div class="d ${p>=0.5?'up':p<=-0.5?'dn':'eq'}">${p>=0.5?'▲':p<=-0.5?'▼':'■'} ${f(Math.abs(p))} % ${txt}</div>`;
+// Colores fijos por zona (por orden de zona, nunca por ranking)
+const PAL=['#00369C','#F5333F','#0E9F8E','#E8890C','#7A4FBF','#76787A'];
+const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sept','oct','nov','dic'];
+Chart.defaults.font.family='Inter, sans-serif';Chart.defaults.color='#76787A';
+
+let D=null,REF={},SEL='pais',ROT=null,G={};
+
+/* reloj */
+setInterval(()=>{const d=new Date();$('hora').textContent=d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});$('fecha').textContent=d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})},1000);
+$('fs').onclick=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})};
+
+/* ---------- cálculos ---------- */
+function mesesCerrados(){const m0=new Date(D.mes+'T00:00:00');return [...Array(12)].map((_,i)=>{const d=new Date(m0.getFullYear(),m0.getMonth()-12+i,1);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-01`})}
+const ZC=id=>{const i=D.zonas.findIndex(z=>z.id===id);return PAL[i%PAL.length]};
+function filasDe(sel){return sel==='pais'?D.meses:D.meses.filter(m=>m.zona_id===sel)}
+function serieMes(sel){const fm=filasDe(sel),M=mesesCerrados().concat([D.mes]);return M.map(m=>sum(fm.filter(x=>x.mes===m).map(x=>x.litros)))}
+const sinCeroInicial=a=>{let ini=true;return a.map(v=>{if(ini&&!v)return null;ini=false;return v})}; // meses antes de tener datos: sin línea
+// Indicadores de una zona (o del país)
+function indic(sel){
+  const zs=sel==='pais'?D.zonas:D.zonas.filter(z=>z.id===sel);
+  const tall=sum(zs.map(z=>z.talleres)),pint=sum(zs.map(z=>z.pintores)),act=sum(zs.map(z=>z.activos30)),dist=sum(zs.map(z=>z.distribuidores)),distA=sum(zs.map(z=>z.distribuidores_activos30));
+  const s=serieMes(sel),cerr=s.slice(0,12),mesAct=s[12];
+  const conDatos=cerr.filter(v=>v>0).length||1,medMes=sum(cerr)/conDatos;
+  const l3=sum(cerr.slice(9)),l3a=sum(cerr.slice(6,9));
+  const dd=(sel==='pais'?D.dias:D.dias.filter(x=>x.zona_id===sel)),hoyD=+D.hoy.slice(8,10),mesAnt=mesesCerrados()[11];
+  const antMismo=sum(dd.filter(x=>x.dia.slice(0,7)===mesAnt.slice(0,7)&&+x.dia.slice(8,10)<=hoyD).map(x=>x.litros));
+  const potMes=(+REF.horas_anuales_operario||1760)/12*((+REF.litros_color_hora||0.06)+(+REF.litros_barniz_hora||0.12)+(+REF.litros_fondo_hora||0.04));
+  const fm=filasDe(sel).filter(x=>x.mes<D.mes),lt=sum(fm.map(x=>x.litros));
+  return {tall,pint,act,dist,distA,mesAct,antMismo,medMes,l3,l3a,l12:sum(cerr),
+    porPintor:pint?medMes/pint:null, activacion:tall?act/tall*100:null, realiz:pint?medMes/(pint*potMes)*100:null,
+    crec:pct(l3,l3a), mezcla:{c:sum(fm.map(x=>x.color)),b:sum(fm.map(x=>x.barniz)),f:sum(fm.map(x=>x.fondo)),t:lt}};
+}
+
+/* ---------- pintar ---------- */
+function pintar(){
+  const z=SEL==='pais'?null:D.zonas.find(x=>x.id===SEL), col=z?ZC(z.id):'#00369C';
+  document.documentElement.style.setProperty('--zc',col);
+  document.querySelectorAll('#zsel button').forEach(b=>b.classList.toggle('on',b.dataset.z===SEL));
+  const I=indic(SEL),P=indic('pais'),nZ=D.zonas.length||1;
+  const nomSel=z?z.nombre:'País · '+D.pais.nombre;
+
+  // KPIs: valor de la selección y comparación con el país
+  const barra=(v,ref,max)=>{if(v==null||ref==null)return '';const m=max||Math.max(v,ref)*1.25||1;return `<div class="cmp" title="Raya negra: media del país"><u style="width:${Math.min(100,v/m*100)}%"></u><s style="left:${Math.min(100,ref/m*100)}%"></s></div>`};
+  const vsP=(v,p,unid='')=>z&&v!=null&&p!=null?flecha(pct(v,p),'vs país ('+f(p,unid==='L'?1:0)+(unid?' '+unid:'')+')'):'';
+  const cuota=z?(P.l12?I.l12/P.l12*100:null):null;
+  const K=[
+    ['Litros RFU del mes',`${f(I.mesAct)}<small>L</small>`,flecha(pct(I.mesAct,I.antMismo),'vs mes anterior a esta fecha'),z?barra(I.mesAct,P.mesAct/nZ):'',z?`media por zona en el país: ${f(P.mesAct/nZ)} L`:`${D.zonas.length} zonas · ${f(P.dist)} distribuidores activos`],
+    z?['Cuota en el país',`${f(cuota,1)}<small>%</small>`,`<div class="d eq">de ${f(P.l12)} L del país en 12 meses</div>`,barra(cuota,100/nZ,100),`reparto igual entre zonas: ${f(100/nZ,1)} %`]
+     :['Litros RFU · 12 meses',`${f(I.l12)}<small>L</small>`,flecha(I.crec,'últimos 3 meses vs 3 anteriores'),'',`media mensual ${f(I.medMes)} L`],
+    ['Litros por pintor al mes',I.porPintor==null?'—':`${f(I.porPintor,1)}<small>L</small>`,vsP(I.porPintor,P.porPintor,'L')||(z?'':`<div class="d eq">${f(I.pint)} pintores en la red</div>`),z?barra(I.porPintor,P.porPintor):'',I.pint?`${f(I.pint)} pintores · media de 12 meses`:'faltan los pintores en las fichas de taller'],
+    ['Talleres activos · 30 días',`${f(I.act)}<small>/ ${f(I.tall)}</small>`,vsP(I.activacion,P.activacion,'%')||`<div class="d eq">${f(I.activacion)} % de los talleres</div>`,z?barra(I.activacion,P.activacion,100):'',`${f(I.activacion)} % activados · ${f(I.distA)} de ${f(I.dist)} distribuidores con consumo`],
+    ['Realización del potencial',I.realiz==null?'—':`${f(I.realiz)}<small>%</small>`,vsP(I.realiz,P.realiz,'%')||'<div class="d eq">método AGP · 12 meses</div>',z?barra(I.realiz,P.realiz,Math.max(100,I.realiz||0,P.realiz||0)):'',I.pint?'consumo real frente al que corresponde a sus pintores':'faltan los pintores en las fichas de taller'],
+    ['Crecimiento',I.crec==null?'—':`${I.crec>=0?'+':''}${f(I.crec,1)}<small>%</small>`,(z&&I.crec!=null&&P.crec!=null?(()=>{const dp=I.crec-P.crec;return `<div class="d ${dp>=0.5?'up':dp<=-0.5?'dn':'eq'}">${dp>=0.5?'▲':dp<=-0.5?'▼':'■'} ${f(Math.abs(dp),1)} puntos vs país (${P.crec>=0?'+':''}${f(P.crec,1)} %)</div>`})():'<div class="d eq">últimos 3 meses frente a los 3 anteriores</div>'),'',`${f(I.l3)} L frente a ${f(I.l3a)} L`]];
+  $('kpis').innerHTML=K.map(([t,v,d,b,s])=>`<div class="pn kpi"><div class="t">${t}</div><div class="v">${v}</div>${d}${b}<div class="sub">${s}</div></div>`).join('');
+
+  graficoEvo();graficoRitmo(I);mezcla();graficoIdx();distribuidores();ticker();
+}
+
+const lineaBase={tension:.35,cubicInterpolationMode:'monotone',pointRadius:0,pointHoverRadius:5,fill:false};
+const opcBase=(extra={})=>({responsive:true,maintainAspectRatio:false,animation:{duration:900,easing:'easeOutQuart'},interaction:{mode:'index',intersect:false},
+  plugins:{legend:{position:'top',align:'end',labels:{boxWidth:14,boxHeight:3,font:{size:11}}},tooltip:{backgroundColor:'#404041',callbacks:{label:c=>`${c.dataset.label}: ${f(c.parsed.y,c.parsed.y<100?1:0)} L`}}},
+  scales:{x:{grid:{display:false},ticks:{font:{size:11}}},y:{beginAtZero:true,position:'right',border:{display:false},grid:{color:'rgba(118,120,122,.15)'},ticks:{font:{size:11},callback:v=>f(v)}}},...extra});
+function grad(ctx,hex,h=320){const g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,hex+'55');g.addColorStop(1,hex+'00');return g}
+function dibuja(id,cfg){if(G[id]){G[id].data=cfg.data;G[id].options=cfg.options;G[id].update();return}G[id]=new Chart($(id).getContext('2d'),cfg)}
+
+function graficoEvo(){
+  const M=mesesCerrados().concat([D.mes]),lab=M.map(m=>MESES[+m.slice(5,7)-1]+(m===D.mes?' *':''));
+  const ctx=$('gEvo').getContext('2d'),nZ=D.zonas.length||1,pais=serieMes('pais');
+  const ds=D.zonas.map((z,i)=>{const on=SEL===z.id,c=ZC(z.id);return {...lineaBase,label:z.nombre.replace(/^Zona\s*\d+\s*·\s*/,''),data:sinCeroInicial(serieMes(z.id)),borderColor:on||SEL==='pais'?c:c+'55',
+    borderWidth:on?3.5:2,backgroundColor:on?grad(ctx,c):'transparent',fill:on,order:on?0:1}});
+  ds.push({...lineaBase,label:'Media por zona',data:sinCeroInicial(pais.map(v=>v/nZ)),borderColor:'#404041',borderDash:[2,4],borderWidth:2,borderCapStyle:'round',order:2});
+  dibuja('gEvo',{type:'line',data:{labels:lab,datasets:ds},options:opcBase()});
+  $('etxt').textContent=`país ${f(sum(pais.slice(0,12)))} L en 12 meses · * mes en curso`;
+}
+
+function graficoRitmo(I){
+  const hoyD=+D.hoy.slice(8,10),m0=D.mes.slice(0,7),ma=mesesCerrados()[11].slice(0,7);
+  const fin=new Date(+m0.slice(0,4),+m0.slice(5,7),0).getDate(),dias=[...Array(fin)].map((_,i)=>i+1);
+  const dd=SEL==='pais'?D.dias:D.dias.filter(x=>x.zona_id===SEL);
+  const acum=(mes,hasta)=>{let t=0;return dias.map(d=>d>hasta?null:(t+=sum(dd.filter(x=>x.dia.slice(0,7)===mes&&+x.dia.slice(8,10)===d).map(x=>x.litros))))};
+  const finAnt=new Date(+ma.slice(0,4),+ma.slice(5,7),0).getDate();
+  const ctx=$('gRit').getContext('2d'),c=getComputedStyle(document.documentElement).getPropertyValue('--zc').trim()||'#00369C';
+  const media=I.medMes,ritmoMedio=dias.map(d=>media/fin*d);
+  dibuja('gRit',{type:'line',data:{labels:dias,datasets:[
+    {...lineaBase,label:'Este mes',data:acum(m0,hoyD),borderColor:c,borderWidth:3,backgroundColor:grad(ctx,c,220),fill:true,tension:.2},
+    {...lineaBase,label:'Mes anterior',data:acum(ma,finAnt),borderColor:'#F5333F',borderDash:[6,5],borderWidth:2,tension:.2},
+    {...lineaBase,label:'Mes medio',data:ritmoMedio,borderColor:'#404041',borderDash:[2,4],borderWidth:2,borderCapStyle:'round',tension:0}]},
+    options:opcBase({scales:{x:{grid:{display:false},ticks:{font:{size:10},maxRotation:0,autoSkip:true,maxTicksLimit:8}},y:{beginAtZero:true,position:'right',border:{display:false},grid:{color:'rgba(118,120,122,.15)'},ticks:{font:{size:10},callback:v=>f(v)}}}})});
+  const prev=media/fin*hoyD;$('rtxt').textContent=`litros acumulados · ${I.mesAct>=prev?'▲ sobre':'▼ bajo'} el mes medio`;
+}
+
+function mezcla(){
+  const filas=[['pais','País']].concat(D.zonas.map(z=>[z.id,z.nombre.replace(/^Zona\s*\d+\s*·\s*/,'')]));
+  const C=[['c','Color','#00369C'],['b','Barniz','#F5333F'],['f','Fondo','#76787A']];
+  $('mz').innerHTML=filas.map(([id,n])=>{const m=indic(id).mezcla,t=m.c+m.b+m.f||1;
+    return `<div class="f ${id===SEL?'sel':''}"><span title="${esc(n)}">${esc(n)}</span><div class="bar">${C.map(([k,_,c])=>{const p=m[k]/t*100;return `<i style="flex-grow:${p};background:${c}" title="${_} ${f(p,1)} %">${p>=9?f(p)+'%':''}</i>`}).join('')}</div></div>`}).join('')
+   +`<div class="ley">${C.map(([_,n,c])=>`<span><i style="background:${c}"></i>${n}</span>`).join('')}</div>`;
+}
+
+function graficoIdx(){
+  const P=indic('pais'),ejes=[['porPintor','Litros por pintor'],['activacion','Talleres activos'],['realiz','Realización potencial'],['crecI','Crecimiento'],['barniz','Peso del barniz']];
+  const val=(I,k)=>k==='crecI'?(I.crec==null?null:100+I.crec):k==='barniz'?(I.mezcla.t?I.mezcla.b/I.mezcla.t*100:null):I[k];
+  const idx=(I,k)=>{const a=val(I,k),b=val(P,k);return a==null||!b?null:Math.round(a/b*100)};
+  const zs=SEL==='pais'?D.zonas:D.zonas.filter(z=>z.id===SEL);
+  const ds=zs.map(z=>{const I=indic(z.id),c=ZC(z.id);return {label:z.nombre.replace(/^Zona\s*\d+\s*·\s*/,''),data:ejes.map(([k])=>idx(I,k)),borderColor:c,backgroundColor:c+(SEL==='pais'?'22':'40'),borderWidth:SEL==='pais'?2:3,pointBackgroundColor:c,pointRadius:3}});
+  ds.push({label:'País = 100',data:ejes.map(()=>100),borderColor:'#404041',borderDash:[2,4],borderWidth:2,backgroundColor:'transparent',pointRadius:0});
+  const vals=ds.flatMap(d=>d.data).filter(v=>v!=null),mx=Math.max(150,Math.ceil(Math.max(...vals,100)/25)*25);
+  dibuja('gIdx',{type:'radar',data:{labels:ejes.map(e=>e[1]),datasets:ds},options:{responsive:true,maintainAspectRatio:false,animation:{duration:900},
+    plugins:{legend:{position:'top',align:'end',labels:{boxWidth:14,boxHeight:3,font:{size:11}}},tooltip:{backgroundColor:'#404041',callbacks:{label:c=>`${c.dataset.label}: ${c.parsed.r==null?'sin datos':c.parsed.r}`}}},
+    scales:{r:{min:0,max:mx,ticks:{stepSize:50,backdropColor:'transparent',font:{size:9}},grid:{color:'rgba(118,120,122,.2)'},angleLines:{color:'rgba(118,120,122,.2)'},pointLabels:{font:{size:11,weight:'600'},color:'#404041'}}}}});
+  $('itxt').textContent=SEL==='pais'?'todas las zonas · 100 = país':'100 = media del país';
+}
+
+function spark(vals,col){if(vals.length<2)return '';const mx=Math.max(1,...vals),W=100,H=30;const p=vals.map((v,i)=>`${(i*W/(vals.length-1)).toFixed(1)},${(H-2-v/mx*(H-4)).toFixed(1)}`).join(' ');
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><polyline points="${p}" fill="none" stroke="${col}" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg>`}
+function distribuidores(){
+  const z=SEL==='pais'?null:D.zonas.find(x=>x.id===SEL);
+  if(z&&!z.detalle){ // un area manager mirando otra zona: solo totales
+    $('dtit').firstChild.textContent='Ranking de zonas ';
+    const M=D.zonas.map(x=>({x,I:indic(x.id)})).sort((a,b)=>b.I.mesAct-a.I.mesAct),mx=Math.max(1,...M.map(m=>m.I.mesAct));
+    $('dtxt').textContent='el detalle de distribuidores es solo de tu zona';
+    $('ds').innerHTML=`<div class="cab"><span>Zona</span><span>Litros mes</span><span>vs ant.</span><span>Activos</span><span>12 meses</span></div>`+
+      M.map(({x,I},i)=>`<div class="f" style="animation-delay:${i*60}ms;--zc:${ZC(x.id)}"><span class="n">${esc(x.nombre)}${x.mia?' <small style="display:inline;color:var(--rj)">· tu zona</small>':''}<u style="width:${I.mesAct/mx*100}%"></u></span><b>${f(I.mesAct)}</b>${pctTxt(pct(I.mesAct,I.antMismo))}<span class="a">${f(I.act)}/${f(I.tall)}</span>${spark(serieMes(x.id).slice(0,12),ZC(x.id))}</div>`).join('');
+    return}
+  $('dtit').firstChild.textContent='Distribuidores ';
+  const L=D.distribuidores.filter(d=>!z||d.zona_id===z.id).map(d=>({d,v:pct(d.l_mes,d.l_mes_ant)})).sort((a,b)=>b.d.l_mes-a.d.l_mes||b.d.l12-a.d.l12);
+  const mx=Math.max(1,...L.map(x=>x.d.l_mes));
+  $('dtxt').textContent=`${L.length} · litros RFU del mes · vs mes anterior a esta fecha`;
+  if(!L.length){$('ds').innerHTML='<div class="vacio">Esta zona todavía no tiene distribuidores dados de alta en GIP.</div>';return}
+  const M=mesesCerrados();
+  $('ds').innerHTML=`<div class="cab"><span>Distribuidor</span><span>Litros mes</span><span>vs ant.</span><span>Activos</span><span>12 meses</span></div>`+
+    L.map(({d,v},i)=>{const s=M.map(m=>+((d.meses||[]).find(x=>x.mes===m)||{}).litros||0),c=z?ZC(z.id):ZC(d.zona_id),zn=(D.zonas.find(x=>x.id===d.zona_id)||{}).nombre||'';
+      const t3=pct(d.l3,d.l3_ant);
+      return `<div class="f" style="animation-delay:${i*50}ms;--zc:${c}"><span class="n" title="${esc(d.nombre)}">${esc(d.nombre)}<small>${z?'':esc(zn.replace(/\s*·.*/,''))+' · '}${t3==null?'sin histórico':`3 meses ${t3>=0?'+':''}${f(t3)} %`}</small><u style="width:${d.l_mes/mx*100}%"></u></span><b>${f(d.l_mes)}</b>${pctTxt(v)}<span class="a">${f(d.activos30)}/${f(d.talleres)}</span>${spark(s,c)}</div>`}).join('');
+}
+const pctTxt=p=>p==null?'<span class="p eq">—</span>':`<span class="p ${p>=0.5?'up':p<=-0.5?'dn':'eq'}">${p>=0.5?'▲':p<=-0.5?'▼':'■'}${f(Math.abs(p))}%</span>`;
+
+function ticker(){
+  const T=(D.top||[]).filter(t=>SEL==='pais'||t.zona_id===SEL);
+  const dn=id=>(D.distribuidores.find(x=>x.id===id)||{}).nombre||'';
+  $('tk').innerHTML=T.length?T.map((t,i)=>{const p=pct(t.litros,t.litros_ant);return `<span><em style="color:var(--rj)">${String(i+1).padStart(2,'0')}</em> <b>${esc(t.nombre)}</b> ${f(t.litros,1)} L ${p==null?'':`<em class="${p>=0?'up':'dn'}">${p>=0?'▲':'▼'}${f(Math.abs(p))}%</em>`} · ${esc(dn(t.distribuidor_id))}</span>`}).join('')
+    :'<span>Sin consumo de talleres este mes en esta selección</span>';
+  $('tk').style.setProperty('--dur',Math.max(40,T.length*7)+'s');
+}
+
+/* ---------- selector de zonas ---------- */
+function selector(){
+  const b=[`<button data-z="pais"><i style="--zc:#fff"></i>${D.vista==='pais'?'País':'Todas'}</button>`].concat(D.zonas.map(z=>`<button data-z="${z.id}"><i style="--zc:${ZC(z.id)}"></i>${esc(z.nombre.replace(/\s*·.*/,''))}${z.mia?'<em>TU ZONA</em>':''}</button>`));
+  $('zsel').innerHTML=b.join('');
+  $('zsel').querySelectorAll('button').forEach(x=>x.onclick=()=>{SEL=x.dataset.z;parar();pintar()});
+}
+function parar(){if(ROT){clearInterval(ROT);ROT=null;$('rot').classList.remove('on');$('rot').textContent='▶ Recorrer zonas'}}
+$('rot').onclick=()=>{if(ROT)return parar();const L=['pais',...D.zonas.map(z=>z.id)];$('rot').classList.add('on');$('rot').textContent='■ Parar';
+  ROT=setInterval(()=>{SEL=L[(L.indexOf(SEL)+1)%L.length];pintar()},20000)};
+
+async function cargar(){
+  const [r,p]=await Promise.all([db.rpc('zonas_cuadro'),db.rpc('parametros_referencia')]);
+  if(r.error)throw r.error;
+  D=r.data;REF=p.data||{};
+  $('subt').textContent=`GIP · ${D.pais.nombre} · ${D.vista==='pais'?'vista de país':'vista de area manager'}`;
+}
+
+(async()=>{
+  const {data:{session}}=await db.auth.getSession();if(!session){location.replace('index.html');return}
+  try{await cargar()}catch(e){$('aviso').innerHTML=/acceso/i.test(e.message||'')?'El Cuadro de zonas es solo para los area managers y el responsable de país.<br><br><a href="panel.html">Volver al panel</a>':'No se han podido cargar los datos: '+esc(e.message||e);return}
+  const mia=D.zonas.find(z=>z.mia);SEL=D.vista==='zona'&&mia?mia.id:'pais';
+  selector();pintar();$('aviso').remove();
+  setInterval(()=>cargar().then(pintar).catch(()=>{}),5*60000);   // datos nuevos cada 5 minutos
+  setInterval(()=>location.reload(),6*3600*1000);
+})();
+</script>
+</body>
+</html>
