@@ -1370,7 +1370,31 @@ body{margin:0}
   }
   function phCount(id){return FOTOS[id]||0}
   function phBadge(c){var n=phCount(c.id);return n?'<div class="phn" title="Fotos del coche"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 8h3l1.6-2.2h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.4"/></svg>'+n+'</div>':''}
-  function phGallery(id){return '<div class="sec-h2">Fotos</div><div id="phg" class="cap">Cargando…</div>'}
+  function phGallery(id){return '<div class="sec-h2">Fotos</div><div id="phg" class="cap">Cargando…</div>'+'<div id="rtw"></div>'}
+  // ── Retrabajos: los anotan el operario (desde su móvil) y el jefe de taller ──
+  var FASES_RT=[['desmontaje','Desmontaje'],['chapa','Chapa'],['prep_pintura','Preparación pintura'],['cabina','Cabina'],['montaje','Montaje'],['calidad','Control de calidad'],['acabado','Acabado']];
+  function fRT(k){var f=FASES_RT.find(function(x){return x[0]===k});return f?f[1]:(k||'—')}
+  async function cargarRetrabajos(id){
+    var el=$('#rtw');if(!el)return;
+    var r=await db.rpc('pl_retrabajos_ot',{p_ot:id});el=$('#rtw');if(!el)return;
+    if(r.error){el.innerHTML='';return}            // registro de eventos aún no instalado
+    var L=r.data||[],ab=L.filter(function(x){return !x.cerrado});
+    el.innerHTML='<div class="sec-h2">Retrabajos'+(ab.length?' · <span style="color:#b45309">'+ab.length+' abierto'+(ab.length>1?'s':'')+'</span>':'')+'</div>'+
+      (L.length?L.map(function(x){return '<div class="cap" style="border-bottom:1px solid #e5e7eb;padding:6px 0"><b>'+esc(x.motivo)+'</b><br>'+
+        'Repetir: '+esc(fRT(x.fase_origen))+' · visto en '+esc(fRT(x.fase_detectada))+(x.horas?' · '+fh(x.horas):'')+' · '+esc(x.origen==='jefe'?'jefe de taller':'operario')+(x.quien?' ('+esc(x.quien)+')':'')+' · '+new Date(x.creado).toLocaleDateString('es-ES')+
+        (x.cerrado?'<br><span style="color:#15803d">Resuelto el '+new Date(x.cerrado).toLocaleDateString('es-ES')+(x.nota_cierre?' · '+esc(x.nota_cierre):'')+'</span>':(GESTOR?' <button class="btn" type="button" data-rtc="'+esc(x.id)+'" data-ot="'+esc(id)+'">Marcar resuelto</button>':''))+'</div>'}).join(''):'<p class="cap" style="margin:4px 0">Sin retrabajos en este coche.</p>')+
+      (GESTOR?'<details style="margin-top:8px"><summary class="cap" style="cursor:pointer">Anotar un retrabajo</summary><div class="g2" style="margin-top:6px"><label class="f">Fase que hay que repetir<select id="rtf">'+FASES_RT.map(function(f){return '<option value="'+f[0]+'">'+f[1]+'</option>'}).join('')+'</select></label><label class="f">Horas estimadas<input id="rth" type="number" min="0" step="0.25" placeholder="opcional"></label></div><label class="f">Motivo<input id="rtm" maxlength="300" placeholder="Qué defecto hay"></label><div class="row"><button class="btn primary" type="button" data-rtn="'+esc(id)+'">Anotar retrabajo</button></div></details>':'');
+  }
+  document.addEventListener('click',async function(ev){
+    var b=ev.target.closest('[data-rtn],[data-rtc]');if(!b)return;
+    if(b.dataset.rtn){var m=($('#rtm')||{}).value||'';if(!m.trim()){toast('Indica el motivo del retrabajo');return}
+      var hh=parseFloat((($('#rth')||{}).value||'').replace(',','.'));
+      var r=await db.rpc('pl_retrabajo',{p_ot:b.dataset.rtn,p_fase_origen:$('#rtf').value,p_motivo:m.trim(),p_horas:isFinite(hh)?hh:null});
+      if(r.error){toast(r.error.message);return}toast('Retrabajo anotado');cargarRetrabajos(b.dataset.rtn);return}
+    if(b.dataset.rtc){var nota=prompt('¿Cómo se ha resuelto? (opcional)')||'';
+      var r2=await db.rpc('pl_retrabajo_cerrar',{p_id:b.dataset.rtc,p_nota:nota});if(r2.error){toast(r2.error.message);return}
+      toast('Retrabajo resuelto');cargarRetrabajos(b.dataset.ot)}
+  });
   async function cargarFotos(id){
     var r=await db.rpc('pl_fotos_ot',{p_ot:id}),el=$('#phg');if(!el)return;
     if(r.error){el.textContent=r.error.message;return}
@@ -1402,7 +1426,7 @@ body{margin:0}
       '<div class="row">'+(GESTOR?'<button class="btn danger" type="button" id="del" data-id="'+esc(c.id)+'">Eliminar</button>':'')+'<button class="btn" type="button" data-close>Cerrar</button>'+(puedeMover?'<button class="btn primary" type="button" id="mvOk" data-id="'+esc(c.id)+'">Mover</button>':'')+'</div></div></div>');
     $('#dlg').classList.add('bd');
     if(!GESTOR)$('#dlg').querySelectorAll('.cl input,.cl select,.cl textarea').forEach(function(e){e.disabled=true});
-    pintarGen(c);cargarFotos(c.id);
+    pintarGen(c);cargarFotos(c.id);cargarRetrabajos(c.id);
   }
   function reabrirDlg(id){var s=$('#dlg').scrollTop;cardDlg(id);$('#dlg').scrollTop=s}
   async function marcasDlg(c){
