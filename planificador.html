@@ -328,7 +328,7 @@ body{margin:0}
   function perOpen(c){return c.per==='PENDIENTE'||c.per==='INICIADA'||c.per==='PENDIENTE PERITO'||c.per==='PENDIENTE COMPROMISO'||c.per==='PETICIÓN AMPLIACIÓN'}
   function rgOk(c){return c.rg==='RECIBIDO'||c.rg==='NO APLICA'}
   function rgOpen(c){return c.rg==='POR PEDIR'||c.rg==='PEDIDO'||c.rg==='PARCIAL RECIBIDO'}
-  var TABS=['Planificación','Producción','Entrega','Archivo','Tiempos','Informes','Rentabilidad','Indicadores','Órdenes'];
+  var TABS=['Planificación','Producción','Entrega','Archivo','Tiempos','Informes','Rentabilidad','Indicadores','Órdenes','Dinámica productiva'];
   var DOW=[['1','Lunes','blue'],['2','Martes','green'],['3','Miércoles','yellow'],['4','Jueves','orange'],['5','Viernes','purple']];
   var DOWF=DOW.map(function(d){return [d[0],d[1]]}).concat([['we','Fin de semana']]);
   function dowOf(c){return new Date((c.sal||'2000-01-03')+'T00:00:00').getDay()}
@@ -802,6 +802,7 @@ body{margin:0}
     if(tab===6){renderRent();return}
     if(tab===7){renderKpis();return}
     if(tab===8){renderOrdenes();return}
+    if(tab===9){renderDin();return}
     if(tab===0){renderPlan();return}
     if(tab===2){renderEntrega();return}
     if(tab===3){renderArchivo();return}
@@ -1078,6 +1079,7 @@ body{margin:0}
     if(t.id==='rcsv'){rentCSV();return}
     var prb=t.closest('[data-pr]');if(prb){perR=prb.dataset.pr;renderRent();return}
     var kpb=t.closest('[data-kp]');if(kpb){perK=kpb.dataset.kp;renderKpis();return}
+    var dnb=t.closest('[data-dn]');if(dnb){perD=dnb.dataset.dn;renderDin();return}
     if(t.id==='bNew'){location.href='generador-ot.html?t='+encodeURIComponent(TID);return}
     if(t.id==='bRap'){newDlg();return}
     if(t.id==='bSet'){setDlg();return}
@@ -1481,6 +1483,7 @@ body{margin:0}
       '<div class="gst"><h4>Personal, días e instalaciones</h4><p class="cap" style="margin:0 0 8px">Operarios activos en el equipo del <a href="fichaje.html?t='+esc(TID)+'">Reloj de fichaje</a>: <b>'+r1(oc.c)+' de chapa</b>, <b>'+r1(oc.p)+' de pintura</b>'+(oc.n?' y '+oc.n+' indirectos':'')+' (quien hace las dos cosas cuenta media persona en cada sección). Para cambiarlos, entra en Reloj de fichaje › Equipo.</p><div class="g4">'+
         n('s-days','Días laborables / semana',st.days)+n('s-cab','Cabinas de pintura',I.cab||0)+n('s-pl','Plenum (lijado y piezas sueltas)',I.pl||0)+n('s-pt','Puestos de trabajo',I.pt||0)+
         n('s-pc','Puestos de chapa',CFG.puestos_chapa==null?'':CFG.puestos_chapa)+'</div></div>'+
+      '<div class="gst" id="recw"></div>'+
       '<div class="gst"><h4>Superficie del taller (m²)</h4><p class="cap">El local se reparte en tres zonas. El parking es exterior.</p><div class="g2">'+
         n('s-m1','Zona primaria · puestos de trabajo',I.m1||0)+n('s-m2','Zona secundaria · pasillos y circulación',I.m2||0)+n('s-m3','Zona terciaria · baños, oficinas, almacén',I.m3||0)+n('s-pk','Parking exterior (m²)',I.pk||0)+n('s-pkp','Plazas de parking',I.pkp||0)+'</div>'+
         '<div id="m2sum">'+m2Sum(I)+'</div></div>'+
@@ -1492,7 +1495,35 @@ body{margin:0}
         '<p class="cap" style="margin:4px 0 0">El precio y el coste de la hora sirven para el importe de las tarjetas y la rentabilidad de cada OR. El reloj de fichaje es una herramienta de gestión; no sustituye al registro de jornada legal.</p></div>'+
       '<p class="note" style="padding-bottom:0">La capacidad de cada sección es operarios × horas del horario productivo × días laborables. Las cabinas, el plenum y los puestos sirven para vigilar los cuellos de botella y la ocupación del taller.</p>'+
       '<div class="row"><button class="btn" type="button" data-close>Cerrar</button><button class="btn primary" type="button" id="sOk">Guardar</button></div>');
-    $('#dlg').classList.add('aj');
+    $('#dlg').classList.add('aj');cargarRecursos();
+  }
+  // ── Cabinas y puestos con nombre: su uso se registra aparte de la mano de obra ──
+  var RECS=null,RTIP=[['cabina','Cabina'],['puesto_chapa','Puesto de chapa'],['puesto_preparacion','Puesto de preparación'],['otro','Otro']];
+  async function cargarRecursos(){
+    var r=await db.from('pl_recursos').select('id,tipo,nombre,activo').eq('taller_id',TID).order('tipo').order('nombre');
+    var el=$('#recw');if(!el)return;
+    if(r.error){RECS=null;el.remove();return}       // registro de eventos aún no instalado
+    RECS=(r.data||[]).map(function(x){return {id:x.id,tipo:x.tipo,nombre:x.nombre,activo:x.activo}});
+    if(!RECS.length){var nc=+(($('#s-cab')||{}).value||0);for(var i=1;i<=nc;i++)RECS.push({id:'',tipo:'cabina',nombre:'Cabina '+i,activo:true})}
+    pintarRecursos();
+  }
+  function leerRecursos(){if(!RECS)return;document.querySelectorAll('#recw [data-ri]').forEach(function(row){var o=RECS[+row.dataset.ri];if(!o)return;
+    o.nombre=row.querySelector('.rn').value.trim();o.tipo=row.querySelector('.rt').value;o.activo=row.querySelector('.ra').checked})}
+  function pintarRecursos(){
+    var el=$('#recw');if(!el||!RECS)return;
+    el.innerHTML='<h4>Cabinas y puestos con nombre</h4><p class="cap" style="margin:0 0 8px">El operario elige la cabina al empezar a pintar, y GIP registra cuánto tiempo está ocupada (también durante el secado) aparte de las horas de mano de obra. Desmarca «En uso» para retirar una sin perder su histórico.</p>'+
+      (RECS.length?RECS.map(function(o,i){return '<div class="g4" data-ri="'+i+'" style="align-items:end;margin-bottom:6px"><label>Nombre<input class="rn" maxlength="40" value="'+esc(o.nombre)+'"></label><label>Tipo<select class="rt">'+RTIP.map(function(t){return '<option value="'+t[0]+'"'+(t[0]===o.tipo?' selected':'')+'>'+t[1]+'</option>'}).join('')+'</select></label><label class="chk" style="margin:0 0 10px"><input type="checkbox" class="ra"'+(o.activo?' checked':'')+'> En uso</label>'+(o.id?'<span></span>':'<span class="cap">nueva</span>')+'</div>'}).join(''):'<p class="cap">Todavía no hay ninguna.</p>')+
+      '<div class="row" style="justify-content:flex-start;margin-top:4px"><button class="btn" type="button" data-recadd="cabina">+ Cabina</button><button class="btn" type="button" data-recadd="puesto_chapa">+ Puesto de chapa</button><button class="btn" type="button" data-recadd="puesto_preparacion">+ Puesto de preparación</button></div>';
+  }
+  document.addEventListener('click',function(ev){var b=ev.target.closest('[data-recadd]');if(!b||!RECS)return;leerRecursos();
+    var t=b.dataset.recadd,n=RECS.filter(function(x){return x.tipo===t}).length+1,nom=(RTIP.find(function(x){return x[0]===t})||[0,'Recurso'])[1];
+    RECS.push({id:'',tipo:t,nombre:nom+' '+n,activo:true});pintarRecursos()});
+  async function guardarRecursos(){
+    if(!RECS||!$('#recw'))return true;leerRecursos();
+    if(RECS.some(function(x){return !x.nombre})){toast('Pon nombre a cada cabina o puesto');return false}
+    var r=await db.rpc('pl_recursos_guardar',{p_taller:TID,p_lista:RECS});
+    if(r.error){toast('No se han guardado las cabinas y puestos: '+r.error.message);return false}
+    return true;
   }
   async function guardarAjustes(){
     var nh={prod:{},com:{}},bad='';
@@ -1506,6 +1537,7 @@ body{margin:0}
     var row={taller_id:TID,ajustes:{days:days,hor:nh,inst:I},cabinas:I.cab,horas_jornada:Math.round(hpd*100)/100,puestos_chapa:$('#s-pc').value===''?null:Math.max(0,Math.round(num($('#s-pc').value))),
       precio_hora:numES($('#s-ph').value),coste_hora:numES($('#s-ch').value),dias_riesgo:Math.max(0,Math.round(num($('#s-dr').value)||0)),fichaje_activo:$('#s-fi').checked};
     $('#sOk').disabled=true;
+    if(!(await guardarRecursos())){$('#sOk').disabled=false;return}
     var r=await db.from('pl_config').upsert(row,{onConflict:'taller_id'});
     if(r.error){$('#sOk').disabled=false;toast('No se han guardado los ajustes: '+r.error.message);return}
     closeDlg();await cargar();render();toast('Ajustes guardados · jornada productiva de '+hrSum('prod').replace(' al día',''));
@@ -1526,7 +1558,50 @@ body{margin:0}
             (ECO?'<td class="n">'+fh(c.c)+'</td><td class="n">'+fh(c.p)+'</td><td class="n">'+fe(c.eur)+'</td>':'')+'<td class="n">'+(a?fh(a):'—')+'</td><td class="n">'+(m?fh(m/36e5):'—')+'</td><td class="n">'+(p?nf(p.litros,2)+' L':'')+'</td></tr>'}).join('')+'</table></div></section>'
        :'<div class="empty">No hay órdenes abiertas.'+(GESTOR?' Crea la primera con «+ Nueva OT».':'')+'</div>')+'</div>';
   }
-  var perR='mes',perK='mes';
+  var perR='mes',perK='mes',perD='mes';
+  /* ================= Dinámica productiva (fase 2B) =================
+     Todo se calcula en GIP con reglas fijas (función pl_dinamica); aquí solo se presenta. */
+  var DIN={individual:['Individual','Un operario en un coche','#00369C'],multitarea:['Multitarea','Un operario en varios coches a la vez','#0E9F8E'],
+           colaborativo:['Colaborativo','Varios operarios en el mismo coche','#E8890C'],combinado:['Combinado','Multitarea y colaboración unidas','#7A4FBF'],sin_fichajes:['Sin fichajes','Coche entregado sin tiempo imputado','#9aa0a6']};
+  var FN={desmontaje:'Desmontaje',chapa:'Chapa',prep_pintura:'Preparación pintura',cabina:'Cabina',montaje:'Montaje',calidad:'Control de calidad',acabado:'Acabado'};
+  function nP(x,d){return x==null?'—':Number(x).toLocaleString('es-ES',{minimumFractionDigits:d||0,maximumFractionDigits:d||0})}
+  function pocos(n){return n<5?' <span class="tag" title="Menos de 5 casos: tómalo como orientación, no como conclusión">pocos casos</span>':''}
+  async function renderDin(){
+    var rg=rangoDe(perD);
+    $('#main').innerHTML='<div class="wrap eg"><section><h2>Dinámica productiva</h2><p class="cap" style="margin:4px 0 10px;color:var(--mute)">Cómo se organiza el trabajo (un operario, varios coches a la vez, en equipo o combinado) y qué resultado da. Coches entregados en el periodo y tiempo fichado en el periodo.</p><div class="egt">'+segP(perD,'data-dn')+'<span>'+new Date(rg[0]+'T12:00').toLocaleDateString('es-ES')+' – '+new Date(rg[1]+'T12:00').toLocaleDateString('es-ES')+'</span></div></section><div id="dres"><div class="empty">Calculando…</div></div></div>';
+    var r=await db.rpc('pl_dinamica',{p_taller:TID,p_desde:rg[0],p_hasta:rg[1]}),el=$('#dres');if(!el||tab!==9)return;
+    if(r.error){el.innerHTML='<div class="empty">'+(/pl_dinamica|function/i.test(r.error.message)?'Falta instalar la Dinámica productiva en GIP (gip_dinamica_productiva.sql).':esc(r.error.message))+'</div>';return}
+    var k=r.data||{},g=k.global||{},H=k.mo_por_dinamica||[],tH=H.reduce(function(a,x){return a+(+x.horas||0)},0);
+    if(!g.vehiculos&&!tH){el.innerHTML='<div class="empty">No hay coches entregados ni tiempo fichado en este periodo.</div>';return}
+    var t='<section><div class="tiles">'+
+      tileG('Rendimiento productivo',g.rend==null?'—':nP(g.rend,1)+' %','horas facturables / horas de mano de obra · '+g.vehiculos+' coches')+
+      tileG('Rendimiento de ciclo',g.rend_ciclo==null?'—':nP(g.rend_ciclo,1)+' %','horas facturables / permanencia laborable')+
+      tileG('Ciclo laborable',g.ciclo_lab_medio==null?'—':nP(g.ciclo_lab_medio,1)+' h','mediana '+nP(g.ciclo_lab_mediano,1)+' h · natural '+nP(g.ciclo_nat_medio,0)+' h')+
+      tileG('Aprovechamiento',g.aprovechamiento==null?'—':nP(g.aprovechamiento,1)+' %','horas en coches / horas de presencia')+
+      tileG('Rendimiento global',g.rend_global==null?'—':nP(g.rend_global,1)+' %','horas facturables / horas de presencia')+
+      tileG('Entregas a tiempo',g.cumplimiento==null?'—':g.cumplimiento+' %',g.con_fecha+' coches con fecha prometida')+
+      tileG('Retrabajos',nP(g.retrabajos),'coches con retrabajo',g.retrabajos?'w':'')+
+      tileG('Margen de mano de obra',g.margen_mo==null?'—':fe(g.margen_mo),g.margen_mo==null?'falta el precio o el coste de la hora':'estimado: facturables × precio − horas × coste')+
+      '</div></section>';
+    t+='<section><h3>Horas de mano de obra por dinámica</h3><p class="cap">Tiempo fichado en el periodo. En multitarea, una hora de reloj cuenta como una hora y se reparte entre los coches '+(k.reparto==='iguales'?'a partes iguales':'según sus horas previstas')+'. Un mismo coche puede aparecer en varias dinámicas.</p>'+
+      '<div style="display:flex;height:22px;border-radius:6px;overflow:hidden;gap:2px;margin:8px 0">'+H.map(function(x){var d=DIN[x.tipo]||[x.tipo,'','#999'];return '<div title="'+d[0]+' '+nP(x.horas/tH*100,0)+' %" style="flex-grow:'+x.horas+';background:'+d[2]+'"></div>'}).join('')+'</div>'+
+      '<div class="tw"><table class="t"><tr><th>Dinámica</th><th class="n">Horas</th><th class="n">%</th><th class="n">Coches</th><th class="n">Tramos</th></tr>'+
+      H.map(function(x){var d=DIN[x.tipo]||[x.tipo,''];return '<tr><td><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:'+d[2]+';margin-right:6px"></span><b>'+d[0]+'</b> <small class="cap">'+d[1]+'</small></td><td class="n">'+nP(x.horas,1)+'</td><td class="n">'+nP(x.horas/tH*100,0)+' %</td><td class="n">'+x.vehiculos+'</td><td class="n">'+x.tramos+'</td></tr>'}).join('')+'</table></div></section>';
+    var C=k.cohortes||[];
+    t+='<section><h3>Resultado por dinámica · coches entregados</h3><p class="cap">Cada coche cuenta una sola vez, en la dinámica con más horas de mano de obra, para no duplicar horas ni facturación.</p><div class="tw"><table class="t"><tr><th>Dinámica</th><th class="n">Coches</th><th class="n">H. facturables</th><th class="n">H. mano de obra</th><th class="n">Rend. productivo</th><th class="n">Ciclo lab. medio / mediano</th><th class="n">Rend. de ciclo</th><th class="n">A tiempo</th><th class="n">Retrabajo</th></tr>'+
+      C.map(function(x){var d=DIN[x.tipo]||[x.tipo];return '<tr><td><b>'+d[0]+'</b>'+pocos(x.n)+'</td><td class="n">'+x.n+'</td><td class="n">'+nP(x.fact,1)+'</td><td class="n">'+nP(x.mo,1)+'</td><td class="n"><b>'+(x.rend==null?'—':nP(x.rend,1)+' %')+'</b></td><td class="n">'+nP(x.ciclo_lab_medio,1)+' / '+nP(x.ciclo_lab_mediano,1)+' h</td><td class="n">'+(x.rend_ciclo==null?'—':nP(x.rend_ciclo,1)+' %')+'</td><td class="n">'+(x.cumplimiento==null?'—':x.cumplimiento+' %')+'</td><td class="n">'+x.retrabajo+' %</td></tr>'}).join('')+'</table></div></section>';
+    var TM={ligera:'Ligera (menos de 6 h)',media:'Media (6 a 15 h)',grande:'Grande (más de 15 h)'},T2=k.tamanos||[],tps=Object.keys(DIN).filter(function(x){return T2.some(function(y){return y.tipo===x})});
+    if(T2.length)t+='<section><h3>Trabajos equivalentes · por tamaño de reparación</h3><p class="cap">Compara dinámicas dentro del mismo tamaño de reparación. Rendimiento productivo y ciclo laborable medio.</p><div class="tw"><table class="t"><tr><th>Tamaño</th>'+tps.map(function(x){return '<th class="n">'+DIN[x][0]+'</th>'}).join('')+'</tr>'+
+      ['ligera','media','grande'].filter(function(z){return T2.some(function(y){return y.tam===z})}).map(function(z){return '<tr><td><b>'+TM[z]+'</b></td>'+tps.map(function(x){var c=T2.find(function(y){return y.tam===z&&y.tipo===x});return '<td class="n">'+(c?(c.rend==null?'—':nP(c.rend,1)+' %')+' · '+nP(c.ciclo,1)+' h<br><small class="cap">'+c.n+' coche'+(c.n>1?'s':'')+'</small>':'<span class="cap">—</span>')+'</td>'}).join('')+'</tr>'}).join('')+'</table></div></section>';
+    var F=(k.fases||[]).slice().sort(function(a,b){return Object.keys(FN).indexOf(a.fase)-Object.keys(FN).indexOf(b.fase)});
+    if(F.length)t+='<section><h3>Por fase</h3><p class="cap">Horas facturables previstas en la OT frente a las horas de mano de obra fichadas, y esperas en horas laborables: antes de empezar a trabajar en la fase y después de acabar, hasta pasar a la siguiente. La espera previa solo aparece si la tarjeta se mueve a la fase antes de empezar.</p><div class="tw"><table class="t"><tr><th>Fase</th><th class="n">Coches</th><th class="n">H. facturables</th><th class="n">H. mano de obra</th><th class="n">Rend.</th><th class="n">Espera antes</th><th class="n">Tiempo en la fase</th><th class="n">Espera después</th></tr>'+
+      F.map(function(x){return '<tr><td><b>'+(FN[x.fase]||x.fase)+'</b></td><td class="n">'+x.vehiculos+'</td><td class="n">'+(x.fact==null?'—':nP(x.fact,1))+'</td><td class="n">'+nP(x.mo,1)+'</td><td class="n">'+(x.rend==null?'—':nP(x.rend,1)+' %')+'</td><td class="n">'+(x.espera_previa==null?'—':nP(x.espera_previa,2)+' h')+'</td><td class="n">'+(x.en_fase==null?'—':nP(x.en_fase,2)+' h')+'</td><td class="n">'+(x.espera_posterior==null?'—':nP(x.espera_posterior,2)+' h')+'</td></tr>'}).join('')+'</table></div></section>';
+    var Pz=k.pausas||[],mxP=Math.max(1,...Pz.map(function(x){return x.veces}));
+    t+='<section><h3>Pausas por motivo</h3><p class="cap">Veces que se ha parado un coche y horas laborables hasta que alguien lo retoma. Confirma la causa antes de actuar: no todas las esperas son evitables.</p>'+
+      (Pz.length?'<div class="tw"><table class="t"><tr><th>Motivo</th><th class="n">Veces</th><th style="width:40%"></th><th class="n">Horas hasta retomar</th></tr>'+Pz.map(function(x){return '<tr><td>'+esc(x.motivo)+'</td><td class="n">'+x.veces+'</td><td><div style="height:10px;border-radius:5px;background:#00369C;width:'+(x.veces/mxP*100)+'%"></div></td><td class="n">'+(x.horas==null?'—':nP(x.horas,1)+' h')+'</td></tr>'}).join('')+'</table></div>':'<p class="cap">Todavía no hay pausas con motivo en este periodo.</p>')+'</section>';
+    t+='<section><h3>Cobertura de los datos</h3><p class="cap">'+g.vehiculos+' coches entregados · '+(g.vehiculos-g.sin_fichajes)+' con fichajes · '+g.ots_con_fases+' con horas por fase en la OT · '+nP(g.mo_periodo,1)+' h de mano de obra fichadas de '+nP(g.presencia,1)+' h de presencia. Cuantos más coches tengan fichajes y horas por fase, más fiable es la comparación.</p></section>';
+    el.innerHTML=t;
+  }
   function rangoDe(k){var d=new Date(),y=d.getFullYear(),m=d.getMonth();
     return k==='mes'?[locISO(new Date(y,m,1)),locISO(d)]:k==='ant'?[locISO(new Date(y,m-1,1)),locISO(new Date(y,m,0))]:k==='tri'?[locISO(new Date(y,m-2,1)),locISO(d)]:[locISO(new Date(y,0,1)),locISO(d)]}
   function segP(k,attr){return '<span class="seg">'+[['mes','Este mes'],['ant','Mes anterior'],['tri','Últimos 3 meses'],['ano','Este año']].map(function(x){return '<button type="button" class="btn'+(k===x[0]?' primary':'')+'" '+attr+'="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</span>'}
@@ -1592,7 +1667,7 @@ body{margin:0}
     if(!(M.planificador||0)){['#bSet','#bNew','#bRap'].forEach(function(s){$(s).hidden=true});
       $('#main').innerHTML='<div class="msg">'+((INFO.nivel||0)<3?'El planificador se activa con el nivel 3 · Rentabilidad (órdenes, fichaje y rentabilidad) y el nivel 4 · Ciclo (tablero por fases, entregas y planificación). Este taller está en el nivel '+(INFO.nivel||1)+'.':'Tu perfil no tiene acceso al planificador de este taller.')+'</div>';return}
     if(!await cargar())return;
-    TABORD=CIC?[2,1,0,4,3,5]:[8];if(ECO)TABORD.push(6);if(GESTOR)TABORD.push(7);
+    TABORD=CIC?[2,1,0,4,3,5]:[8];if(ECO)TABORD.push(6);if(GESTOR)TABORD.push(7);if(GESTOR&&CIC)TABORD.push(9);
     if(TABORD.indexOf(tab)<0)tab=TABORD[0];
     $('#bSet').hidden=!GESTOR;$('#bNew').hidden=!GESTOR;$('#bRap').hidden=!GESTOR;
     render();

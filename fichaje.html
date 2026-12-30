@@ -229,9 +229,13 @@ async function cargar(){
     q(db.from("pl_operarios").select("*").eq("taller_id",T).order("nombre")),
     q(db.from("pl_fichajes").select("id,operario_id,tipo,momento,origen").eq("taller_id",T).gte("momento",dI).order("momento")),
     q(db.from("pl_incidencias").select("*").eq("taller_id",T)),
-    q(db.from("pl_imputaciones").select("id,operario_id,ot_id,fase,area,inicio,fin").eq("taller_id",T).gte("inicio",dI).order("inicio")),
+    q(db.from("pl_imputaciones").select("*").eq("taller_id",T).gte("inicio",dI).order("inicio")),
     q(db.rpc("pl_tablero",{p_taller:T})),
-    q(db.from("pl_config").select("*").eq("taller_id",T).maybeSingle())]);
+    q(db.from("pl_config").select("*").eq("taller_id",T).maybeSingle()),
+    /* registro de eventos (fase 2A): si aún no está instalado, la tablet funciona como antes */
+    db.rpc("pl_motivos_pausa").then(function(x){return x.error?null:x.data},function(){return null}),
+    db.from("pl_recursos").select("id,tipo,nombre,activo").eq("taller_id",T).then(function(x){return x.error?[]:x.data||[]},function(){return []})]);
+  S.motivos=r[6];S.ext=!!r[6];S.recs=(r[7]||[]).filter(function(x){return x.activo});
   CFG=r[5]||{};var hj=+CFG.horas_jornada||8;
   var cars=r[4]||[],byCar={};cars.forEach(function(c){byCar[c.id]=c});
   S.cars=cars;
@@ -240,7 +244,7 @@ async function cargar(){
   S.marks=r[1].map(function(k){return {id:k.id,emp:k.operario_id,ts:new Date(k.momento).getTime(),t:k.tipo==="entrada"?"in":"out",manual:k.origen==="manual"}});
   S.inc=r[2].map(function(x){return {id:x.id,emp:x.operario_id||"ALL",date:x.fecha,type:x.tipo,h:x.horas!=null?+x.horas:undefined,label:x.etiqueta||""}});
   S.jobs=r[3].map(function(j){var c=byCar[j.ot_id]||{};return {id:j.id,emp:j.operario_id,card:j.ot_id,pl:c.matricula||c.numero||"OT",car:((c.marca||"")+" "+(c.modelo||"")).trim(),
-    st:j.fase,sec:j.area==="pintura"?"pintura":"chapa",s:new Date(j.inicio).getTime(),e:j.fin?new Date(j.fin).getTime():null}});
+    st:j.fase,sec:j.area==="pintura"?"pintura":"chapa",sim:!!j.simultaneo,s:new Date(j.inicio).getTime(),e:j.fin?new Date(j.fin).getTime():null}});
   IDX=null;
 }
 async function recargar(){try{await cargar()}catch(e){err(e)}if(!document.querySelector("#modal>*"))render()}
@@ -262,25 +266,54 @@ function planCard(id){var r=null;S.cars.forEach(function(c){if(c.id===id)r=carOf
 function openJob(empId){for(var i=S.jobs.length-1;i>=0;i--){var j=S.jobs[i];if(j.emp===empId&&!j.e&&ds(new Date(j.s))===today())return j}return null}
 function jobMs(j){return (j.e||Date.now())-j.s}
 function jobsOn(empId,date){return S.jobs.filter(function(j){return j.emp===empId&&ds(new Date(j.s))===date&&(j.e||date===today())})}
-function investedOn(empId,date){var t=0;jobsOn(empId,date).forEach(function(j){t+=jobMs(j)});return t/3600000}
+/* tiempo en coches: si trabaja a la vez en varios, una hora de reloj cuenta como una hora */
+function investedOn(empId,date){var iv=jobsOn(empId,date).map(function(j){return [j.s,j.e||Date.now()]}).sort(function(a,b){return a[0]-b[0]}),t=0,cs=null,ce=null;
+  iv.forEach(function(x){if(cs===null||x[0]>ce){if(cs!==null)t+=ce-cs;cs=x[0];ce=x[1]}else ce=Math.max(ce,x[1])});if(cs!==null)t+=ce-cs;return t/3600000}
+function openJobs(empId){return S.jobs.filter(function(j){return j.emp===empId&&!j.e&&ds(new Date(j.s))===today()})}
+function fasesDe(sec){if(sec==="pintura")return ["prep_pintura","cabina"];var F=["desmontaje","chapa","prep_pintura","cabina","montaje","calidad","acabado"];if(sec==="chapa")return F.filter(function(f){return !isPin(f)});return F}
+function cabs(){return (S.recs||[]).filter(function(r){return r.tipo==="cabina"})}
+var PEND=null;   /* elección en curso en la tablet: {emp,card,tipo:"start"|"pausa",modo,fase,rec} */
 function closeJob(empId,ts){var j=openJob(empId);if(j){j.e=ts||Date.now();return j}return null}
 function jobPanel(e){
   if(e.sec==="indirecto")return '';
-  var cars=planCars(e.sec),cur=openJob(e.id),h='<div class="sec-h" style="margin-top:18px">Coches de '+(SEC[e.sec]||e.sec).toLowerCase()+' en el planificador</div>';
-  if(cur)h+='<div class="warn" style="background:var(--green-s,#e3f3e6);border-color:var(--green,#2f8f4e)">Trabajando en <b>'+esc(cur.pl)+' · '+esc(cur.car)+'</b> desde '+hm(cur.s)+' · <b class="num">'+fdur(jobMs(cur))+'</b><div style="margin-top:8px"><button class="btn pri" data-a="job" data-id="'+e.id+'" data-card="'+esc(cur.card)+'" data-t="end">Acabo</button></div></div>';
+  var cars=planCars(e.sec),OJ=S.ext?openJobs(e.id):(openJob(e.id)?[openJob(e.id)]:[]),h='<div class="sec-h" style="margin-top:18px">Coches de '+(SEC[e.sec]||e.sec).toLowerCase()+' en el planificador</div>';
+  OJ.forEach(function(cur){
+    h+='<div class="warn" style="background:var(--green-s,#e3f3e6);border-color:var(--green,#2f8f4e)">Trabajando en <b>'+esc(cur.pl)+' · '+esc(cur.car)+'</b>'+(OJ.length>1?' <span class="tag" style="background:#00369C;color:#fff">A LA VEZ</span>':'')+' · '+esc(STN[cur.st]||cur.st)+' · desde '+hm(cur.s)+' · <b class="num">'+fdur(jobMs(cur))+'</b><div class="row" style="margin-top:8px;gap:8px">'+
+      (S.ext?'<button class="btn" data-a="jpausa" data-id="'+e.id+'" data-card="'+esc(cur.card)+'">Pausa</button><button class="btn pri" data-a="jfin" data-id="'+e.id+'" data-card="'+esc(cur.card)+'">Termino fase</button>'
+            :'<button class="btn pri" data-a="job" data-id="'+e.id+'" data-card="'+esc(cur.card)+'" data-t="end">Acabo</button>')+'</div></div>';
+    if(PEND&&PEND.emp===e.id&&PEND.tipo==="pausa"&&PEND.card===cur.card)
+      h+='<div class="card" style="margin:6px 0 10px;padding:12px"><b>¿Por qué paras?</b><div class="row" style="gap:6px;margin-top:8px">'+(S.motivos||[]).map(function(m){return '<button class="btn sm" data-a="jmot" data-id="'+e.id+'" data-m="'+esc(m)+'">'+esc(m)+'</button>'}).join("")+'</div><button class="btn sm" data-a="jcancel" data-id="'+e.id+'" style="margin-top:8px">Cancelar</button></div>';
+  });
+  if(PEND&&PEND.emp===e.id&&PEND.tipo==="start"){var pc=planCard(PEND.card),F=fasesDe(e.sec),cb=cabs();
+    var nom=OJ.map(function(j){return j.pl}).join(", ");
+    h+='<div class="card" style="margin:6px 0 10px;padding:12px;border:2px solid #00369C"><b>Comienzo '+esc(pc?pc.pl:"")+'</b>'+
+      (OJ.length?'<div class="row" style="gap:6px;margin-top:8px"><button class="btn'+(PEND.modo==="cambio"?' pri':'')+'" data-a="jmodo" data-id="'+e.id+'" data-v="cambio">Cambio de coche · pauso '+esc(nom)+'</button><button class="btn'+(PEND.modo==="vez"?' pri':'')+'" data-a="jmodo" data-id="'+e.id+'" data-v="vez">A la vez · sigo con '+esc(nom)+'</button></div>':'')+
+      (F.length>1?'<div class="mute" style="margin-top:10px;font-size:13px">Fase en la que trabajas</div><div class="row" style="gap:6px;margin-top:4px">'+F.map(function(f){return '<button class="btn sm'+(PEND.fase===f?' pri':'')+'" data-a="jfase" data-id="'+e.id+'" data-v="'+f+'">'+esc(STN[f])+'</button>'}).join("")+'</div>':'')+
+      (PEND.fase==="cabina"&&cb.length>1?'<div class="mute" style="margin-top:10px;font-size:13px">Cabina</div><div class="row" style="gap:6px;margin-top:4px">'+cb.map(function(r){return '<button class="btn sm'+(PEND.rec===r.id?' pri':'')+'" data-a="jrec" data-id="'+e.id+'" data-v="'+r.id+'">'+esc(r.nombre)+'</button>'}).join("")+'</div>':'')+
+      '<div class="row" style="gap:8px;margin-top:12px"><button class="btn" data-a="jcancel" data-id="'+e.id+'">Cancelar</button><button class="btn acc" data-a="jok" data-id="'+e.id+'"'+(PEND.modo&&!(PEND.fase==="cabina"&&cb.length>1&&!PEND.rec)?'':' disabled')+'>Comienzo</button></div></div>';
+  }
   if(!cars.length)return h+'<p class="mute">No hay coches en tu fase en el <a href="planificador.html">Planificador</a>.</p>';
   h+='<div style="display:grid;gap:6px;max-height:260px;overflow:auto">'+cars.map(function(c){
-    var on=cur&&cur.card===c.id;
+    var on=OJ.some(function(x){return x.card===c.id});
     return '<div class="row" style="flex-wrap:nowrap;gap:10px;justify-content:space-between;border:1px solid var(--line);border-radius:10px;padding:8px 10px"><div style="min-width:0"><b>'+esc(c.pl||"")+'</b> <span class="mute">'+esc(c.car||"")+'</span><div class="mute" style="font-size:12px">'+(STN[c.st]||c.st)+'</div></div>'+
       (on?'<span class="pill in">En curso</span>':'<button class="btn sm" data-a="job" data-id="'+e.id+'" data-card="'+esc(c.id)+'" data-t="start">Comienzo</button>')+'</div>'}).join("")+'</div>';
   return h;
 }
+/* repinta la ficha sin perder el PIN escrito */
+function refrescarFicha(id){var p=$("#pin"),v=p?p.value:"";openMark(id);var p2=$("#pin");if(p2&&v)p2.value=v}
+function pinOk(e){var p=$("#pin");if(!stateOf(e).pr.inside){$("#merr").textContent="Ficha primero tu entrada.";return false}
+  if(e.pin&&(!p||!p.value)){$("#merr").textContent="Escribe tu PIN para imputar tiempo.";if(p)p.focus();return false}return true}
+function trabajo(id,accion,card,fase,sim,mot,rec,ok){var p=$("#pin");
+  hacer(function(){return q(db.rpc("pl_fichar_trabajo",{p_op:id,p_pin:p?p.value:null,p_accion:accion,p_ot:card,p_fase:fase||null,p_simultaneo:!!sim,p_motivo:mot||null,p_recurso:rec||null}))},ok).then(function(){PEND=null})}
 function jobAct(id,card,t){
   var e=S.emps.filter(function(x){return x.id===id})[0],p=$("#pin");if(!e)return;
   if(!stateOf(e).pr.inside){$("#merr").textContent="Ficha primero tu entrada.";return}
   if(e.pin&&(!p||!p.value)){$("#merr").textContent="Escribe tu PIN para imputar tiempo.";if(p)p.focus();return}
   var c=t==="end"?null:planCard(card),prev=openJob(id);
   if(t!=="end"&&!c){$("#merr").textContent="Ese coche ya no está en el planificador.";return}
+  if(S.ext&&t!=="end"){var F=fasesDe(e.sec),fase=F.indexOf(c.st)>-1?c.st:F[0],OJ=openJobs(id);
+    if(!OJ.length&&F.indexOf(c.st)>-1&&(c.st!=="cabina"||cabs().length<2)){trabajo(id,"iniciar",card,fase,false,null,null,"Comienzo · "+(c.pl||"OT")+" · "+STN[fase]);return}
+    PEND={emp:id,card:card,tipo:"start",modo:OJ.length?null:"cambio",fase:fase,rec:null};refrescarFicha(id);return}
   hacer(function(){return q(db.rpc("pl_fichar_pin",{p_op:id,p_pin:p?p.value:null,p_accion:t==="end"?"parar":"empezar",p_ot:t==="end"?null:card}))},
     t==="end"?"Acabo · "+(prev?prev.pl+" · "+fdur(Date.now()-prev.s):""):"Comienzo · "+(c.pl||"OT")+(prev?" (cerrado "+prev.pl+")":""));
 }
@@ -604,10 +637,21 @@ function demo(){
 document.addEventListener("click",function(ev){
   var el=ev.target.closest("[data-a]");if(!el)return;var a=el.dataset.a,id=el.dataset.id,d=el.dataset.d;
   if(a==="ovclose"){if(ev.target===el)closeModal();return}
-  if(a==="close")closeModal();
+  if(a==="close"){PEND=null;closeModal()}
   else if(a==="mark")openMark(id);
   else if(a==="doMark")doMark(id,el.dataset.t);
   else if(a==="job")jobAct(id,el.dataset.card,el.dataset.t);
+  else if(a==="jpausa"){PEND={emp:id,card:el.dataset.card,tipo:"pausa"};refrescarFicha(id)}
+  else if(a==="jcancel"){PEND=null;refrescarFicha(id)}
+  else if(a==="jmodo"){if(PEND)PEND.modo=el.dataset.v;refrescarFicha(id)}
+  else if(a==="jfase"){if(PEND){PEND.fase=el.dataset.v;if(PEND.fase!=="cabina")PEND.rec=null}refrescarFicha(id)}
+  else if(a==="jrec"){if(PEND)PEND.rec=el.dataset.v;refrescarFicha(id)}
+  else if(a==="jok"){var E=S.emps.filter(function(x){return x.id===id})[0],P=PEND,cc=P&&planCard(P.card);if(!E||!P||!pinOk(E))return;
+    trabajo(id,"iniciar",P.card,P.fase,P.modo==="vez",null,P.rec,(P.modo==="vez"?"A la vez · ":"Comienzo · ")+(cc?cc.pl:"")+" · "+STN[P.fase])}
+  else if(a==="jmot"){var E2=S.emps.filter(function(x){return x.id===id})[0],P2=PEND;if(!E2||!P2||!pinOk(E2))return;
+    trabajo(id,"pausar",P2.card,null,false,el.dataset.m,null,"Pausa · "+el.dataset.m)}
+  else if(a==="jfin"){var E3=S.emps.filter(function(x){return x.id===id})[0];if(!E3||!pinOk(E3))return;var c4=planCard(el.dataset.card);
+    trabajo(id,"finalizar",el.dataset.card,null,false,null,null,"Fase terminada · "+(c4?c4.pl:""))}
   else if(a==="scope"){S.ui.scope=el.dataset.v;save();render()}
   else if(a==="per"){S.ui.per=el.dataset.v;save();render()}
   else if(a==="prev"){calM.m--;if(calM.m<0){calM.m=11;calM.y--}render()}
